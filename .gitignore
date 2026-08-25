@@ -1,0 +1,49 @@
+# ========== 环境变量 & 敏感配置 ==========
+.env
+!.env.example
+
+# ========== 依赖目录 ==========
+node_modules/
+vendor/
+
+# ========== 构建输出 ==========
+dist/
+build/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+
+# Go 特定
+/backend/main
+/backend/bin/
+/backend/*.log
+/backend/coverage.out
+/backend/tmp/
+
+# ========== IDE & 编辑器 ==========
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+*.iml
+
+# ========== 日志 & 临时文件 ==========
+*.log
+tmp/
+temp/
+*.pid
+*.seed
+*.pid.lock
+
+# ========== Docker 相关（避免提交本地卷） ==========
+docker-data/
+!.dockerignore
+
+# ========== 操作系统 ==========
+Thumbs.db
