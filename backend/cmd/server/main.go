@@ -1,16 +1,57 @@
 package main
 
 import (
+	"family-planner/backend/internal/config"
+	"family-planner/backend/internal/model"
 	"family-planner/backend/internal/router"
 	"fmt"
 	"log"
+	"time"
+
+	"gorm.io/driver/mysql"
+	"gorm.io/gorm"
 )
 
 func main() {
-	// 初始化路由（后续填充）
-	r := router.SetupRouter()
+	cfg := config.LoadConfig()
 
-	// 启动服务器
+	dsn := fmt.Sprintf("%s:%s@tcp(%s:%s)/%s?charset=utf8mb4&parseTime=True&loc=Local",
+		cfg.DBUser,
+		cfg.DBPassword,
+		cfg.DBHost,
+		cfg.DBPort,
+		cfg.DBName,
+	)
+
+	log.Printf("Database connect link: %v", dsn)
+
+	var db *gorm.DB
+	var err error
+	// 重试最多 30 次，每次等待 2 秒
+	for i := 0; i < 30; i++ {
+		db, err = gorm.Open(mysql.Open(dsn), &gorm.Config{})
+		if err == nil {
+			break
+		}
+		log.Printf("⚠️  Database connection attempt %d failed: %v", i+1, err)
+		time.Sleep(2 * time.Second)
+	}
+	if err != nil {
+		log.Fatal("❌ Failed to connect database after retries:", err)
+	}
+
+	// 自动迁移
+	if err := db.AutoMigrate(
+		&model.Course{},
+		&model.CourseTransaction{},
+		&model.CourseSchedule{},
+	); err != nil {
+		log.Fatal("AutoMigrate failed:", err)
+	}
+
+	fmt.Println("✅ Database connected and migrated")
+
+	r := router.SetupRouter(db)
 	fmt.Println("🚀 Go 后端启动在 http://localhost:8080")
 	if err := r.Run(":8080"); err != nil {
 		log.Fatal("启动失败:", err)

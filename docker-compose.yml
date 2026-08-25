@@ -1,23 +1,24 @@
-version: '3.8'
 services:
   mariadb:
     image: mariadb:11.4
     container_name: family-db
     restart: always
     environment:
-      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}   # 从 .env 读取
-      MYSQL_DATABASE: family_planner
-      MYSQL_USER: family_user
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${DB_NAME}
+      MYSQL_USER: ${DB_USER}
       MYSQL_PASSWORD: ${DB_PASSWORD}
     ports:
-      - "3307:3306"
+      - "${DB_PORT_MAP:-3307:3306}"
     volumes:
       - mariadb_data:/var/lib/mysql
       - ./backend/migrations:/docker-entrypoint-initdb.d  # 启动时自动执行 init.sql
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
-      timeout: 10s
+      timeout: 5s
       retries: 5
+    networks:
+      - default
 
   backend:
     build:
@@ -25,18 +26,20 @@ services:
       dockerfile: Dockerfile
     container_name: family-backend
     restart: always
+    dns: 127.0.0.11   # 关键修复
     depends_on:
-      mariadb:
-        condition: service_healthy
+      - mariadb       # 仅等待容器启动（无需健康）
     environment:
       - DB_HOST=mariadb
       - DB_PORT=3306
-      - DB_USER=family_user
+      - DB_USER=${DB_USER}
       - DB_PASSWORD=${DB_PASSWORD}
-      - DB_NAME=family_planner
+      - DB_NAME=${DB_NAME}
       - JWT_SECRET=${JWT_SECRET}
     ports:
-      - "8080:8080"
+      - "${BACKEND_PORT_MAP:-8080:8080}"
+    networks:
+      - default
 
   frontend:
     build:
@@ -45,9 +48,15 @@ services:
     container_name: family-frontend
     restart: always
     ports:
-      - "80:80"
+      - "${FRONTEND_PORT_MAP:-80:80}"
     depends_on:
       - backend
+    networks:
+      - default
 
 volumes:
   mariadb_data:
+
+networks:
+  default:
+    # 使用默认桥接网络，无需额外配置
