@@ -14,6 +14,7 @@ type Course struct {
 	TotalHours     float64 `gorm:"not null;default:0"`
 	RemainingHours float64 `gorm:"not null;default:0"`
 	PricePerHour   float64 `gorm:"default:0"`
+	TotalPrice     float64 `gorm:"default:0"` // 新增总价
 	Teacher        string  `gorm:"type:varchar(100)"`
 	Location       string  `gorm:"type:varchar(200)"`
 }

@@ -1,6 +1,10 @@
 package router
 
 import (
+	"family-planner/backend/internal/handler"
+	"family-planner/backend/internal/repository"
+	"family-planner/backend/internal/service"
+
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 )
@@ -8,7 +12,7 @@ import (
 func SetupRouter(db *gorm.DB) *gin.Engine {
 	r := gin.Default()
 
-	// 跨域中间件（开发环境）
+	// 跨域中间件
 	r.Use(func(c *gin.Context) {
 		c.Header("Access-Control-Allow-Origin", "*")
 		c.Header("Access-Control-Allow-Methods", "GET,POST,PUT,DELETE,OPTIONS")
@@ -24,16 +28,29 @@ func SetupRouter(db *gorm.DB) *gin.Engine {
 		c.JSON(200, gin.H{"message": "pong"})
 	})
 
+	// 初始化课程模块
+	courseRepo := repository.NewCourseRepo(db)
+	courseService := service.NewCourseService(courseRepo)
+	courseHandler := handler.NewCourseHandler(courseService)
+
 	api := r.Group("/api/v1")
 	{
 		api.GET("/health", func(c *gin.Context) {
 			c.JSON(200, gin.H{"status": "ok"})
 		})
 
-		// 后续在此注册课程相关路由
-		// courseHandler := handler.NewCourseHandler(db)
-		// api.POST("/courses", courseHandler.Create)
-		// ...
+		// 课程路由
+		courses := api.Group("/courses")
+		{
+			courses.POST("", courseHandler.Create)                          // 创建课程
+			courses.GET("", courseHandler.ListByChild)                      // 按孩子查询列表
+			courses.GET("/:id", courseHandler.Get)                          // 获取单个课程
+			courses.PUT("/:id", courseHandler.Update)                       // 更新课程（需实现）
+			courses.DELETE("/:id", courseHandler.Delete)                    // 删除课程
+			courses.POST("/:id/add", courseHandler.AddHours)                // 增加课时
+			courses.POST("/:id/consume", courseHandler.ConsumeHours)        // 消耗课时
+			courses.GET("/:id/transactions", courseHandler.GetTransactions) // 交易流水
+		}
 	}
 
 	return r
