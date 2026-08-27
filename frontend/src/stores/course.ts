@@ -4,7 +4,7 @@ import type { Course } from '@/types/course'
 import { getCoursesByChild, getCourseDetail } from '@/api/course'
 
 export const useCourseStore = defineStore('course', () => {
-  const courses = ref<Course[]>([])          // 直接存 Course 数组
+  const courses = ref<Course[]>([])
   const currentCourse = ref<Course | null>(null)
 
   const loadCourses = async (childName: string) => {
@@ -19,11 +19,5 @@ export const useCourseStore = defineStore('course', () => {
     currentCourse.value = null
   }
 
-  return {
-    courses,
-    currentCourse,
-    loadCourses,
-    loadCourseDetail,
-    clearCurrent,
-  }
+  return { courses, currentCourse, loadCourses, loadCourseDetail, clearCurrent }
 })

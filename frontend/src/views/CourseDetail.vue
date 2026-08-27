@@ -1,178 +1,169 @@
 <template>
-  <div class="container mx-auto p-4" v-if="store.currentCourse">
-    <button @click="router.back()" class="text-blue-500 hover:underline mb-4">← 返回</button>
-    <div class="border rounded-lg p-6 shadow">
-      <h2 class="text-2xl font-bold">{{ store.currentCourse.CourseName }}</h2>
-      <p>孩子：{{ store.currentCourse.ChildName }}</p>
-      <p>剩余课时：{{ store.currentCourse.RemainingHours }} / {{ store.currentCourse.TotalHours }}</p>
-      <p>单价：¥{{ store.currentCourse.PricePerHour }}</p>
-      <p v-if="store.currentCourse.Teacher">老师：{{ store.currentCourse.Teacher }}</p>
-      <p v-if="store.currentCourse.Location">上课地点：{{ store.currentCourse.Location }}</p>
-      <div class="mt-4 flex gap-2">
-        <button @click="showConsumeModal = true" class="bg-yellow-500 text-white px-4 py-2 rounded hover:bg-yellow-600">消耗课时</button>
-        <button @click="showAddModal = true" class="bg-green-500 text-white px-4 py-2 rounded hover:bg-green-600">新增课时</button>
+  <div v-if="course" class="max-w-4xl mx-auto space-y-6">
+    <button @click="router.back()" class="text-purple-600 hover:text-purple-800 flex items-center gap-1 text-sm">← 返回</button>
+
+    <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-6">
+      <h2 class="text-2xl font-bold">{{ course.CourseName }}</h2>
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 mt-4 text-sm">
+        <p><span class="text-gray-500">孩子：</span>{{ course.ChildName }}</p>
+        <p><span class="text-gray-500">剩余：</span><strong :style="{ color: remainingColor }">{{ course.RemainingHours }}</strong> / {{ course.TotalHours }}</p>
+        <p><span class="text-gray-500">单价：</span>¥{{ course.PricePerHour }}</p>
+        <p v-if="course.Teacher"><span class="text-gray-500">老师：</span>{{ course.Teacher }}</p>
+        <p v-if="course.Location"><span class="text-gray-500">地点：</span>{{ course.Location }}</p>
+        <p><span class="text-gray-500">总花费：</span>¥{{ course.TotalPrice || 0 }}</p>
+      </div>
+      <div class="flex flex-wrap gap-3 mt-6">
+        <button @click="openConsumeModal" class="py-2 px-5 rounded-xl font-medium transition flex items-center justify-center gap-2 bg-red-500 text-white hover:bg-red-600 shadow-md">📝 消耗课时</button>
+        <button @click="openPurchaseModal" class="py-2 px-5 rounded-xl font-medium transition flex items-center justify-center gap-2 bg-green-500 text-white hover:bg-green-600 shadow-md">💰 新增课时</button>
       </div>
     </div>
 
-    <!-- 课时流水 -->
-    <div class="mt-6">
-      <h3 class="text-xl font-semibold mb-2">课时记录</h3>
-      <table class="w-full border-collapse border">
+    <!-- 交易流水 -->
+    <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-6">
+      <h3 class="text-lg font-bold mb-4">📋 课时记录</h3>
+      <div v-if="transactions.length === 0" class="text-center text-gray-400 py-6">暂无记录</div>
+      <table v-else class="w-full text-sm">
         <thead>
-          <tr class="bg-gray-100">
-            <th class="border p-2">日期</th>
-            <th class="border p-2">变动</th>
-            <th class="border p-2">类型</th>
-            <th class="border p-2">金额</th>
-            <th class="border p-2">备注</th>
+          <tr class="border-b border-gray-200">
+            <th class="text-left py-2">日期</th>
+            <th class="text-left">变动</th>
+            <th class="text-left">类型</th>
+            <th class="text-left">金额</th>
+            <th class="text-left">备注</th>
           </tr>
         </thead>
         <tbody>
-          <!-- 这里使用独立的 transactions 变量 -->
-          <tr v-for="tx in transactions" :key="tx.ID">
-            <td class="border p-2">{{ formatDate(tx.TransactionDate) }}</td>
-            <td class="border p-2" :class="tx.ChangeAmount > 0 ? 'text-green-600' : 'text-red-600'">
+          <tr v-for="tx in transactions" :key="tx.ID" class="border-b border-gray-100">
+            <td class="py-2">{{ formatDate(tx.TransactionDate) }}</td>
+            <td :class="tx.ChangeAmount > 0 ? 'text-green-600' : 'text-red-600'">
               {{ tx.ChangeAmount > 0 ? '+' : '' }}{{ tx.ChangeAmount }}
             </td>
-            <td class="border p-2">{{ tx.TransactionType }}</td>
-            <td class="border p-2">{{ tx.PaidAmount ? '¥' + tx.PaidAmount : '-' }}</td>
-            <td class="border p-2">{{ tx.Note || '-' }}</td>
-          </tr>
-          <tr v-if="transactions.length === 0">
-            <td colspan="5" class="text-center text-gray-400 p-2">暂无记录</td>
+            <td>{{ tx.TransactionType }}</td>
+            <td>{{ tx.PaidAmount ? '¥' + tx.PaidAmount : '-' }}</td>
+            <td>{{ tx.Note || '-' }}</td>
           </tr>
         </tbody>
       </table>
     </div>
 
-    <!-- 消耗课时对话框 -->
-    <Modal v-model="showConsumeModal" title="消耗课时" @confirm="handleConsume">
-    <div class="mb-2">
-        <label>消耗课时数</label>
-        <input v-model.number="consumeAmount" type="number" step="0.5" min="0.5" class="border p-2 w-full" />
-    </div>
-    <div class="mb-2">
-        <label>时间</label>
-        <input v-model="consumeDate" type="datetime-local" class="border p-2 w-full" />
-    </div>
-    <div class="mb-2">
-        <label>备注</label>
-        <input v-model="consumeNote" type="text" class="border p-2 w-full" placeholder="例如：英语课" />
-    </div>
+    <!-- 弹窗 -->
+    <Modal v-model="showPurchaseModal" title="💰 新增课时" @confirm="handlePurchase">
+      <div class="space-y-3">
+        <div>
+          <label class="block text-sm font-medium text-gray-700">增加课时数</label>
+          <input v-model.number="purchaseForm.count" type="number" min="1" class="w-full rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 transition p-2.5 text-sm" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700">类型</label>
+          <select v-model="purchaseForm.type" class="w-full rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 transition p-2.5 text-sm">
+            <option value="add">购买/续费</option>
+            <option value="gift">赠送</option>
+          </select>
+        </div>
+        <div v-if="purchaseForm.type === 'add'">
+          <label class="block text-sm font-medium text-gray-700">实付金额 (¥)</label>
+          <input v-model.number="purchaseForm.price" type="number" min="0" step="0.01" class="w-full rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 transition p-2.5 text-sm" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700">备注</label>
+          <input v-model="purchaseForm.note" type="text" class="w-full rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 transition p-2.5 text-sm" />
+        </div>
+      </div>
     </Modal>
 
-    <!-- 新增课时对话框 -->
-    <Modal v-model="showAddModal" title="增加课时" @confirm="handleAdd">
-      <div class="mb-2">
-        <label>增加课时数</label>
-        <input v-model.number="addAmount" type="number" step="0.5" min="0.5" class="border p-2 w-full" />
-      </div>
-      <div class="mb-2">
-        <label>类型</label>
-        <select v-model="addType" class="border p-2 w-full">
-          <option value="add">购买/续费</option>
-          <option value="gift">赠送</option>
-        </select>
-      </div>
-      <div class="mb-2">
-          <label>时间</label>
-          <input v-model="addDate" type="datetime-local" class="border p-2 w-full" />
-      </div>
-      <div v-if="addType === 'add'" class="mb-2">
-        <label>实付金额 (¥)</label>
-        <input v-model.number="paidAmount" type="number" step="0.01" min="0" class="border p-2 w-full" />
-      </div>
-      <div class="mb-2">
-        <label>备注</label>
-        <input v-model="addNote" type="text" class="border p-2 w-full" placeholder="备注信息" />
+    <Modal v-model="showConsumeModal" title="📝 消耗课时" @confirm="handleConsume">
+      <div class="space-y-3">
+        <div>
+          <label class="block text-sm font-medium text-gray-700">消耗课时数</label>
+          <input v-model.number="consumeForm.count" type="number" min="1" class="w-full rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 transition p-2.5 text-sm" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700">上课日期</label>
+          <input v-model="consumeForm.date" type="date" class="w-full rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 transition p-2.5 text-sm" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700">备注</label>
+          <input v-model="consumeForm.note" type="text" class="w-full rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 transition p-2.5 text-sm" placeholder="例如：第3单元" />
+        </div>
       </div>
     </Modal>
   </div>
-  <div v-else class="p-4 text-center text-gray-500">加载中...</div>
+  <div v-else class="text-center text-gray-400 py-12">加载中...</div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useCourseStore } from '@/stores/course'
-import { getTransactions } from '@/api/course'
-import type { CourseTransaction } from '@/types/course'
-import { consumeHours, addHours } from '@/api/course'
+import { consumeHours, addHours, getTransactions } from '@/api/course'
 import Modal from '@/components/Modal.vue'
+import type { CourseTransaction } from '@/types/course'
 
 const route = useRoute()
 const router = useRouter()
 const store = useCourseStore()
+const course = computed(() => store.currentCourse)
 
 const transactions = ref<CourseTransaction[]>([])
-
-const showConsumeModal = ref(false)
-const consumeAmount = ref(1)
-const consumeNote = ref('')
-const consumeDate = ref('')  // 初始空，使用当前时间
-const addDate = ref('')
-
-const showAddModal = ref(false)
-const addAmount = ref(1)
-const addType = ref<'add' | 'gift'>('add')
-const paidAmount = ref(0)
-const addNote = ref('')
+const remainingColor = computed(() => {
+  if (!course.value) return '#2d3436'
+  const rem = course.value.RemainingHours || 0
+  if (rem <= 0) return '#e17055'
+  if (rem <= 5) return '#fdcb6e'
+  return '#2d3436'
+})
 
 const formatDate = (dateStr: string) => {
-  return new Date(dateStr).toLocaleString()
+  const d = new Date(dateStr)
+  return d.toLocaleDateString('zh-CN') + ' ' + d.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
 }
 
-// 刷新流水的方法
-const refreshTransactions = async (courseId: number) => {
-  transactions.value = await getTransactions(courseId)
+const loadTransactions = async () => {
+  const id = Number(route.params.id)
+  if (id) {
+    transactions.value = await getTransactions(id)
+  }
 }
 
+// 购买弹窗
+const showPurchaseModal = ref(false)
+const purchaseForm = ref({ count: 1, type: 'add' as 'add' | 'gift', price: 0, note: '' })
+const openPurchaseModal = () => {
+  showPurchaseModal.value = true
+}
+const handlePurchase = async () => {
+  const id = Number(route.params.id)
+  const { count, type, price, note } = purchaseForm.value
+  if (!id || count < 1) return
+  await addHours(id, count, type, type === 'add' ? price : 0, note)
+  await store.loadCourseDetail(id)
+  await loadTransactions()
+  showPurchaseModal.value = false
+}
+
+// 消耗弹窗
+const showConsumeModal = ref(false)
+const consumeForm = ref({ count: 1, date: '', note: '' })
+const openConsumeModal = () => {
+  const today = new Date().toISOString().split('T')[0]
+  consumeForm.value.date = today
+  showConsumeModal.value = true
+}
 const handleConsume = async () => {
-  if (!store.currentCourse) return
-  const date = consumeDate.value || new Date().toISOString().slice(0, 16)
-  try {
-    await consumeHours(store.currentCourse.ID, consumeAmount.value, consumeNote.value, date)
-    await store.loadCourseDetail(store.currentCourse.ID)
-    showConsumeModal.value = false
-    consumeAmount.value = 1
-    consumeNote.value = ''
-    await refreshTransactions(store.currentCourse.ID)
-  } catch (e) {
-    alert('操作失败：' + (e as Error).message)
-  }
-}
-
-const handleAdd = async () => {
-  if (!store.currentCourse) return
-  const date = addDate.value || new Date().toISOString().slice(0, 16)
-  try {
-    await addHours(
-      store.currentCourse.ID,
-      addAmount.value,
-      addType.value,
-      addType.value === 'add' ? paidAmount.value : 0,
-      addNote.value,
-      date
-    )
-    await store.loadCourseDetail(store.currentCourse.ID)
-    showAddModal.value = false
-    addAmount.value = 1
-    addNote.value = ''
-    paidAmount.value = 0
-    await refreshTransactions(store.currentCourse.ID)
-  } catch (e) {
-    alert('操作失败：' + (e as Error).message)
-  }
+  const id = Number(route.params.id)
+  const { count, date, note } = consumeForm.value
+  if (!id || count < 1 || !date) return
+  await consumeHours(id, count, note, date)
+  await store.loadCourseDetail(id)
+  await loadTransactions()
+  showConsumeModal.value = false
 }
 
 onMounted(async () => {
-  const id = parseInt(route.params.id as string)
+  const id = Number(route.params.id)
   if (id) {
-    store.loadCourseDetail(id)
-    await Promise.all([
-      store.loadCourseDetail(id),
-      refreshTransactions(id)
-    ])
+    await store.loadCourseDetail(id)
+    await loadTransactions()
   }
 })
 </script>
