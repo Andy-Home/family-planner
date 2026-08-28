@@ -23,6 +23,15 @@ export const consumeHours = (id: number, consumeAmount: number, note: string, tr
   })
 }
 
+// 软删除（已有，使用 deleteCourse）
+export const deleteCourse = (id: number) => api.delete(`/courses/${id}`)
+
+// 恢复课程
+export const restoreCourse = (id: number) => api.post(`/courses/${id}/restore`)
+
+// 永久删除
+export const forceDeleteCourse = (id: number) => api.delete(`/courses/${id}/force`)
+
 export const addHours = (
   id: number,
   addAmount: number,

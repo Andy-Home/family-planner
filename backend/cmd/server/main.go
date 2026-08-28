@@ -42,6 +42,7 @@ func main() {
 
 	// 自动迁移
 	if err := db.AutoMigrate(
+		&model.Child{},
 		&model.Course{},
 		&model.CourseTransaction{},
 		&model.CourseSchedule{},

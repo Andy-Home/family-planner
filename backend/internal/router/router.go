@@ -32,6 +32,11 @@ func SetupRouter(db *gorm.DB) *gin.Engine {
 	courseRepo := repository.NewCourseRepo(db)
 	courseService := service.NewCourseService(courseRepo)
 	courseHandler := handler.NewCourseHandler(courseService)
+	
+	// 初始化孩子模块
+    childRepo := repository.NewChildRepo(db)
+    childService := service.NewChildService(childRepo)
+    childHandler := handler.NewChildHandler(childService)
 
 	api := r.Group("/api/v1")
 	{
@@ -47,9 +52,18 @@ func SetupRouter(db *gorm.DB) *gin.Engine {
 			courses.GET("/:id", courseHandler.Get)                          // 获取单个课程
 			courses.PUT("/:id", courseHandler.Update)                       // 更新课程（需实现）
 			courses.DELETE("/:id", courseHandler.Delete)                    // 删除课程
+			api.POST("/:id/restore", courseHandler.Restore)    				// 恢复
+			api.DELETE("/:id/force", courseHandler.ForceDelete) 			// 永久删除
 			courses.POST("/:id/add", courseHandler.AddHours)                // 增加课时
 			courses.POST("/:id/consume", courseHandler.ConsumeHours)        // 消耗课时
 			courses.GET("/:id/transactions", courseHandler.GetTransactions) // 交易流水
+		}
+
+		children := api.Group("/children")
+		{
+			children.POST("", childHandler.Create)       // 创建孩子
+			children.GET("", childHandler.List)          // 获取所有孩子
+			children.DELETE("/:id", childHandler.Delete) // 删除孩子
 		}
 	}
 

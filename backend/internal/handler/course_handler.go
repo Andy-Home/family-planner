@@ -208,3 +208,51 @@ func (h *CourseHandler) Update(c *gin.Context) {
 	}
 	c.JSON(http.StatusOK, gin.H{"code": 0, "data": course})
 }
+
+// Restore 恢复已删除的课程
+func (h *CourseHandler) Restore(c *gin.Context) {
+    idStr := c.Param("id")
+    id, err := strconv.Atoi(idStr)
+    if err != nil {
+        c.JSON(http.StatusBadRequest, gin.H{"error": "invalid id"})
+        return
+    }
+
+    // 使用 Unscoped 查找包括已删除的记录
+    var course model.Course
+    if err := h.svc.repo.db.Unscoped().First(&course, id).Error; err != nil {
+        c.JSON(http.StatusNotFound, gin.H{"error": "课程不存在"})
+        return
+    }
+
+    if course.DeletedAt == nil {
+        c.JSON(http.StatusBadRequest, gin.H{"error": "课程未被删除"})
+        return
+    }
+
+    // 恢复：将 DeletedAt 置为 nil
+    if err := h.svc.repo.db.Unscoped().Model(&course).Update("deleted_at", nil).Error; err != nil {
+        c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+        return
+    }
+
+    c.JSON(http.StatusOK, gin.H{"code": 0, "message": "恢复成功"})
+}
+
+// ForceDelete 永久删除课程（物理删除）
+func (h *CourseHandler) ForceDelete(c *gin.Context) {
+    idStr := c.Param("id")
+    id, err := strconv.Atoi(idStr)
+    if err != nil {
+        c.JSON(http.StatusBadRequest, gin.H{"error": "invalid id"})
+        return
+    }
+
+    // Unscoped 执行真实删除
+    if err := h.svc.repo.db.Unscoped().Delete(&model.Course{}, id).Error; err != nil {
+        c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+        return
+    }
+
+    c.JSON(http.StatusOK, gin.H{"code": 0, "message": "已永久删除"})
+}

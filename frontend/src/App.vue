@@ -28,11 +28,29 @@
           >
             ➕ 添加课程
           </button>
+
+          <!-- 孩子选择器 -->
           <select
-            v-model="appStore.currentChild"
-            class="bg-white/20 border border-white/30 rounded-full px-3 py-1.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-white/50"
+            :value="selectedChildId"
+            @change="onChildChange"
+            class="bg-white/30 border border-white/30 rounded-full px-3 py-1.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-white/50"
+            style="min-width: 100px;"
           >
-            <option v-for="child in ['小宝', '大宝']" :key="child" :value="child" class="text-gray-800">{{ child }}</option>
+            <!-- 占位选项：当没有孩子时显示 -->
+            <option value="" class="text-gray-800 bg-white" v-if="appStore.children.length === 0">
+              暂无孩子，点击添加
+            </option>
+            <!-- 孩子列表 -->
+            <option
+              v-for="child in appStore.children"
+              :key="child.ID"
+              :value="child.ID"
+              class="text-gray-800 bg-white"
+            >
+              {{ child.Name }}
+            </option>
+            <!-- 添加孩子选项（始终显示） -->
+            <option value="__add__" class="text-gray-800 bg-white">➕ 添加孩子</option>
           </select>
         </div>
       </div>
@@ -46,6 +64,7 @@
 </template>
 
 <script setup lang="ts">
+import { computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAppStore } from '@/stores/app'
 
@@ -55,4 +74,61 @@ const router = useRouter()
 const openAddCourse = () => {
   router.push('/courses/add')
 }
+
+const selectedChildId = computed(() => appStore.currentChild?.ID || '')
+
+const onChildChange = async (event: Event) => {
+  const target = event.target as HTMLSelectElement
+  const value = target.value
+
+  if (value === '__add__' || (value === '' && appStore.children.length === 0)) {
+    // 无孩子时选择占位选项，实际是触发添加
+    const name = prompt('请输入孩子姓名：')
+    if (name && name.trim()) {
+      try {
+        await appStore.addChild(name.trim())
+        const current = appStore.currentChild
+        if (current) {
+          target.value = String(current.ID)
+        }
+      } catch (error: any) {
+        alert(error.message || '添加孩子失败，请重试')
+        const current = appStore.currentChild
+        target.value = current ? String(current.ID) : ''
+      }
+    } else {
+      const current = appStore.currentChild
+      target.value = current ? String(current.ID) : ''
+    }
+  } else if (value === '__add__') {
+    // 正常添加孩子（已有孩子列表时）
+    const name = prompt('请输入孩子姓名：')
+    if (name && name.trim()) {
+      try {
+        await appStore.addChild(name.trim())
+        const current = appStore.currentChild
+        if (current) {
+          target.value = String(current.ID)
+        }
+      } catch (error: any) {
+        alert(error.message || '添加孩子失败，请重试')
+        const current = appStore.currentChild
+        target.value = current ? String(current.ID) : ''
+      }
+    } else {
+      const current = appStore.currentChild
+      target.value = current ? String(current.ID) : ''
+    }
+  } else {
+    // 选择已有孩子
+    const child = appStore.children.find(c => c.ID === Number(value))
+    if (child) {
+      appStore.setCurrentChild(child)
+    }
+  }
+}
+
+onMounted(() => {
+  appStore.loadChildren()
+})
 </script>

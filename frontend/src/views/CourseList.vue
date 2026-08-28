@@ -145,11 +145,11 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAppStore } from '@/stores/app'
 import { useCourseStore } from '@/stores/course'
-import { consumeHours, addHours, getTransactions } from '@/api/course'
+import { consumeHours, addHours, getTransactions, deleteCourse } from '@/api/course'
 import CourseCard from '@/components/CourseCard.vue'
 import StatCard from '@/components/StatCard.vue'
 import Modal from '@/components/Modal.vue'
-import type { Course, CourseTransaction } from '@/types/course'
+import type { CourseTransaction } from '@/types/course'
 
 const router = useRouter()
 const appStore = useAppStore()
@@ -196,10 +196,29 @@ const formatDate = (dateStr: string) => {
 
 const goToDetail = (id: number) => router.push(`/courses/${id}`)
 const confirmDeleteCourse = (id: number) => {
-  if (confirm('确定删除该课程吗？')) {
-    // TODO: 调用后端删除接口
-    alert('删除功能待实现')
-  }
+    const course = store.courses.find(c => c.ID === id)
+    if (!course) return
+    if (confirm(
+        `⚠️ 确定要删除课程「${course.CourseName}」吗？\n` +
+        `剩余课时：${course.RemainingHours} 节\n` +
+        `总花费：¥${course.TotalPrice || 0}\n\n` +
+        `删除后可在“回收站”中恢复，30天后自动清理。`
+    )) {
+        deleteCourseHandler(id)
+    }
+}
+
+const deleteCourseHandler = async (id: number) => {
+    try {
+        await deleteCourse(id)
+        alert('课程已删除') // 或使用 Toast
+        // 刷新当前孩子的课程列表
+        await store.loadCourses(appStore.currentChild?.Name || '')
+        // 刷新最近记录
+        await loadRecentRecords()
+    } catch (error: any) {
+        alert('删除失败：' + (error.message || '未知错误'))
+    }
 }
 
 // 购买弹窗
@@ -218,7 +237,6 @@ const handlePurchase = async () => {
   const id = Number(courseId)
   if (!id || count < 1) { alert('请填写正确信息'); return }
   await addHours(id, count, 'add', price, note)
-  await store.loadCourses(appStore.currentChild)
   await loadRecentRecords()
   showPurchaseModal.value = false
 }
@@ -242,18 +260,25 @@ const handleConsume = async () => {
   const id = Number(courseId)
   if (!id || count < 1 || !date) { alert('请填写完整信息'); return }
   await consumeHours(id, count, note, date)
-  await store.loadCourses(appStore.currentChild)
   await loadRecentRecords()
   showConsumeModal.value = false
 }
 
-watch(() => appStore.currentChild, async () => {
-  await store.loadCourses(appStore.currentChild)
-  await loadRecentRecords()
-})
+const childName = computed(() => appStore.currentChild?.Name || '')
+// 加载课程
+const loadCourses = async () => {
+  if (childName.value) {
+    await store.loadCourses(childName.value)
+  } else {
+    store.courses = []
+  }
+}
+
+watch(() => appStore.currentChild, () => {
+  loadCourses()
+}, { immediate: true })
 
 onMounted(async () => {
-  await store.loadCourses(appStore.currentChild)
   await loadRecentRecords()
 })
 </script>
