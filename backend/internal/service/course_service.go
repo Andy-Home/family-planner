@@ -41,6 +41,16 @@ func (s *CourseService) Delete(id uint) error {
 	return s.repo.Delete(id)
 }
 
+// RestoreCourse 恢复软删除的课程
+func (s *CourseService) RestoreCourse(id uint) error {
+    return s.repo.Restore(id)
+}
+
+// ForceDeleteCourse 永久删除课程
+func (s *CourseService) ForceDeleteCourse(id uint) error {
+    return s.repo.ForceDelete(id)
+}
+
 // AddHours 增加课时（续费或赠送）
 func (s *CourseService) AddHours(courseID uint, addAmount float64, transType string, paidAmount float64, note string, transactionDate string) error {
 	if addAmount <= 0 {
