@@ -31,8 +31,10 @@ func (r *CourseRepo) FindByChildName(childName string) ([]model.Course, error) {
 }
 
 func (r *CourseRepo) Update(course *model.Course) error {
-	// 关键修复：忽略 Schedules 关联
-	return r.db.Model(course).Omit("Schedules").Updates(course).Error
+	return r.db.Model(course).
+		Select("TotalHours", "RemainingHours", "ChildName", "CourseName",
+			"PricePerHour", "TotalPrice", "Teacher", "Location").
+		Updates(course).Error
 }
 
 func (r *CourseRepo) Delete(id uint) error {
@@ -41,12 +43,12 @@ func (r *CourseRepo) Delete(id uint) error {
 
 // Restore 恢复软删除的课程
 func (r *CourseRepo) Restore(id uint) error {
-    return r.db.Unscoped().Model(&model.Course{}).Where("id = ?", id).Update("deleted_at", nil).Error
+	return r.db.Unscoped().Model(&model.Course{}).Where("id = ?", id).Update("deleted_at", nil).Error
 }
 
 // ForceDelete 永久删除课程
 func (r *CourseRepo) ForceDelete(id uint) error {
-    return r.db.Unscoped().Delete(&model.Course{}, id).Error
+	return r.db.Unscoped().Delete(&model.Course{}, id).Error
 }
 
 func (r *CourseRepo) CreateTransaction(tx *model.CourseTransaction) error {
@@ -57,4 +59,34 @@ func (r *CourseRepo) GetTransactions(courseID uint) ([]model.CourseTransaction, 
 	var txs []model.CourseTransaction
 	err := r.db.Where("course_id = ?", courseID).Order("transaction_date DESC").Find(&txs).Error
 	return txs, err
+}
+
+// FindTransactionByID 根据 ID 获取交易记录
+func (r *CourseRepo) FindTransactionByID(id uint) (*model.CourseTransaction, error) {
+	var tx model.CourseTransaction
+	err := r.db.First(&tx, id).Error
+	return &tx, err
+}
+
+// UpdateTransaction 更新交易记录
+func (r *CourseRepo) UpdateTransaction(tx *model.CourseTransaction) error {
+	return r.db.Save(tx).Error
+}
+
+// DeleteTransaction 软删除交易记录
+func (r *CourseRepo) DeleteTransaction(id uint) error {
+	return r.db.Delete(&model.CourseTransaction{}, id).Error
+}
+
+// RestoreTransaction 恢复已删除的交易记录
+func (r *CourseRepo) RestoreTransaction(id uint) error {
+	return r.db.Unscoped().Model(&model.CourseTransaction{}).
+		Where("id = ?", id).Update("deleted_at", nil).Error
+}
+
+// FindDeletedTransactionByID 查找已删除的交易（使用 Unscoped）
+func (r *CourseRepo) FindDeletedTransactionByID(id uint) (*model.CourseTransaction, error) {
+	var tx model.CourseTransaction
+	err := r.db.Unscoped().First(&tx, id).Error
+	return &tx, err
 }

@@ -52,3 +52,28 @@ export const addHours = (
 export const getTransactions = (id: number) => {
   return api.get<CourseTransaction[]>(`/courses/${id}/transactions`)
 }
+
+// 更新交易记录
+export const updateTransaction = (
+    courseId: number,
+    txId: number,
+    data: {
+        ChangeAmount: number
+        TransactionType: string
+        TransactionDate: string
+        Note: string
+        PaidAmount: number
+    }
+) => {
+    return api.put(`/courses/${courseId}/transactions/${txId}`, data)
+}
+
+// 删除交易记录（软删除）
+export const deleteTransaction = (courseId: number, txId: number) => {
+    return api.delete(`/courses/${courseId}/transactions/${txId}`)
+}
+
+// 恢复交易记录
+export const restoreTransaction = (courseId: number, txId: number) => {
+    return api.post(`/courses/${courseId}/transactions/${txId}/restore`)
+}

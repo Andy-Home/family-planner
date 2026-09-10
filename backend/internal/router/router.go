@@ -32,11 +32,11 @@ func SetupRouter(db *gorm.DB) *gin.Engine {
 	courseRepo := repository.NewCourseRepo(db)
 	courseService := service.NewCourseService(courseRepo)
 	courseHandler := handler.NewCourseHandler(courseService)
-	
+
 	// 初始化孩子模块
-    childRepo := repository.NewChildRepo(db)
-    childService := service.NewChildService(childRepo)
-    childHandler := handler.NewChildHandler(childService)
+	childRepo := repository.NewChildRepo(db)
+	childService := service.NewChildService(childRepo)
+	childHandler := handler.NewChildHandler(childService)
 
 	api := r.Group("/api/v1")
 	{
@@ -47,16 +47,19 @@ func SetupRouter(db *gorm.DB) *gin.Engine {
 		// 课程路由
 		courses := api.Group("/courses")
 		{
-			courses.POST("", courseHandler.Create)                          // 创建课程
-			courses.GET("", courseHandler.ListByChild)                      // 按孩子查询列表
-			courses.GET("/:id", courseHandler.Get)                          // 获取单个课程
-			courses.PUT("/:id", courseHandler.Update)                       // 更新课程（需实现）
-			courses.DELETE("/:id", courseHandler.Delete)                    // 删除课程
-			api.POST("/:id/restore", courseHandler.Restore)    				// 恢复
-			api.DELETE("/:id/force", courseHandler.ForceDelete) 			// 永久删除
-			courses.POST("/:id/add", courseHandler.AddHours)                // 增加课时
-			courses.POST("/:id/consume", courseHandler.ConsumeHours)        // 消耗课时
-			courses.GET("/:id/transactions", courseHandler.GetTransactions) // 交易流水
+			courses.POST("", courseHandler.Create)                                            // 创建课程
+			courses.GET("", courseHandler.ListByChild)                                        // 按孩子查询列表
+			courses.GET("/:id", courseHandler.Get)                                            // 获取单个课程
+			courses.PUT("/:id", courseHandler.Update)                                         // 更新课程（需实现）
+			courses.DELETE("/:id", courseHandler.Delete)                                      // 删除课程
+			courses.POST("/:id/restore", courseHandler.Restore)                               // 恢复
+			courses.DELETE("/:id/force", courseHandler.ForceDelete)                           // 永久删除
+			courses.POST("/:id/add", courseHandler.AddHours)                                  // 增加课时
+			courses.POST("/:id/consume", courseHandler.ConsumeHours)                          // 消耗课时
+			courses.GET("/:id/transactions", courseHandler.GetTransactions)                   // 交易流水
+			courses.PUT("/:id/transactions/:txId", courseHandler.UpdateTransaction)           // 更新交易流水
+			courses.DELETE("/:id/transactions/:txId", courseHandler.DeleteTransaction)        // 删除交易流水
+			courses.POST("/:id/transactions/:txId/restore", courseHandler.RestoreTransaction) // 还原交易流水
 		}
 
 		children := api.Group("/children")

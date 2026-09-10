@@ -5,6 +5,7 @@ import (
 	"family-planner/backend/internal/service"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/gin-gonic/gin"
 )
@@ -211,34 +212,132 @@ func (h *CourseHandler) Update(c *gin.Context) {
 
 // Restore 恢复已删除的课程
 func (h *CourseHandler) Restore(c *gin.Context) {
-    idStr := c.Param("id")
-    id, err := strconv.Atoi(idStr)
-    if err != nil {
-        c.JSON(http.StatusBadRequest, gin.H{"error": "invalid id"})
-        return
-    }
+	idStr := c.Param("id")
+	id, err := strconv.Atoi(idStr)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid id"})
+		return
+	}
 
-    if err := h.svc.RestoreCourse(uint(id)); err != nil {
-        c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-        return
-    }
+	if err := h.svc.RestoreCourse(uint(id)); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
 
-    c.JSON(http.StatusOK, gin.H{"code": 0, "message": "恢复成功"})
+	c.JSON(http.StatusOK, gin.H{"code": 0, "message": "恢复成功"})
 }
 
 // ForceDelete 永久删除课程
 func (h *CourseHandler) ForceDelete(c *gin.Context) {
-    idStr := c.Param("id")
-    id, err := strconv.Atoi(idStr)
-    if err != nil {
-        c.JSON(http.StatusBadRequest, gin.H{"error": "invalid id"})
-        return
-    }
+	idStr := c.Param("id")
+	id, err := strconv.Atoi(idStr)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid id"})
+		return
+	}
 
-    if err := h.svc.ForceDeleteCourse(uint(id)); err != nil {
-        c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-        return
-    }
+	if err := h.svc.ForceDeleteCourse(uint(id)); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
 
-    c.JSON(http.StatusOK, gin.H{"code": 0, "message": "已永久删除"})
+	c.JSON(http.StatusOK, gin.H{"code": 0, "message": "已永久删除"})
+}
+
+// UpdateTransactionReq 更新交易请求体
+type UpdateTransactionReq struct {
+	ChangeAmount    float64 `json:"ChangeAmount" binding:"required"`
+	TransactionType string  `json:"TransactionType" binding:"required"`
+	TransactionDate string  `json:"TransactionDate"`
+	Note            string  `json:"Note"`
+	PaidAmount      float64 `json:"PaidAmount"`
+}
+
+// UpdateTransaction 更新交易记录
+func (h *CourseHandler) UpdateTransaction(c *gin.Context) {
+	courseID, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid course id"})
+		return
+	}
+	txID, err := strconv.Atoi(c.Param("txId"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid transaction id"})
+		return
+	}
+
+	var req UpdateTransactionReq
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	// 解析时间
+	var txDate time.Time
+	if req.TransactionDate == "" {
+		txDate = time.Now()
+	} else {
+		txDate, err = time.Parse(time.RFC3339, req.TransactionDate)
+		if err != nil {
+			txDate, err = time.Parse("2006-01-02T15:04", req.TransactionDate)
+			if err != nil {
+				txDate, err = time.Parse("2006-01-02", req.TransactionDate)
+				if err != nil {
+					c.JSON(http.StatusBadRequest, gin.H{"error": "invalid date format"})
+					return
+				}
+			}
+		}
+	}
+
+	if err := h.svc.UpdateTransaction(
+		uint(courseID), uint(txID),
+		req.ChangeAmount, req.TransactionType,
+		txDate, req.Note, req.PaidAmount,
+	); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"code": 0, "message": "更新成功"})
+}
+
+// DeleteTransaction 删除交易记录
+func (h *CourseHandler) DeleteTransaction(c *gin.Context) {
+	courseID, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid course id"})
+		return
+	}
+	txID, err := strconv.Atoi(c.Param("txId"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid transaction id"})
+		return
+	}
+
+	if err := h.svc.DeleteTransaction(uint(courseID), uint(txID)); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"code": 0, "message": "删除成功"})
+}
+
+// RestoreTransaction 恢复交易记录
+func (h *CourseHandler) RestoreTransaction(c *gin.Context) {
+	courseID, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid course id"})
+		return
+	}
+	txID, err := strconv.Atoi(c.Param("txId"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid transaction id"})
+		return
+	}
+
+	if err := h.svc.RestoreTransaction(uint(courseID), uint(txID)); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"code": 0, "message": "恢复成功"})
 }
