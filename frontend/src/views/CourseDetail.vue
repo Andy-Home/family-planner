@@ -47,12 +47,12 @@
       <table v-else class="w-full text-sm">
         <thead>
           <tr class="border-b border-gray-200">
-            <th class="text-left py-2">日期</th>
-            <th class="text-left">变动</th>
-            <th class="text-left">类型</th>
-            <th class="text-left">金额</th>
-            <th class="text-left">备注</th>
-            <th class="text-left">操作</th>
+            <th class="text-center py-2">日期</th>
+            <th class="text-center">变动</th>
+            <th class="text-center">类型</th>
+            <th class="text-center">金额</th>
+            <th class="text-center">备注</th>
+            <th class="text-center">操作</th>
           </tr>
         </thead>
         <tbody>
@@ -61,19 +61,22 @@
             :key="tx.ID"
             class="border-b border-gray-100 hover:bg-purple-50/50 transition"
           >
-            <td class="py-2">{{ formatDate(tx.TransactionDate) }}</td>
-            <td :class="tx.ChangeAmount > 0 ? 'text-green-600' : 'text-red-600'" class="font-semibold">
+            <td class="py-2 text-center">{{ formatDate(tx.TransactionDate) }}</td>
+            <td
+              :class="tx.ChangeAmount > 0 ? 'text-green-600' : 'text-red-600'"
+              class="font-semibold text-center"
+            >
               {{ tx.ChangeAmount > 0 ? '+' : '' }}{{ tx.ChangeAmount }}
             </td>
-            <td>
+            <td class="text-center">
               <span :class="getTransactionTypeColor(tx.TransactionType)" class="font-medium">
                 {{ getTransactionTypeIcon(tx.TransactionType) }}
                 {{ getTransactionTypeLabel(tx.TransactionType) }}
               </span>
             </td>
-            <td>{{ tx.PaidAmount ? '¥' + tx.PaidAmount : '-' }}</td>
-            <td>{{ tx.Note || '-' }}</td>
-            <td>
+            <td class="text-center">{{ tx.PaidAmount ? '¥' + tx.PaidAmount : '-' }}</td>
+            <td class="text-center">{{ tx.Note || '-' }}</td>
+            <td class="text-center">
               <button
                 @click="openEditTxModal(tx)"
                 class="text-purple-600 hover:text-purple-800 text-xs font-medium"
