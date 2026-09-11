@@ -1,11 +1,8 @@
 <template>
   <div v-if="course" class="max-w-4xl mx-auto space-y-6">
-    <button
-      @click="router.back()"
-      class="text-purple-600 hover:text-purple-800 flex items-center gap-1 text-sm"
-    >
-      ← 返回
-    </button>
+    <router-link to="/courses" class="text-purple-600 hover:text-purple-800 flex items-center gap-1 text-sm">
+      ← 返回课程列表
+    </router-link>
 
     <!-- 课程信息卡片 -->
     <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-6">

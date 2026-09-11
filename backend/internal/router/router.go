@@ -38,6 +38,11 @@ func SetupRouter(db *gorm.DB) *gin.Engine {
 	childService := service.NewChildService(childRepo)
 	childHandler := handler.NewChildHandler(childService)
 
+	//初始化锻炼模块
+	workoutRepo := repository.NewWorkoutRepo(db)
+	workoutService := service.NewWorkoutService(workoutRepo)
+	workoutHandler := handler.NewWorkoutHandler(workoutService)
+
 	api := r.Group("/api/v1")
 	{
 		api.GET("/health", func(c *gin.Context) {
@@ -67,6 +72,16 @@ func SetupRouter(db *gorm.DB) *gin.Engine {
 			children.POST("", childHandler.Create)       // 创建孩子
 			children.GET("", childHandler.List)          // 获取所有孩子
 			children.DELETE("/:id", childHandler.Delete) // 删除孩子
+		}
+
+		workout := api.Group("/workouts")
+		{
+			workout.GET("", workoutHandler.List)
+			workout.POST("", workoutHandler.Create)
+			workout.GET("/:id", workoutHandler.Get)
+			workout.PUT("/:id", workoutHandler.Update)
+			workout.DELETE("/:id", workoutHandler.Delete)
+			workout.GET("/trend", workoutHandler.Trend)
 		}
 	}
 

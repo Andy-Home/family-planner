@@ -46,6 +46,8 @@ func main() {
 		&model.Course{},
 		&model.CourseTransaction{},
 		&model.CourseSchedule{},
+		&model.WorkoutSession{},
+		&model.WorkoutSet{},
 	); err != nil {
 		log.Fatal("AutoMigrate failed:", err)
 	}

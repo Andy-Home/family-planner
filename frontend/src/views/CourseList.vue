@@ -13,9 +13,7 @@
       <!-- 课程列表 -->
       <div class="lg:col-span-2">
         <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-4 sm:p-6">
-          <h2 class="text-lg font-bold mb-4 flex items-center gap-2">
-            <span>📖</span> 我的课程
-          </h2>
+          <h2 class="text-base font-semibold mb-3 text-gray-600">课程列表</h2>
           <div v-if="store.courses.length === 0" class="text-center py-12 text-gray-400">
             <div class="text-4xl mb-2">📚</div>
             <p>还没有添加课程，点击右上角「添加课程」开始吧！</p>

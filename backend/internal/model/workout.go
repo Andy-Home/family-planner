@@ -1,0 +1,28 @@
+package model
+
+import (
+	"time"
+
+	"gorm.io/gorm"
+)
+
+// WorkoutSession 一次锻炼会话
+type WorkoutSession struct {
+	gorm.Model
+	UserID uint         `gorm:"index;not null"`
+	Date   time.Time    `gorm:"index;not null"`
+	Note   string       `gorm:"type:varchar(255)"`
+	Sets   []WorkoutSet `gorm:"foreignKey:SessionID"`
+}
+
+// WorkoutSet 一条动作记录（一个等级的一组或多组）
+type WorkoutSet struct {
+	gorm.Model
+	SessionID    uint   `gorm:"index;not null"`
+	ExerciseName string `gorm:"type:varchar(50);index;not null"` // 俯卧撑/举腿/引体向上/深蹲/桥/倒立撑
+	Level        int    `gorm:"not null"`                        // 1-10
+	Sets         int    `gorm:"not null"`                        // 组数
+	Reps         int    `gorm:"not null"`                        // 每组次数
+	Modifier     string `gorm:"type:varchar(20)"`                // left/right/fast/weak/空
+	OriginalText string `gorm:"type:varchar(255)"`               // 原始文本
+}

@@ -1,11 +1,6 @@
 <template>
   <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-6">
-    <h2 class="text-xl font-bold mb-4 flex items-center gap-2">
-      <span>📋</span> 全部记录
-      <span class="ml-auto text-sm font-normal text-gray-400">
-        <router-link to="/courses" class="text-purple-600 hover:underline">← 返回首页</router-link>
-      </span>
-    </h2>
+    <h2 class="text-base font-semibold mb-3 text-gray-600">全部记录</h2>
 
     <!-- 过滤器和视图切换 -->
     <div class="flex flex-wrap items-center gap-3 mb-4">
