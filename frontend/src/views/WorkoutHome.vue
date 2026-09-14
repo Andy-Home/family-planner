@@ -27,11 +27,19 @@
       >
         ✏️ 记录锻炼
       </button>
+      <button
+        @click="tab = 'history'"
+        :class="['flex-1 py-2.5 rounded-xl font-medium text-sm transition',
+                 tab === 'history' ? 'bg-purple-600 text-white shadow' : 'text-gray-600 hover:bg-gray-100']"
+      >
+        📜 历史记录
+      </button>
     </div>
 
     <!-- 子页面 -->
     <WorkoutTrend v-if="tab === 'trend'" />
-    <WorkoutAdd v-else />
+    <WorkoutAdd v-else-if="tab === 'record'" />
+    <WorkoutHistory v-else />
   </div>
 </template>
 
@@ -39,6 +47,7 @@
 import { ref } from 'vue'
 import WorkoutTrend from './WorkoutTrend.vue'
 import WorkoutAdd from './WorkoutAdd.vue'
+import WorkoutHistory from './WorkoutHistory.vue'
 
-const tab = ref<'trend' | 'record'>('trend')
+const tab = ref<'trend' | 'record' | 'history'>('trend')
 </script>

@@ -94,3 +94,13 @@ func (h *WorkoutHandler) Trend(c *gin.Context) {
 	}
 	c.JSON(http.StatusOK, gin.H{"code": 0, "data": points})
 }
+
+// GetMaxLevels 获取各动作历史最高等级
+func (h *WorkoutHandler) GetMaxLevels(c *gin.Context) {
+	levels, err := h.svc.GetMaxLevels()
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"code": 0, "data": levels})
+}

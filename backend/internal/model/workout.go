@@ -23,6 +23,7 @@ type WorkoutSet struct {
 	Level        int    `gorm:"not null"`                        // 1-10
 	Sets         int    `gorm:"not null"`                        // 组数
 	Reps         int    `gorm:"not null"`                        // 每组次数
+	Unit         string `gorm:"type:varchar(10);default:'reps'"`
 	Modifier     string `gorm:"type:varchar(20)"`                // left/right/fast/weak/空
 	OriginalText string `gorm:"type:varchar(255)"`               // 原始文本
 }

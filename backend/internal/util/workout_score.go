@@ -1,20 +1,10 @@
 package util
 
-// LevelWeights 囚徒健身十式等级权重
 var LevelWeights = map[int]float64{
-	1:  1.0,
-	2:  1.5,
-	3:  2.5,
-	4:  4.0,
-	5:  6.0,
-	6:  10.0,
-	7:  16.0,
-	8:  25.0,
-	9:  40.0,
-	10: 60.0,
+	1: 1.0, 2: 2.0, 3: 4.0, 4: 7.0, 5: 12.0,
+	6: 20.0, 7: 33.0, 8: 55.0, 9: 90.0, 10: 150.0,
 }
 
-// GetLevelWeight 获取等级权重
 func GetLevelWeight(level int) float64 {
 	if w, ok := LevelWeights[level]; ok {
 		return w
@@ -22,7 +12,6 @@ func GetLevelWeight(level int) float64 {
 	return 1.0
 }
 
-// GetModifierMultiplier 获取修饰词系数
 func GetModifierMultiplier(modifier string) float64 {
 	switch modifier {
 	case "left", "right":
@@ -36,7 +25,13 @@ func GetModifierMultiplier(modifier string) float64 {
 	}
 }
 
-// CalculateScore 计算单条记录积分
-func CalculateScore(level, sets, reps int, modifier string) float64 {
-	return float64(sets*reps) * GetLevelWeight(level) * GetModifierMultiplier(modifier)
+// CalculateScore 支持单位区分：reps 直接计次；seconds 按 1分钟=10次 折算
+func CalculateScore(level, sets, amount int, unit, modifier string) float64 {
+	var effectiveReps float64
+	if unit == "seconds" {
+		effectiveReps = float64(amount) / 6.0
+	} else {
+		effectiveReps = float64(amount)
+	}
+	return float64(sets) * effectiveReps * GetLevelWeight(level) * GetModifierMultiplier(modifier)
 }

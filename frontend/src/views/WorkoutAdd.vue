@@ -1,6 +1,5 @@
 <template>
-  <div class="max-w-3xl mx-auto space-y-4">
-
+  <div class="space-y-4">
     <!-- 日期和备注 -->
     <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-4 space-y-3">
       <div class="flex items-center gap-4">
@@ -15,25 +14,65 @@
 
     <!-- 动作列表 -->
     <div v-for="(exercise, idx) in exercises" :key="idx" class="bg-white rounded-2xl shadow-md border border-gray-100 p-4">
-      <div class="flex items-center justify-between mb-3">
-        <h3 class="font-bold text-lg">{{ exercise.name }}</h3>
-        <button @click="removeExercise(idx)" class="text-red-400 hover:text-red-600 text-sm">✕ 移除</button>
+      <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
+        <div class="flex items-center gap-3 flex-wrap">
+          <h3 class="font-bold text-lg">{{ exercise.name }}</h3>
+          <span class="text-xs text-gray-400">
+            {{ exercise.sets.length }} 组 · {{ exerciseScore(exercise).toFixed(1) }} 分
+          </span>
+          <span class="text-xs px-2 py-0.5 rounded-full bg-green-50 text-green-600">
+            最高（{{ getLevelLabel(exercise.maxLevel) }}）{{ getLevelName(exercise.name, exercise.maxLevel) }}
+          </span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            @click="regenerateWarmup(idx)"
+            class="text-xs px-3 py-1.5 rounded-lg bg-orange-50 text-orange-600 hover:bg-orange-100 font-medium transition"
+            :title="`热身：${describeWarmup(exercise.name, exercise.maxLevel)}`"
+          >
+            🔥 生成热身
+          </button>
+          <button @click="removeExercise(idx)" class="text-red-400 hover:text-red-600 text-sm">✕</button>
+        </div>
       </div>
 
       <!-- 组列表 -->
       <div class="space-y-2">
-        <div v-for="(set, sIdx) in exercise.sets" :key="sIdx" class="flex items-center gap-2 flex-wrap">
+        <div
+          v-for="(set, sIdx) in exercise.sets"
+          :key="sIdx"
+          :class="[
+            'flex items-center gap-2 flex-wrap p-1.5 rounded-lg transition',
+            set.isWarmup ? 'bg-orange-50/50 border border-orange-100' : '',
+          ]"
+        >
+          <span v-if="set.isWarmup" class="text-xs text-orange-500 font-medium w-8 text-center" title="热身组">🔥</span>
+          <span v-else class="w-8"></span>
+
           <select v-model.number="set.Level" class="w-20 rounded-lg border-gray-200 p-2 text-sm">
             <option v-for="l in LEVELS" :key="l.value" :value="l.value">（{{ l.label }}）</option>
           </select>
-          <input v-model.number="set.Sets" type="number" min="1" class="w-16 rounded-lg border-gray-200 p-2 text-sm text-center" placeholder="组" />
-          <span class="text-gray-400">×</span>
-          <input v-model.number="set.Reps" type="number" min="1" class="w-16 rounded-lg border-gray-200 p-2 text-sm text-center" placeholder="次" />
-          <select v-model="set.Modifier" class="w-24 rounded-lg border-gray-200 p-2 text-sm">
+
+          <!-- 秒数输入（静态动作） -->
+          <template v-if="set.Unit === 'seconds'">
+            <span class="text-sm text-gray-500">保持</span>
+            <input v-model.number="set.Reps" type="number" min="1" class="w-20 rounded-lg border-gray-200 p-2 text-sm text-center" />
+            <span class="text-sm text-gray-500">秒</span>
+          </template>
+
+          <!-- 组×次（计次动作） -->
+          <template v-else>
+            <input v-model.number="set.Sets" type="number" min="1" class="w-14 rounded-lg border-gray-200 p-2 text-sm text-center" />
+            <span class="text-gray-400">×</span>
+            <input v-model.number="set.Reps" type="number" min="1" class="w-14 rounded-lg border-gray-200 p-2 text-sm text-center" />
+          </template>
+
+          <select v-model="set.Modifier" class="w-20 rounded-lg border-gray-200 p-2 text-sm">
             <option v-for="m in MODIFIERS" :key="m.value" :value="m.value">{{ m.label }}</option>
           </select>
+
           <span class="text-xs text-purple-600 font-semibold ml-auto">
-            {{ calculateScore(set.Level, set.Sets, set.Reps, set.Modifier).toFixed(1) }} 分
+            {{ calculateScore(set.Level, set.Sets, set.Reps, set.Unit, set.Modifier).toFixed(1) }} 分
           </span>
           <button @click="removeSet(idx, sIdx)" class="text-red-400 hover:text-red-600 text-sm">🗑️</button>
         </div>
@@ -45,8 +84,12 @@
     <div v-if="availableExercises.length > 0" class="bg-white rounded-2xl shadow-md border border-gray-100 p-4">
       <label class="block text-sm font-medium text-gray-700 mb-2">添加动作</label>
       <div class="flex flex-wrap gap-2">
-        <button v-for="name in availableExercises" :key="name" @click="addExercise(name)"
-          class="px-3 py-1.5 bg-purple-50 text-purple-700 rounded-full text-sm hover:bg-purple-100 transition">
+        <button
+          v-for="name in availableExercises"
+          :key="name"
+          @click="addExercise(name)"
+          class="px-3 py-1.5 bg-purple-50 text-purple-700 rounded-full text-sm hover:bg-purple-100 transition"
+        >
           + {{ name }}
         </button>
       </div>
@@ -58,8 +101,11 @@
         <div class="text-sm text-gray-500">总积分</div>
         <div class="text-2xl font-bold text-purple-600">{{ totalScore.toFixed(1) }}</div>
       </div>
-      <button @click="handleSave" :disabled="saving"
-        class="py-2.5 px-6 rounded-xl font-medium transition flex items-center gap-2 bg-purple-600 text-white hover:bg-purple-700 shadow-md disabled:opacity-50">
+      <button
+        @click="handleSave"
+        :disabled="saving"
+        class="py-2.5 px-6 rounded-xl font-medium transition flex items-center gap-2 bg-purple-600 text-white hover:bg-purple-700 shadow-md disabled:opacity-50"
+      >
         <span v-if="saving">保存中...</span>
         <span v-else>💾 保存记录</span>
       </button>
@@ -70,11 +116,14 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { createWorkout } from '@/api/workout'
-import { EXERCISES, LEVELS, MODIFIERS, calculateScore } from '@/utils/workout'
+import { createWorkout, getMaxLevels } from '@/api/workout'
+import {
+  EXERCISES, LEVELS, MODIFIERS, calculateScore,
+  getLevelLabel, getLevelName, generateWarmupSets, describeWarmup,
+  EXERCISE_STANDARDS, isUnilateral,
+} from '@/utils/workout'
 
 const router = useRouter()
-
 const date = ref(new Date().toISOString().split('T')[0])
 const note = ref('')
 const saving = ref(false)
@@ -83,64 +132,151 @@ interface SetForm {
   Level: number
   Sets: number
   Reps: number
+  Unit: string
   Modifier: string
+  isWarmup?: boolean
 }
 
 interface ExerciseForm {
   name: string
+  maxLevel: number
   sets: SetForm[]
 }
 
 const exercises = ref<ExerciseForm[]>([])
+const maxLevelsMap = ref<Record<string, number>>({})
 
-// 可选的新动作（排除已添加的）
 const availableExercises = computed(() => {
   const added = exercises.value.map(e => e.name)
   return EXERCISES.filter(e => !added.includes(e))
 })
 
-// 总积分
 const totalScore = computed(() => {
   let sum = 0
   for (const ex of exercises.value) {
     for (const s of ex.sets) {
-      sum += calculateScore(s.Level, s.Sets, s.Reps, s.Modifier)
+      sum += calculateScore(s.Level, s.Sets, s.Reps, s.Unit, s.Modifier)
     }
   }
   return sum
 })
 
-// 默认添加第一个动作
-onMounted(() => {
-  addExercise('俯卧撑')
-})
+function exerciseScore(exercise: ExerciseForm): number {
+  return exercise.sets.reduce(
+    (sum, s) => sum + calculateScore(s.Level, s.Sets, s.Reps, s.Unit, s.Modifier),
+    0
+  )
+}
+
+async function loadMaxLevels() {
+  try {
+    maxLevelsMap.value = await getMaxLevels()
+  } catch (e) {
+    console.warn('获取历史最高等级失败', e)
+    maxLevelsMap.value = {}
+  }
+}
+
+function getExerciseMaxLevel(name: string): number {
+  return maxLevelsMap.value[name] || 1
+}
 
 function addExercise(name: string) {
-  exercises.value.push({
-    name,
-    sets: [{ Level: 5, Sets: 1, Reps: 10, Modifier: '' }],
-  })
+  const maxLevel = getExerciseMaxLevel(name)
+  const warmupSets = generateWarmupSets(name, maxLevel)
+
+  // 热身组（generateWarmupSets 已处理单侧逻辑）
+  const sets: SetForm[] = warmupSets.map(w => ({
+    Level: w.Level,
+    Sets: w.Sets,
+    Reps: w.Reps,
+    Unit: w.Unit,
+    Modifier: w.Modifier,
+    isWarmup: true,
+  }))
+
+  // 正式组默认值
+  const std = EXERCISE_STANDARDS[name]?.find(s => s.level === maxLevel)
+  const defaultReps = std?.medium || 10
+  const defaultUnit = std?.unit || 'reps'
+
+  if (isUnilateral(name, maxLevel)) {
+    // 单侧动作生成左右两条正式组
+    sets.push({
+      Level: maxLevel,
+      Sets: 1,
+      Reps: defaultReps,
+      Unit: defaultUnit,
+      Modifier: 'left',
+      isWarmup: false,
+    })
+    sets.push({
+      Level: maxLevel,
+      Sets: 1,
+      Reps: defaultReps,
+      Unit: defaultUnit,
+      Modifier: 'right',
+      isWarmup: false,
+    })
+  } else {
+    sets.push({
+      Level: maxLevel,
+      Sets: 1,
+      Reps: defaultReps,
+      Unit: defaultUnit,
+      Modifier: '',
+      isWarmup: false,
+    })
+  }
+
+  exercises.value.push({ name, maxLevel, sets })
 }
 
 function removeExercise(idx: number) {
   exercises.value.splice(idx, 1)
 }
 
+// 手动添加一组：默认 Modifier 为空（选 A）
 function addSet(exerciseIdx: number) {
   const lastSet = exercises.value[exerciseIdx].sets.slice(-1)[0]
   exercises.value[exerciseIdx].sets.push({
-    Level: lastSet?.Level || 5,
+    Level: lastSet?.Level || exercises.value[exerciseIdx].maxLevel,
     Sets: lastSet?.Sets || 1,
     Reps: lastSet?.Reps || 10,
+    Unit: lastSet?.Unit || 'reps',
     Modifier: '',
+    isWarmup: false,
   })
 }
 
+// 允许单独删除任意一组（选 A）
 function removeSet(exerciseIdx: number, setIdx: number) {
   exercises.value[exerciseIdx].sets.splice(setIdx, 1)
   if (exercises.value[exerciseIdx].sets.length === 0) {
     exercises.value.splice(exerciseIdx, 1)
   }
+}
+
+function regenerateWarmup(exerciseIdx: number) {
+  const exercise = exercises.value[exerciseIdx]
+  const warmupSets = generateWarmupSets(exercise.name, exercise.maxLevel)
+
+  if (warmupSets.length === 0) {
+    alert('当前等级无热身组')
+    return
+  }
+
+  const nonWarmupSets = exercise.sets.filter(s => !s.isWarmup)
+  const newWarmupSets: SetForm[] = warmupSets.map(w => ({
+    Level: w.Level,
+    Sets: w.Sets,
+    Reps: w.Reps,
+    Unit: w.Unit,
+    Modifier: w.Modifier,
+    isWarmup: true,
+  }))
+
+  exercise.sets = [...newWarmupSets, ...nonWarmupSets]
 }
 
 async function handleSave() {
@@ -153,23 +289,23 @@ async function handleSave() {
     return
   }
 
-  // 组装数据
   const sets: any[] = []
   for (const ex of exercises.value) {
     for (const s of ex.sets) {
-      if (s.Sets <= 0 || s.Reps <= 0) continue
+      if (s.Reps <= 0) continue
       sets.push({
         ExerciseName: ex.name,
         Level: s.Level,
         Sets: s.Sets,
         Reps: s.Reps,
+        Unit: s.Unit,
         Modifier: s.Modifier,
       })
     }
   }
 
   if (sets.length === 0) {
-    alert('请至少填写一组有效的记录')
+    alert('请至少填写一组有效记录')
     return
   }
 
@@ -188,4 +324,9 @@ async function handleSave() {
     saving.value = false
   }
 }
+
+onMounted(async () => {
+  await loadMaxLevels()
+  addExercise('俯卧撑')
+})
 </script>

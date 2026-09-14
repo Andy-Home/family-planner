@@ -64,9 +64,10 @@ func (s *WorkoutService) GetTrend(exerciseName string) ([]TrendPoint, error) {
 		level := toInt(r["level"])
 		sets := toInt(r["sets"])
 		reps := toInt(r["reps"])
+		unit := toStr(r["unit"])
 		modifier := toStr(r["modifier"])
 
-		point.TotalScore += util.CalculateScore(level, sets, reps, modifier)
+		point.TotalScore += util.CalculateScore(level, sets, reps, unit, modifier)
 		point.TotalReps += sets * reps
 		if level > point.MaxLevel {
 			point.MaxLevel = level
@@ -81,6 +82,11 @@ func (s *WorkoutService) GetTrend(exerciseName string) ([]TrendPoint, error) {
 	// 按日期排序
 	sortByDate(result)
 	return result, nil
+}
+
+// GetMaxLevels 获取各动作的历史最高等级
+func (s *WorkoutService) GetMaxLevels() (map[string]int, error) {
+	return s.repo.GetMaxLevels()
 }
 
 func formatDate(d interface{}) string {

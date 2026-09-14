@@ -7,6 +7,7 @@ export interface WorkoutSet {
   Level: number
   Sets: number
   Reps: number
+  Unit: string
   Modifier: string
   OriginalText?: string
 }
@@ -48,3 +49,5 @@ export interface TrendPoint {
 export const getTrend = (exercise: string) => {
   return api.get<TrendPoint[]>('/workouts/trend', { params: { exercise } })
 }
+
+export const getMaxLevels = () => api.get<Record<string, number>>('/workouts/stats/max-levels')

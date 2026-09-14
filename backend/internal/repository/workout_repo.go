@@ -74,3 +74,25 @@ func (r *WorkoutRepo) GetTrend(exerciseName string) ([]map[string]interface{}, e
 		Find(&results).Error
 	return results, err
 }
+
+// GetMaxLevels 返回每个动作的历史最高等级
+func (r *WorkoutRepo) GetMaxLevels() (map[string]int, error) {
+	type Result struct {
+		ExerciseName string
+		MaxLevel     int
+	}
+	var results []Result
+	err := r.db.Table("workout_sets").
+		Select("exercise_name, MAX(level) as max_level").
+		Where("deleted_at IS NULL").
+		Group("exercise_name").
+		Scan(&results).Error
+	if err != nil {
+		return nil, err
+	}
+	m := make(map[string]int)
+	for _, r := range results {
+		m[r.ExerciseName] = r.MaxLevel
+	}
+	return m, nil
+}

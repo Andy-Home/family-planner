@@ -82,6 +82,7 @@ func SetupRouter(db *gorm.DB) *gin.Engine {
 			workout.PUT("/:id", workoutHandler.Update)
 			workout.DELETE("/:id", workoutHandler.Delete)
 			workout.GET("/trend", workoutHandler.Trend)
+			workout.GET("/stats/max-levels", workoutHandler.GetMaxLevels)
 		}
 	}
 
