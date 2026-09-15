@@ -40,7 +40,7 @@ var (
 
 func main() {
 	// TODO: 修改为实际数据库连接
-	dsn := "family_user:root123456@tcp(127.0.0.1:3307)/family_planner?charset=utf8mb4&parseTime=True&loc=Local"
+	dsn := "family_user:root123456@tcp(192.168.194.215:3306)/family_planner?charset=utf8mb4&parseTime=True&loc=Local"
 	db, err := gorm.Open(mysql.Open(dsn), &gorm.Config{})
 	if err != nil {
 		log.Fatal("DB连接失败:", err)

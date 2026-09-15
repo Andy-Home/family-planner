@@ -23,7 +23,7 @@ func (r *WorkoutRepo) CreateSession(session *model.WorkoutSession) error {
 func (r *WorkoutRepo) FindSessionsByDateRange(start, end string) ([]model.WorkoutSession, error) {
 	var sessions []model.WorkoutSession
 	err := r.db.Preload("Sets").
-		Where("date >= ? AND date <= ?", start, end).
+		Where("date >= ? AND date < DATE_ADD(?, INTERVAL 1 DAY)", start, end).
 		Order("date DESC").
 		Find(&sessions).Error
 	return sessions, err

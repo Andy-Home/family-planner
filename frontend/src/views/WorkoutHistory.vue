@@ -4,17 +4,15 @@
     <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-4">
       <div class="flex flex-wrap items-center gap-3">
         <label class="text-sm text-gray-600">时间范围：</label>
-        <input
-          v-model="startDate"
-          type="date"
-          class="rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 p-2 text-sm"
-        />
-        <span class="text-gray-400">至</span>
-        <input
-          v-model="endDate"
-          type="date"
-          class="rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 p-2 text-sm"
-        />
+        <div class="flex items-center gap-2">
+          <div class="w-52">
+            <DatePicker v-model="startDate" @update:model-value="activeRange = null" />
+          </div>
+          <span class="text-gray-400">至</span>
+          <div class="w-52">
+            <DatePicker v-model="endDate" @update:model-value="activeRange = null" />
+          </div>
+        </div>
         <button
           @click="loadSessions"
           class="px-4 py-2 rounded-xl bg-purple-600 text-white text-sm font-medium hover:bg-purple-700 transition"
@@ -23,19 +21,36 @@
         </button>
         <button
           @click="setQuickRange(30)"
-          class="px-3 py-2 rounded-xl bg-gray-100 text-gray-700 text-sm hover:bg-gray-200 transition"
+          :class="[
+            'px-3 py-2 rounded-xl text-sm transition',
+            activeRange === 30
+              ? 'bg-purple-600 text-white shadow'
+              : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+          ]"
         >
           近30天
         </button>
+
         <button
           @click="setQuickRange(90)"
-          class="px-3 py-2 rounded-xl bg-gray-100 text-gray-700 text-sm hover:bg-gray-200 transition"
+          :class="[
+            'px-3 py-2 rounded-xl text-sm transition',
+            activeRange === 90
+              ? 'bg-purple-600 text-white shadow'
+              : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+          ]"
         >
           近90天
         </button>
+
         <button
           @click="setQuickRange(0)"
-          class="px-3 py-2 rounded-xl bg-gray-100 text-gray-700 text-sm hover:bg-gray-200 transition"
+          :class="[
+            'px-3 py-2 rounded-xl text-sm transition',
+            activeRange === 0
+              ? 'bg-purple-600 text-white shadow'
+              : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+          ]"
         >
           全部
         </button>
@@ -182,6 +197,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { getWorkouts, deleteWorkout, type WorkoutSession, type WorkoutSet } from '@/api/workout'
 import { calculateScore, getLevelLabel, getLevelName } from '@/utils/workout'
+import DatePicker from '@/components/DatePicker.vue'
 
 const sessions = ref<WorkoutSession[]>([])
 const expanded = ref<Set<number>>(new Set())
@@ -203,7 +219,8 @@ const loadSessions = async () => {
   }
 }
 
-// 快捷范围
+const activeRange = ref<number | null>(90)  // 默认 90 天
+
 const setQuickRange = (days: number) => {
   if (days === 0) {
     startDate.value = ''
@@ -215,6 +232,7 @@ const setQuickRange = (days: number) => {
     startDate.value = start.toISOString().split('T')[0]
     endDate.value = end.toISOString().split('T')[0]
   }
+  activeRange.value = days
   loadSessions()
 }
 

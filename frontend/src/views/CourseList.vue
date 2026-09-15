@@ -127,7 +127,9 @@
         </div>
         <div>
           <label class="block text-sm font-medium text-gray-700">上课日期</label>
-          <input v-model="consumeForm.date" type="date" class="w-full rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 transition p-2.5 text-sm" />
+          <div class="w-full">
+            <DatePicker v-model="consumeForm.date" />
+          </div>
         </div>
         <div>
           <label class="block text-sm font-medium text-gray-700">备注</label>
@@ -147,6 +149,7 @@ import { consumeHours, addHours, getTransactions, deleteCourse } from '@/api/cou
 import CourseCard from '@/components/CourseCard.vue'
 import StatCard from '@/components/StatCard.vue'
 import Modal from '@/components/Modal.vue'
+import DatePicker from '@/components/DatePicker.vue'
 import type { CourseTransaction } from '@/types/course'
 
 const router = useRouter()

@@ -4,7 +4,9 @@
     <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-4 space-y-3">
       <div class="flex items-center gap-4">
         <label class="w-20 text-right text-sm font-medium text-gray-700">日期 <span class="text-red-500">*</span></label>
-        <input v-model="date" type="date" class="flex-1 rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 p-2.5 text-sm" />
+        <div class="flex-1">
+          <DatePicker v-model="date" />
+        </div>
       </div>
       <div class="flex items-center gap-4">
         <label class="w-20 text-right text-sm font-medium text-gray-700">备注</label>
@@ -117,6 +119,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { createWorkout, getMaxLevels } from '@/api/workout'
+import DatePicker from '@/components/DatePicker.vue'
 import {
   EXERCISES, LEVELS, MODIFIERS, calculateScore,
   getLevelLabel, getLevelName, generateWarmupSets, describeWarmup,

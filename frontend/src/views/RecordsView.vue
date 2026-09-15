@@ -1,64 +1,165 @@
 <template>
-  <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-6">
-    <h2 class="text-base font-semibold mb-3 text-gray-600">全部记录</h2>
-
-    <!-- 过滤器和视图切换 -->
-    <div class="flex flex-wrap items-center gap-3 mb-4">
-      <select
-        v-model="filterCourse"
-        class="w-48 rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 transition p-2 text-sm"
-      >
-        <option value="all">全部课程</option>
-        <option v-for="c in store.courses" :key="c.ID" :value="String(c.ID)">
-          {{ c.CourseName }}
-        </option>
-      </select>
-      <div class="flex gap-1 bg-gray-100 rounded-xl p-1">
-        <button
-          @click="viewMode = 'list'"
-          :class="[
-            'px-4 py-1.5 rounded-lg font-medium text-sm',
-            viewMode === 'list' ? 'bg-white shadow text-purple-600' : 'text-gray-500 hover:text-gray-700',
-          ]"
-        >
-          📋 列表
-        </button>
-        <button
-          @click="viewMode = 'calendar'"
-          :class="[
-            'px-4 py-1.5 rounded-lg font-medium text-sm',
-            viewMode === 'calendar' ? 'bg-white shadow text-purple-600' : 'text-gray-500 hover:text-gray-700',
-          ]"
-        >
-          📅 日历
-        </button>
-      </div>
+  <div class="max-w-5xl mx-auto space-y-4">
+    <div class="flex items-center gap-2 text-sm text-gray-500">
+      <router-link to="/" class="hover:text-purple-600">🏠 首页</router-link>
+      <span>/</span>
+      <router-link to="/courses" class="hover:text-purple-600">📚 课时管理</router-link>
+      <span>/</span>
+      <span class="text-gray-700 font-medium">📋 全部记录</span>
     </div>
+    <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-6">
+      <h2 class="text-base font-semibold mb-3 text-gray-600">全部记录</h2>
 
-    <!-- 列表视图 -->
-    <div v-if="viewMode === 'list'">
-      <div v-if="filteredRecords.length === 0" class="text-center py-8 text-gray-400">
-        没有符合条件的记录
-      </div>
-      <div v-else class="space-y-4">
-        <div
-          v-for="group in groupedRecords"
-          :key="group.courseId"
-          class="border-b border-gray-100 pb-3"
+      <!-- 过滤器和视图切换 -->
+      <div class="flex flex-wrap items-center gap-3 mb-4">
+        <select
+          v-model="filterCourse"
+          class="w-48 rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 transition p-2 text-sm"
         >
-          <div class="font-bold text-purple-700 mb-2">{{ group.courseName }}</div>
-          <div class="space-y-2">
-            <div
-              v-for="r in group.records"
-              :key="r.ID"
-              class="flex items-center gap-3 p-2 hover:bg-purple-50 rounded-xl transition"
-            >
-              <span class="text-xl">{{ getTransactionTypeIcon(r.TransactionType) }}</span>
-              <div class="flex-1">
-                <div class="text-sm" :class="getTransactionTypeColor(r.TransactionType)">
-                  {{ getTransactionTypeLabel(r.TransactionType) }}
+          <option value="all">全部课程</option>
+          <option v-for="c in store.courses" :key="c.ID" :value="String(c.ID)">
+            {{ c.CourseName }}
+          </option>
+        </select>
+        <div class="flex gap-1 bg-gray-100 rounded-xl p-1">
+          <button
+            @click="viewMode = 'list'"
+            :class="[
+              'px-4 py-1.5 rounded-lg font-medium text-sm',
+              viewMode === 'list' ? 'bg-white shadow text-purple-600' : 'text-gray-500 hover:text-gray-700',
+            ]"
+          >
+            📋 列表
+          </button>
+          <button
+            @click="viewMode = 'calendar'"
+            :class="[
+              'px-4 py-1.5 rounded-lg font-medium text-sm',
+              viewMode === 'calendar' ? 'bg-white shadow text-purple-600' : 'text-gray-500 hover:text-gray-700',
+            ]"
+          >
+            📅 日历
+          </button>
+        </div>
+      </div>
+
+      <!-- 列表视图 -->
+      <div v-if="viewMode === 'list'">
+        <div v-if="filteredRecords.length === 0" class="text-center py-8 text-gray-400">
+          没有符合条件的记录
+        </div>
+        <div v-else class="space-y-4">
+          <div
+            v-for="group in groupedRecords"
+            :key="group.courseId"
+            class="border-b border-gray-100 pb-3"
+          >
+            <div class="font-bold text-purple-700 mb-2">{{ group.courseName }}</div>
+            <div class="space-y-2">
+              <div
+                v-for="r in group.records"
+                :key="r.ID"
+                class="flex items-center gap-3 p-2 hover:bg-purple-50 rounded-xl transition"
+              >
+                <span class="text-xl">{{ getTransactionTypeIcon(r.TransactionType) }}</span>
+                <div class="flex-1">
+                  <div class="text-sm" :class="getTransactionTypeColor(r.TransactionType)">
+                    {{ getTransactionTypeLabel(r.TransactionType) }}
+                  </div>
+                  <div class="text-xs text-gray-400">{{ formatDate(r.TransactionDate) }}</div>
                 </div>
-                <div class="text-xs text-gray-400">{{ formatDate(r.TransactionDate) }}</div>
+                <span
+                  :class="r.ChangeAmount > 0 ? 'text-green-600' : 'text-red-500'"
+                  class="font-bold"
+                >
+                  {{ r.ChangeAmount > 0 ? '+' : '' }}{{ r.ChangeAmount }}
+                </span>
+                <button
+                  @click="openEditTxModal(r)"
+                  class="text-purple-600 hover:text-purple-800 text-xs font-medium ml-2"
+                >
+                  ✏️ 编辑
+                </button>
+                <button
+                  @click="confirmDeleteTx(r)"
+                  class="text-red-500 hover:text-red-700 text-xs font-medium ml-2"
+                >
+                  🗑️
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 日历视图 -->
+      <div v-else>
+        <!-- 月份切换 -->
+        <div class="flex items-center justify-between mb-4">
+          <button @click="prevMonth" class="p-2 rounded-full hover:bg-gray-100 transition">◀</button>
+          <span class="text-lg font-semibold">{{ currentYear }}年{{ currentMonth + 1 }}月</span>
+          <button @click="nextMonth" class="p-2 rounded-full hover:bg-gray-100 transition">▶</button>
+        </div>
+
+        <!-- 星期表头 -->
+        <div class="grid grid-cols-7 gap-1 mb-2">
+          <div
+            v-for="day in weekDays"
+            :key="day"
+            class="text-center text-sm font-medium text-gray-500 py-1"
+          >
+            {{ day }}
+          </div>
+        </div>
+
+        <!-- 日历网格 -->
+        <div class="grid grid-cols-7 gap-1">
+          <div
+            v-for="day in calendarDays"
+            :key="day.key"
+            class="min-h-[60px] p-1 border border-gray-100 rounded-lg bg-gray-50/50 hover:bg-gray-100 transition cursor-pointer"
+            :class="{
+              'bg-purple-50 border-purple-300': day.isToday,
+              'bg-purple-100 border-purple-400': day.isSelected,
+              'opacity-40': !day.isCurrentMonth,
+            }"
+            @click="selectDate(day.date)"
+          >
+            <div class="text-xs font-medium">{{ day.day }}</div>
+            <div class="mt-1 flex flex-wrap gap-0.5">
+              <span
+                v-for="(tag, idx) in day.tags"
+                :key="idx"
+                class="inline-block text-[10px] font-bold px-1.5 py-0.5 rounded-full"
+                :style="{ backgroundColor: tag.color + '20', color: tag.color }"
+              >
+                {{ tag.label }}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 选中日期详情 -->
+        <div
+          v-if="selectedDateRecords.length > 0"
+          class="mt-4 p-3 bg-purple-50 rounded-xl border border-purple-200"
+        >
+          <div class="font-semibold text-sm text-purple-800 mb-2">
+            📅 {{ selectedDateStr }} 的记录
+          </div>
+          <div class="space-y-2 max-h-60 overflow-y-auto">
+            <div
+              v-for="r in selectedDateRecords"
+              :key="r.ID"
+              class="flex items-center gap-3 p-2 bg-white rounded-lg shadow-sm"
+            >
+              <span class="text-lg">{{ getTransactionTypeIcon(r.TransactionType) }}</span>
+              <div class="flex-1 text-sm">
+                <span class="font-medium">{{ getCourseName(r.CourseID) }}</span>
+                <span :class="getTransactionTypeColor(r.TransactionType)" class="ml-2">
+                  {{ getTransactionTypeLabel(r.TransactionType) }}
+                </span>
+                <span v-if="r.Note" class="text-gray-400 ml-2 text-xs">— {{ r.Note }}</span>
               </div>
               <span
                 :class="r.ChangeAmount > 0 ? 'text-green-600' : 'text-red-500'"
@@ -70,132 +171,40 @@
                 @click="openEditTxModal(r)"
                 class="text-purple-600 hover:text-purple-800 text-xs font-medium ml-2"
               >
-                ✏️ 编辑
-              </button>
-              <button
-                @click="confirmDeleteTx(r)"
-                class="text-red-500 hover:text-red-700 text-xs font-medium ml-2"
-              >
-                🗑️
+                ✏️
               </button>
             </div>
           </div>
         </div>
-      </div>
-    </div>
-
-    <!-- 日历视图 -->
-    <div v-else>
-      <!-- 月份切换 -->
-      <div class="flex items-center justify-between mb-4">
-        <button @click="prevMonth" class="p-2 rounded-full hover:bg-gray-100 transition">◀</button>
-        <span class="text-lg font-semibold">{{ currentYear }}年{{ currentMonth + 1 }}月</span>
-        <button @click="nextMonth" class="p-2 rounded-full hover:bg-gray-100 transition">▶</button>
+        <div v-else-if="selectedDate" class="mt-4 text-center text-gray-400 text-sm">
+          当天没有记录
+        </div>
       </div>
 
-      <!-- 星期表头 -->
-      <div class="grid grid-cols-7 gap-1 mb-2">
-        <div
-          v-for="day in weekDays"
-          :key="day"
-          class="text-center text-sm font-medium text-gray-500 py-1"
+      <!-- 操作按钮 -->
+      <div class="flex flex-wrap gap-3 mt-6">
+        <button
+          @click="exportData"
+          class="py-2 px-4 rounded-xl font-medium transition flex items-center justify-center gap-2 border-2 border-purple-600 text-purple-600 hover:bg-purple-600 hover:text-white"
         >
-          {{ day }}
-        </div>
-      </div>
-
-      <!-- 日历网格 -->
-      <div class="grid grid-cols-7 gap-1">
-        <div
-          v-for="day in calendarDays"
-          :key="day.key"
-          class="min-h-[60px] p-1 border border-gray-100 rounded-lg bg-gray-50/50 hover:bg-gray-100 transition cursor-pointer"
-          :class="{
-            'bg-purple-50 border-purple-300': day.isToday,
-            'bg-purple-100 border-purple-400': day.isSelected,
-            'opacity-40': !day.isCurrentMonth,
-          }"
-          @click="selectDate(day.date)"
+          📤 导出数据
+        </button>
+        <button
+          @click="clearAll"
+          class="py-2 px-4 rounded-xl font-medium transition flex items-center justify-center gap-2 bg-red-500 text-white hover:bg-red-600 shadow-md"
         >
-          <div class="text-xs font-medium">{{ day.day }}</div>
-          <div class="mt-1 flex flex-wrap gap-0.5">
-            <span
-              v-for="(tag, idx) in day.tags"
-              :key="idx"
-              class="inline-block text-[10px] font-bold px-1.5 py-0.5 rounded-full"
-              :style="{ backgroundColor: tag.color + '20', color: tag.color }"
-            >
-              {{ tag.label }}
-            </span>
-          </div>
-        </div>
+          🗑️ 清空全部
+        </button>
       </div>
 
-      <!-- 选中日期详情 -->
-      <div
-        v-if="selectedDateRecords.length > 0"
-        class="mt-4 p-3 bg-purple-50 rounded-xl border border-purple-200"
-      >
-        <div class="font-semibold text-sm text-purple-800 mb-2">
-          📅 {{ selectedDateStr }} 的记录
-        </div>
-        <div class="space-y-2 max-h-60 overflow-y-auto">
-          <div
-            v-for="r in selectedDateRecords"
-            :key="r.ID"
-            class="flex items-center gap-3 p-2 bg-white rounded-lg shadow-sm"
-          >
-            <span class="text-lg">{{ getTransactionTypeIcon(r.TransactionType) }}</span>
-            <div class="flex-1 text-sm">
-              <span class="font-medium">{{ getCourseName(r.CourseID) }}</span>
-              <span :class="getTransactionTypeColor(r.TransactionType)" class="ml-2">
-                {{ getTransactionTypeLabel(r.TransactionType) }}
-              </span>
-              <span v-if="r.Note" class="text-gray-400 ml-2 text-xs">— {{ r.Note }}</span>
-            </div>
-            <span
-              :class="r.ChangeAmount > 0 ? 'text-green-600' : 'text-red-500'"
-              class="font-bold"
-            >
-              {{ r.ChangeAmount > 0 ? '+' : '' }}{{ r.ChangeAmount }}
-            </span>
-            <button
-              @click="openEditTxModal(r)"
-              class="text-purple-600 hover:text-purple-800 text-xs font-medium ml-2"
-            >
-              ✏️
-            </button>
-          </div>
-        </div>
-      </div>
-      <div v-else-if="selectedDate" class="mt-4 text-center text-gray-400 text-sm">
-        当天没有记录
-      </div>
+      <!-- 编辑交易弹窗（抽取组件） -->
+      <TransactionEditModal
+        v-model="showEditTxModal"
+        :transaction="editingTx"
+        :course-id="editingTx?.CourseID || 0"
+        @updated="onTxUpdated"
+      />
     </div>
-
-    <!-- 操作按钮 -->
-    <div class="flex flex-wrap gap-3 mt-6">
-      <button
-        @click="exportData"
-        class="py-2 px-4 rounded-xl font-medium transition flex items-center justify-center gap-2 border-2 border-purple-600 text-purple-600 hover:bg-purple-600 hover:text-white"
-      >
-        📤 导出数据
-      </button>
-      <button
-        @click="clearAll"
-        class="py-2 px-4 rounded-xl font-medium transition flex items-center justify-center gap-2 bg-red-500 text-white hover:bg-red-600 shadow-md"
-      >
-        🗑️ 清空全部
-      </button>
-    </div>
-
-    <!-- 编辑交易弹窗（抽取组件） -->
-    <TransactionEditModal
-      v-model="showEditTxModal"
-      :transaction="editingTx"
-      :course-id="editingTx?.CourseID || 0"
-      @updated="onTxUpdated"
-    />
   </div>
 </template>
 

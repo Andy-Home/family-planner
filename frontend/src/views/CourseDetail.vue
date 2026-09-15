@@ -127,11 +127,9 @@
         </div>
         <div>
           <label class="block text-sm font-medium text-gray-700">日期</label>
-          <input
-            v-model="purchaseForm.date"
-            type="datetime-local"
-            class="w-full rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 transition p-2.5 text-sm"
-          />
+          <div class="w-full">
+            <DatePicker v-model="purchaseForm.date" />
+          </div>
         </div>
         <div>
           <label class="block text-sm font-medium text-gray-700">备注</label>
@@ -159,11 +157,9 @@
         </div>
         <div>
           <label class="block text-sm font-medium text-gray-700">上课日期</label>
-          <input
-            v-model="consumeForm.date"
-            type="datetime-local"
-            class="w-full rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 transition p-2.5 text-sm"
-          />
+          <div class="w-full">
+            <DatePicker v-model="consumeForm.date" />
+          </div>
         </div>
         <div>
           <label class="block text-sm font-medium text-gray-700">备注</label>
@@ -190,11 +186,12 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute } from 'vue-router'
 import { useCourseStore } from '@/stores/course'
 import { consumeHours, addHours, getTransactions, deleteTransaction } from '@/api/course'
 import Modal from '@/components/Modal.vue'
 import TransactionEditModal from '@/components/TransactionEditModal.vue'
+import DatePicker from '@/components/DatePicker.vue'
 import {
   getTransactionTypeLabel,
   getTransactionTypeColor,
@@ -203,7 +200,6 @@ import {
 import type { CourseTransaction } from '@/types/course'
 
 const route = useRoute()
-const router = useRouter()
 const store = useCourseStore()
 const course = computed(() => store.currentCourse)
 
@@ -245,10 +241,10 @@ const purchaseForm = ref({
 
 const openPurchaseModal = () => {
   const now = new Date()
-  const localDate = new Date(now.getTime() - now.getTimezoneOffset() * 60000)
-    .toISOString()
-    .slice(0, 16)
-  purchaseForm.value = { count: 1, type: 'add', price: 0, date: localDate, note: '' }
+  const y = now.getFullYear()
+  const m = String(now.getMonth() + 1).padStart(2, '0')
+  const d = String(now.getDate()).padStart(2, '0')
+  purchaseForm.value = { count: 1, type: 'add', price: 0, date: `${y}-${m}-${d}`, note: '' }
   showPurchaseModal.value = true
 }
 
@@ -256,14 +252,7 @@ const handlePurchase = async () => {
   const id = Number(route.params.id)
   const { count, type, price, date, note } = purchaseForm.value
   if (!id || count <= 0) return
-  await addHours(
-    id,
-    count,
-    type,
-    type === 'add' ? price : 0,
-    note,
-    new Date(date).toISOString()
-  )
+  await addHours(id, count, type, type === 'add' ? price : 0, note, date)
   await store.loadCourseDetail(id)
   await loadTransactions()
   showPurchaseModal.value = false
@@ -275,10 +264,10 @@ const consumeForm = ref({ count: 1, date: '', note: '' })
 
 const openConsumeModal = () => {
   const now = new Date()
-  const localDate = new Date(now.getTime() - now.getTimezoneOffset() * 60000)
-    .toISOString()
-    .slice(0, 16)
-  consumeForm.value = { count: 1, date: localDate, note: '' }
+  const y = now.getFullYear()
+  const m = String(now.getMonth() + 1).padStart(2, '0')
+  const d = String(now.getDate()).padStart(2, '0')
+  consumeForm.value = { count: 1, date: `${y}-${m}-${d}`, note: '' }
   showConsumeModal.value = true
 }
 
@@ -286,7 +275,7 @@ const handleConsume = async () => {
   const id = Number(route.params.id)
   const { count, date, note } = consumeForm.value
   if (!id || count <= 0 || !date) return
-  await consumeHours(id, count, note, new Date(date).toISOString())
+  await consumeHours(id, count, note, date)
   await store.loadCourseDetail(id)
   await loadTransactions()
   showConsumeModal.value = false

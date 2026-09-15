@@ -44,11 +44,9 @@
 
       <div>
         <label class="block text-sm font-medium text-gray-700">日期</label>
-        <input
-          v-model="form.TransactionDate"
-          type="datetime-local"
-          class="w-full rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 transition p-2.5 text-sm"
-        />
+        <div class="w-full">
+        <DatePicker v-model="form.TransactionDate" />
+        </div>
       </div>
 
       <div>
@@ -68,6 +66,7 @@ import { ref, watch } from 'vue'
 import Modal from './Modal.vue'
 import type { CourseTransaction } from '@/types/course'
 import { updateTransaction } from '@/api/course'
+import DatePicker from '@/components/DatePicker.vue'
 
 const props = defineProps<{
   modelValue: boolean
@@ -93,13 +92,13 @@ watch(
   (tx) => {
     if (!tx) return
     const d = new Date(tx.TransactionDate)
-    const localDate = new Date(d.getTime() - d.getTimezoneOffset() * 60000)
-      .toISOString()
-      .slice(0, 16)
+    const y = d.getFullYear()
+    const m = String(d.getMonth() + 1).padStart(2, '0')
+    const day = String(d.getDate()).padStart(2, '0')
     form.value = {
       ChangeAmount: Math.abs(tx.ChangeAmount),
       TransactionType: tx.TransactionType,
-      TransactionDate: localDate,
+      TransactionDate: `${y}-${m}-${day}`,
       Note: tx.Note || '',
       PaidAmount: tx.PaidAmount || 0,
     }
@@ -123,7 +122,7 @@ const handleConfirm = async () => {
     await updateTransaction(props.courseId, props.transaction.ID, {
       ChangeAmount: changeAmount,
       TransactionType: form.value.TransactionType,
-      TransactionDate: new Date(form.value.TransactionDate).toISOString(),
+      TransactionDate: form.value.TransactionDate,   // ← 用纯日期
       Note: form.value.Note,
       PaidAmount: form.value.TransactionType === 'add' ? form.value.PaidAmount : 0,
     })

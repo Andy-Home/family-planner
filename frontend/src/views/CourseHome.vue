@@ -27,52 +27,35 @@
         </select>
       </div>
 
-      <button
-        @click="router.push('/courses/add')"
-        class="px-4 py-2 rounded-xl text-sm font-medium transition bg-purple-600 text-white hover:bg-purple-700 shadow-md flex items-center gap-1"
-      >
-        ➕ 添加课程
-      </button>
+      <div class="flex items-center gap-2">
+        <router-link
+          to="/records"
+          class="px-4 py-2 rounded-xl text-sm font-medium transition bg-gray-100 text-gray-700 hover:bg-gray-200 flex items-center gap-1"
+        >
+          📋 查看全部记录
+        </router-link>
+        <button
+          @click="router.push('/courses/add')"
+          class="px-4 py-2 rounded-xl text-sm font-medium transition bg-purple-600 text-white hover:bg-purple-700 shadow-md flex items-center gap-1"
+        >
+          ➕ 添加课程
+        </button>
+      </div>
     </div>
 
-    <!-- Tab 切换 -->
-    <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-2 flex items-center gap-2">
-      <button
-        @click="tab = 'courses'"
-        :class="[
-          'flex-1 py-2.5 rounded-xl font-medium text-sm transition',
-          tab === 'courses' ? 'bg-purple-600 text-white shadow' : 'text-gray-600 hover:bg-gray-100',
-        ]"
-      >
-        📖 课程列表
-      </button>
-      <button
-        @click="tab = 'records'"
-        :class="[
-          'flex-1 py-2.5 rounded-xl font-medium text-sm transition',
-          tab === 'records' ? 'bg-purple-600 text-white shadow' : 'text-gray-600 hover:bg-gray-100',
-        ]"
-      >
-        📋 全部记录
-      </button>
-    </div>
-
-    <!-- 子页面 -->
-    <CourseList v-if="tab === 'courses'" />
-    <RecordsView v-else />
+    <!-- 课程列表 -->
+    <CourseList />
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAppStore } from '@/stores/app'
 import CourseList from './CourseList.vue'
-import RecordsView from './RecordsView.vue'
 
 const router = useRouter()
 const appStore = useAppStore()
-const tab = ref<'courses' | 'records'>('courses')
 
 const selectedChildId = computed(() => {
   if (appStore.children.length === 0) return '__add__'
