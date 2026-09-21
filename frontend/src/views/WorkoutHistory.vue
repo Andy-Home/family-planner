@@ -1,4 +1,11 @@
 <template>
+
+  <WorkoutEditModal
+    v-model="showEditModal"
+    :session="editingSession"
+    @updated="onSessionUpdated"
+  />
+  
   <div class="space-y-4">
     <!-- 日期范围筛选 -->
     <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-4">
@@ -181,6 +188,12 @@
           <!-- 操作按钮 -->
           <div class="flex justify-end gap-2 mt-4">
             <button
+              @click="openEditModal(session)"
+              class="px-3 py-1.5 rounded-lg text-xs font-medium text-purple-600 bg-purple-50 hover:bg-purple-100 transition"
+            >
+              ✏️ 编辑本次记录
+            </button>
+            <button
               @click="handleDelete(session)"
               class="px-3 py-1.5 rounded-lg text-xs font-medium text-red-600 bg-red-50 hover:bg-red-100 transition"
             >
@@ -198,6 +211,7 @@ import { ref, computed, onMounted } from 'vue'
 import { getWorkouts, deleteWorkout, type WorkoutSession, type WorkoutSet } from '@/api/workout'
 import { calculateScore, getLevelLabel, getLevelName } from '@/utils/workout'
 import DatePicker from '@/components/DatePicker.vue'
+import WorkoutEditModal from '@/components/WorkoutEditModal.vue'
 
 const sessions = ref<WorkoutSession[]>([])
 const expanded = ref<Set<number>>(new Set())
@@ -332,6 +346,18 @@ const handleDelete = async (session: WorkoutSession) => {
   } catch (error: any) {
     alert('删除失败：' + (error.message || '未知错误'))
   }
+}
+
+const showEditModal = ref(false)
+const editingSession = ref<WorkoutSession | null>(null)
+
+function openEditModal(session: WorkoutSession) {
+  editingSession.value = session
+  showEditModal.value = true
+}
+
+async function onSessionUpdated() {
+  await loadSessions()
 }
 
 onMounted(() => {
