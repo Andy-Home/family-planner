@@ -6,9 +6,7 @@ import (
 	"family-planner/backend/internal/util"
 )
 
-type WorkoutService struct {
-	repo *repository.WorkoutRepo
-}
+type WorkoutService struct{ repo *repository.WorkoutRepo }
 
 func NewWorkoutService(repo *repository.WorkoutRepo) *WorkoutService {
 	return &WorkoutService{repo: repo}
@@ -18,76 +16,68 @@ func (s *WorkoutService) CreateSession(session *model.WorkoutSession) error {
 	return s.repo.CreateSession(session)
 }
 
-func (s *WorkoutService) GetSessions(start, end string) ([]model.WorkoutSession, error) {
-	return s.repo.FindSessionsByDateRange(start, end)
+func (s *WorkoutService) GetSessions(familyID, userID uint, readAll bool, start, end string) ([]model.WorkoutSession, error) {
+	if readAll {
+		return s.repo.FindByFamily(familyID, start, end)
+	}
+	return s.repo.FindByUser(familyID, userID, start, end)
 }
 
-func (s *WorkoutService) GetSession(id uint) (*model.WorkoutSession, error) {
-	return s.repo.FindSessionByID(id)
+func (s *WorkoutService) GetSession(familyID, id uint) (*model.WorkoutSession, error) {
+	return s.repo.FindSessionByID(familyID, id)
 }
 
-func (s *WorkoutService) DeleteSession(id uint) error {
-	return s.repo.DeleteSession(id)
+func (s *WorkoutService) DeleteSession(familyID, id uint) error {
+	return s.repo.DeleteSession(familyID, id)
 }
 
 func (s *WorkoutService) UpdateSession(session *model.WorkoutSession) error {
 	return s.repo.UpdateSession(session)
 }
 
-// TrendPoint 趋势数据点
 type TrendPoint struct {
-	Date         string  `json:"Date"`
-	TotalScore   float64 `json:"TotalScore"`
-	TotalReps    int     `json:"TotalReps"`
-	MaxLevel     int     `json:"MaxLevel"`
+	Date       string  `json:"Date"`
+	TotalScore float64 `json:"TotalScore"`
+	TotalReps  int     `json:"TotalReps"`
+	MaxLevel   int     `json:"MaxLevel"`
 }
 
-// GetTrend 获取单动作趋势
-func (s *WorkoutService) GetTrend(exerciseName string) ([]TrendPoint, error) {
-	raw, err := s.repo.GetTrend(exerciseName)
+func (s *WorkoutService) GetTrend(familyID, userID uint, readAll bool, exerciseName string) ([]TrendPoint, error) {
+	raw, err := s.repo.GetTrend(familyID, userID, readAll, exerciseName)
 	if err != nil {
 		return nil, err
 	}
-
-	// 按日期聚合
 	byDate := make(map[string]*TrendPoint)
 	for _, r := range raw {
-		date := ""
-		if d, ok := r["date"]; ok {
-			date = formatDate(d)
-		}
-		if _, exists := byDate[date]; !exists {
+		date := formatDate(r["date"])
+		if _, ok := byDate[date]; !ok {
 			byDate[date] = &TrendPoint{Date: date}
 		}
 		point := byDate[date]
-
 		level := toInt(r["level"])
 		sets := toInt(r["sets"])
 		reps := toInt(r["reps"])
 		unit := toStr(r["unit"])
 		modifier := toStr(r["modifier"])
-
 		point.TotalScore += util.CalculateScore(level, sets, reps, unit, modifier)
 		point.TotalReps += sets * reps
 		if level > point.MaxLevel {
 			point.MaxLevel = level
 		}
 	}
-
-	// 转成有序切片
 	result := make([]TrendPoint, 0, len(byDate))
 	for _, p := range byDate {
 		result = append(result, *p)
 	}
-	// 按日期排序
 	sortByDate(result)
 	return result, nil
 }
 
-// GetMaxLevels 获取各动作的历史最高等级
-func (s *WorkoutService) GetMaxLevels() (map[string]int, error) {
-	return s.repo.GetMaxLevels()
+func (s *WorkoutService) GetMaxLevels(familyID, userID uint, readAll bool) (map[string]int, error) {
+	return s.repo.GetMaxLevels(familyID, userID, readAll)
 }
+
+// ============ 辅助函数 ============
 
 func formatDate(d interface{}) string {
 	switch v := d.(type) {

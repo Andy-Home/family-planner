@@ -1,29 +1,41 @@
 package handler
 
 import (
-	"family-planner/backend/internal/model"
-	"family-planner/backend/internal/service"
 	"net/http"
 	"strconv"
+
+	"family-planner/backend/internal/model"
+	"family-planner/backend/internal/service"
+	"family-planner/backend/internal/util"
 
 	"github.com/gin-gonic/gin"
 )
 
-type WorkoutHandler struct {
-	svc *service.WorkoutService
-}
+type WorkoutHandler struct{ svc *service.WorkoutService }
 
 func NewWorkoutHandler(svc *service.WorkoutService) *WorkoutHandler {
 	return &WorkoutHandler{svc: svc}
 }
 
-// Create 创建锻炼记录
+func getReadAll(c *gin.Context) bool {
+	permsAny, ok := c.Get("permissions")
+	if !ok {
+		return false
+	}
+	perms := permsAny.(map[string]bool)
+	return perms[util.PermWorkoutReadAll]
+}
+
 func (h *WorkoutHandler) Create(c *gin.Context) {
+	familyID := c.GetUint("family_id")
+	userID := c.GetUint("user_id")
 	var session model.WorkoutSession
 	if err := c.ShouldBindJSON(&session); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
+	session.FamilyID = familyID
+	session.UserID = userID
 	if err := h.svc.CreateSession(&session); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -31,11 +43,13 @@ func (h *WorkoutHandler) Create(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"code": 0, "data": session})
 }
 
-// List 按日期范围查询
 func (h *WorkoutHandler) List(c *gin.Context) {
-	start := c.DefaultQuery("start", "")
-	end := c.DefaultQuery("end", "")
-	sessions, err := h.svc.GetSessions(start, end)
+	familyID := c.GetUint("family_id")
+	userID := c.GetUint("user_id")
+	readAll := getReadAll(c)
+	start := c.DefaultQuery("start", "2000-01-01")
+	end := c.DefaultQuery("end", "2099-12-31")
+	sessions, err := h.svc.GetSessions(familyID, userID, readAll, start, end)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -43,10 +57,14 @@ func (h *WorkoutHandler) List(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"code": 0, "data": sessions})
 }
 
-// Get 获取单个
 func (h *WorkoutHandler) Get(c *gin.Context) {
-	id, _ := strconv.Atoi(c.Param("id"))
-	session, err := h.svc.GetSession(uint(id))
+	familyID := c.GetUint("family_id")
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid id"})
+		return
+	}
+	session, err := h.svc.GetSession(familyID, uint(id))
 	if err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "记录不存在"})
 		return
@@ -54,15 +72,20 @@ func (h *WorkoutHandler) Get(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"code": 0, "data": session})
 }
 
-// Update 更新
 func (h *WorkoutHandler) Update(c *gin.Context) {
-	id, _ := strconv.Atoi(c.Param("id"))
+	familyID := c.GetUint("family_id")
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid id"})
+		return
+	}
 	var session model.WorkoutSession
 	if err := c.ShouldBindJSON(&session); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 	session.ID = uint(id)
+	session.FamilyID = familyID
 	if err := h.svc.UpdateSession(&session); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -70,24 +93,30 @@ func (h *WorkoutHandler) Update(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"code": 0, "message": "更新成功"})
 }
 
-// Delete 删除
 func (h *WorkoutHandler) Delete(c *gin.Context) {
-	id, _ := strconv.Atoi(c.Param("id"))
-	if err := h.svc.DeleteSession(uint(id)); err != nil {
+	familyID := c.GetUint("family_id")
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid id"})
+		return
+	}
+	if err := h.svc.DeleteSession(familyID, uint(id)); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"code": 0, "message": "删除成功"})
 }
 
-// Trend 单动作趋势
 func (h *WorkoutHandler) Trend(c *gin.Context) {
+	familyID := c.GetUint("family_id")
+	userID := c.GetUint("user_id")
+	readAll := getReadAll(c)
 	exercise := c.Query("exercise")
 	if exercise == "" {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "缺少 exercise 参数"})
 		return
 	}
-	points, err := h.svc.GetTrend(exercise)
+	points, err := h.svc.GetTrend(familyID, userID, readAll, exercise)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -95,9 +124,11 @@ func (h *WorkoutHandler) Trend(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"code": 0, "data": points})
 }
 
-// GetMaxLevels 获取各动作历史最高等级
 func (h *WorkoutHandler) GetMaxLevels(c *gin.Context) {
-	levels, err := h.svc.GetMaxLevels()
+	familyID := c.GetUint("family_id")
+	userID := c.GetUint("user_id")
+	readAll := getReadAll(c)
+	levels, err := h.svc.GetMaxLevels(familyID, userID, readAll)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return

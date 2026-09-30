@@ -9,10 +9,11 @@ import (
 // WorkoutSession 一次锻炼会话
 type WorkoutSession struct {
 	gorm.Model
-	UserID uint         `gorm:"index;not null"`
-	Date   time.Time    `gorm:"index;not null"`
-	Note   string       `gorm:"type:varchar(255)"`
-	Sets   []WorkoutSet `gorm:"foreignKey:SessionID"`
+	FamilyID uint         `gorm:"index;not null;default:0"`
+	UserID   uint         `gorm:"index;not null"`
+	Date     time.Time    `gorm:"index;not null"`
+	Note     string       `gorm:"type:varchar(255)"`
+	Sets     []WorkoutSet `gorm:"foreignKey:SessionID"`
 }
 
 // WorkoutSet 一条动作记录（一个等级的一组或多组）
@@ -24,6 +25,6 @@ type WorkoutSet struct {
 	Sets         int    `gorm:"not null"`                        // 组数
 	Reps         int    `gorm:"not null"`                        // 每组次数
 	Unit         string `gorm:"type:varchar(10);default:'reps'"`
-	Modifier     string `gorm:"type:varchar(20)"`                // left/right/fast/weak/空
-	OriginalText string `gorm:"type:varchar(255)"`               // 原始文本
+	Modifier     string `gorm:"type:varchar(20)"`  // left/right/fast/weak/空
+	OriginalText string `gorm:"type:varchar(255)"` // 原始文本
 }

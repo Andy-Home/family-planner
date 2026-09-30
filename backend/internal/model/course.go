@@ -9,12 +9,13 @@ import (
 // Course 课程主表
 type Course struct {
 	gorm.Model
+	FamilyID       uint    `gorm:"index;not null;default:0"`
 	ChildName      string  `gorm:"type:varchar(50);index;not null"`
 	CourseName     string  `gorm:"type:varchar(100);not null"`
 	TotalHours     float64 `gorm:"not null;default:0"`
 	RemainingHours float64 `gorm:"not null;default:0"`
 	PricePerHour   float64 `gorm:"default:0"`
-	TotalPrice     float64 `gorm:"default:0"` // 新增总价
+	TotalPrice     float64 `gorm:"default:0"`
 	Teacher        string  `gorm:"type:varchar(100)"`
 	Location       string  `gorm:"type:varchar(200)"`
 }

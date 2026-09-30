@@ -2,26 +2,23 @@ package service
 
 import (
 	"errors"
+	"time"
+
 	"family-planner/backend/internal/model"
 	"family-planner/backend/internal/repository"
-	"time"
 )
 
-type CourseService struct {
-	repo *repository.CourseRepo // 改为 CourseRepo
-}
+type CourseService struct{ repo *repository.CourseRepo }
 
 func NewCourseService(repo *repository.CourseRepo) *CourseService {
 	return &CourseService{repo: repo}
 }
 
-// Create 创建课程（自动生成初始购买记录）
-func (s *CourseService) Create(course *model.Course) error {
+func (s *CourseService) Create(familyID uint, course *model.Course) error {
+	course.FamilyID = familyID
 	if err := s.repo.Create(course); err != nil {
 		return err
 	}
-
-	// 创建初始交易
 	if course.TotalHours > 0 {
 		tx := &model.CourseTransaction{
 			CourseID:        course.ID,
@@ -35,52 +32,47 @@ func (s *CourseService) Create(course *model.Course) error {
 			return err
 		}
 	}
-
-	// 统一重算（确保 TotalHours/RemainingHours/TotalPrice/PricePerHour 一致）
-	return s.recalculateCourse(course.ID)
+	return s.recalculateCourse(course)
 }
 
-// GetByChild 获取孩子的所有课程
-func (s *CourseService) GetByChild(childName string) ([]model.Course, error) {
-	return s.repo.FindByChildName(childName)
+func (s *CourseService) GetByChild(familyID uint, childName string) ([]model.Course, error) {
+	return s.repo.FindByChildName(familyID, childName)
 }
 
-// GetByID 获取单个课程
-func (s *CourseService) GetByID(id uint) (*model.Course, error) {
-	return s.repo.FindByID(id)
+func (s *CourseService) GetByID(familyID, id uint) (*model.Course, error) {
+	return s.repo.FindByID(familyID, id)
 }
 
-// Update 更新课程
-func (s *CourseService) Update(course *model.Course) error {
+func (s *CourseService) Update(familyID uint, course *model.Course) error {
+	if _, err := s.repo.FindByID(familyID, course.ID); err != nil {
+		return errors.New("课程不存在或无权访问")
+	}
 	return s.repo.Update(course)
 }
 
-// Delete 删除课程
-func (s *CourseService) Delete(id uint) error {
-	return s.repo.Delete(id)
+func (s *CourseService) Delete(familyID, id uint) error {
+	return s.repo.Delete(familyID, id)
 }
 
-// RestoreCourse 恢复软删除的课程
-func (s *CourseService) RestoreCourse(id uint) error {
-	return s.repo.Restore(id)
+func (s *CourseService) RestoreCourse(familyID, id uint) error {
+	return s.repo.Restore(familyID, id)
 }
 
-// ForceDeleteCourse 永久删除课程
-func (s *CourseService) ForceDeleteCourse(id uint) error {
-	return s.repo.ForceDelete(id)
+func (s *CourseService) ForceDeleteCourse(familyID, id uint) error {
+	return s.repo.ForceDelete(familyID, id)
 }
 
-// AddHours 增加课时
-func (s *CourseService) AddHours(courseID uint, addAmount float64, transType string, paidAmount float64, note string, transactionDate string) error {
+func (s *CourseService) AddHours(familyID, courseID uint, addAmount float64, transType string, paidAmount float64, note, dateStr string) error {
 	if addAmount <= 0 {
 		return errors.New("add amount must be positive")
 	}
-
-	t, err := parseTransactionDate(transactionDate)
+	if _, err := s.repo.FindByID(familyID, courseID); err != nil {
+		return errors.New("课程不存在或无权访问")
+	}
+	t, err := parseTransactionDate(dateStr)
 	if err != nil {
 		return err
 	}
-
 	tx := &model.CourseTransaction{
 		CourseID:        courseID,
 		ChangeAmount:    addAmount,
@@ -92,30 +84,24 @@ func (s *CourseService) AddHours(courseID uint, addAmount float64, transType str
 	if err := s.repo.CreateTransaction(tx); err != nil {
 		return err
 	}
-
-	return s.recalculateCourse(courseID)
+	return s.recalculateCourseByID(familyID, courseID)
 }
 
-// ConsumeHours 消耗课时
-func (s *CourseService) ConsumeHours(courseID uint, consumeAmount float64, note string, transactionDate string) error {
+func (s *CourseService) ConsumeHours(familyID, courseID uint, consumeAmount float64, note, dateStr string) error {
 	if consumeAmount <= 0 {
 		return errors.New("consume amount must be positive")
 	}
-
-	// 检查剩余课时是否足够
-	course, err := s.repo.FindByID(courseID)
+	course, err := s.repo.FindByID(familyID, courseID)
 	if err != nil {
-		return err
+		return errors.New("课程不存在或无权访问")
 	}
 	if course.RemainingHours < consumeAmount {
 		return errors.New("insufficient remaining hours")
 	}
-
-	t, err := parseTransactionDate(transactionDate)
+	t, err := parseTransactionDate(dateStr)
 	if err != nil {
 		return err
 	}
-
 	tx := &model.CourseTransaction{
 		CourseID:        courseID,
 		ChangeAmount:    -consumeAmount,
@@ -127,100 +113,76 @@ func (s *CourseService) ConsumeHours(courseID uint, consumeAmount float64, note 
 	if err := s.repo.CreateTransaction(tx); err != nil {
 		return err
 	}
-
-	return s.recalculateCourse(courseID)
+	return s.recalculateCourseByID(familyID, courseID)
 }
 
-// GetTransactions 获取课程的交易流水
-func (s *CourseService) GetTransactions(courseID uint) ([]model.CourseTransaction, error) {
+func (s *CourseService) GetTransactions(familyID, courseID uint) ([]model.CourseTransaction, error) {
+	if _, err := s.repo.FindByID(familyID, courseID); err != nil {
+		return nil, errors.New("课程不存在或无权访问")
+	}
 	return s.repo.GetTransactions(courseID)
 }
 
-// 辅助函数
-func parseTransactionDate(dateStr string) (time.Time, error) {
-	if dateStr == "" {
-		return time.Now(), nil
+func (s *CourseService) UpdateTransaction(familyID, courseID, txID uint, newChangeAmount float64, newType string, newDate time.Time, newNote string, newPaidAmount float64) error {
+	if _, err := s.repo.FindByID(familyID, courseID); err != nil {
+		return errors.New("课程不存在或无权访问")
 	}
-	// 尝试多种格式
-	formats := []string{
-		time.RFC3339,
-		"2006-01-02T15:04",
-		"2006-01-02 15:04",
-		"2006-01-02",
-	}
-	for _, f := range formats {
-		t, err := time.Parse(f, dateStr)
-		if err == nil {
-			return t, nil
-		}
-	}
-	return time.Time{}, errors.New("invalid transaction date format")
-}
-
-// / UpdateTransaction 更新交易记录后重算
-func (s *CourseService) UpdateTransaction(
-	courseID, txID uint,
-	newChangeAmount float64,
-	newType string,
-	newDate time.Time,
-	newNote string,
-	newPaidAmount float64,
-) error {
 	tx, err := s.repo.FindTransactionByID(txID)
 	if err != nil {
 		return err
 	}
-
-	// 消耗记录 ChangeAmount 存负数
+	if tx.CourseID != courseID {
+		return errors.New("交易记录不属于该课程")
+	}
 	if newType == "consume" && newChangeAmount > 0 {
 		newChangeAmount = -newChangeAmount
 	}
-
 	tx.ChangeAmount = newChangeAmount
 	tx.TransactionType = newType
 	tx.TransactionDate = newDate
 	tx.Note = newNote
 	tx.PaidAmount = newPaidAmount
-
 	if err := s.repo.UpdateTransaction(tx); err != nil {
 		return err
 	}
-
-	return s.recalculateCourse(courseID)
+	return s.recalculateCourseByID(familyID, courseID)
 }
 
-// DeleteTransaction 删除交易记录后重算
-func (s *CourseService) DeleteTransaction(courseID, txID uint) error {
+func (s *CourseService) DeleteTransaction(familyID, courseID, txID uint) error {
+	if _, err := s.repo.FindByID(familyID, courseID); err != nil {
+		return errors.New("课程不存在或无权访问")
+	}
+	tx, err := s.repo.FindTransactionByID(txID)
+	if err != nil {
+		return err
+	}
+	if tx.CourseID != courseID {
+		return errors.New("交易记录不属于该课程")
+	}
 	if err := s.repo.DeleteTransaction(txID); err != nil {
 		return err
 	}
-	return s.recalculateCourse(courseID)
+	return s.recalculateCourseByID(familyID, courseID)
 }
 
-// RestoreTransaction 恢复交易记录后重算
-func (s *CourseService) RestoreTransaction(courseID, txID uint) error {
+func (s *CourseService) RestoreTransaction(familyID, courseID, txID uint) error {
+	if _, err := s.repo.FindByID(familyID, courseID); err != nil {
+		return errors.New("课程不存在或无权访问")
+	}
 	if err := s.repo.RestoreTransaction(txID); err != nil {
 		return err
 	}
-	return s.recalculateCourse(courseID)
+	return s.recalculateCourseByID(familyID, courseID)
 }
 
-// recalculateCourse 根据所有有效交易重新计算课程的课时和金额
-func (s *CourseService) recalculateCourse(courseID uint) error {
-	course, err := s.repo.FindByID(courseID)
+// ============ 内部方法 ============
+
+func (s *CourseService) recalculateCourse(course *model.Course) error {
+	txs, err := s.repo.GetTransactions(course.ID)
 	if err != nil {
 		return err
 	}
-
-	txs, err := s.repo.GetTransactions(courseID)
-	if err != nil {
-		return err
-	}
-
-	var totalHours float64 = 0     // 购买的总课时（只统计 add）
-	var remainingHours float64 = 0 // 剩余课时
-	var totalPrice float64 = 0     // 总花费（只统计 add 的 PaidAmount）
-
+	var totalHours, remainingHours, totalPrice float64
 	for _, tx := range txs {
 		switch tx.TransactionType {
 		case "add":
@@ -228,14 +190,11 @@ func (s *CourseService) recalculateCourse(courseID uint) error {
 			remainingHours += tx.ChangeAmount
 			totalPrice += tx.PaidAmount
 		case "gift":
-			// 赠送不增加 TotalHours，但增加 RemainingHours
 			remainingHours += tx.ChangeAmount
 		case "consume":
-			// 消耗 ChangeAmount 是负数，直接加上
 			remainingHours += tx.ChangeAmount
 		}
 	}
-
 	course.TotalHours = totalHours
 	course.RemainingHours = remainingHours
 	course.TotalPrice = totalPrice
@@ -244,6 +203,31 @@ func (s *CourseService) recalculateCourse(courseID uint) error {
 	} else {
 		course.PricePerHour = 0
 	}
-
 	return s.repo.Update(course)
+}
+
+func (s *CourseService) recalculateCourseByID(familyID, courseID uint) error {
+	course, err := s.repo.FindByID(familyID, courseID)
+	if err != nil {
+		return err
+	}
+	return s.recalculateCourse(course)
+}
+
+func parseTransactionDate(dateStr string) (time.Time, error) {
+	if dateStr == "" {
+		return time.Now(), nil
+	}
+	formats := []string{
+		time.RFC3339,
+		"2006-01-02T15:04",
+		"2006-01-02 15:04",
+		"2006-01-02",
+	}
+	for _, f := range formats {
+		if t, err := time.Parse(f, dateStr); err == nil {
+			return t, nil
+		}
+	}
+	return time.Time{}, errors.New("invalid transaction date format")
 }

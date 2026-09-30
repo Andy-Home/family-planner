@@ -42,6 +42,8 @@ func main() {
 
 	// 自动迁移
 	if err := db.AutoMigrate(
+		&model.Family{},
+		&model.User{},
 		&model.Child{},
 		&model.Course{},
 		&model.CourseTransaction{},
@@ -54,7 +56,7 @@ func main() {
 
 	fmt.Println("✅ Database connected and migrated")
 
-	r := router.SetupRouter(db)
+	r := router.SetupRouter(db, cfg)
 	fmt.Println("🚀 Go 后端启动在 http://localhost:8080")
 	if err := r.Run(":8080"); err != nil {
 		log.Fatal("启动失败:", err)

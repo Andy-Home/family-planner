@@ -70,7 +70,7 @@ func main() {
 			fmt.Printf("Row %d: <空行>\n", i+1)
 		}
 	}
-	fmt.Println("============================================\n")
+	fmt.Println("============================================")
 
 	totalSessions := 0
 	totalSets := 0

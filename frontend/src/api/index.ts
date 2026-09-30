@@ -1,20 +1,38 @@
-import axios, { type AxiosResponse } from 'axios'
+import axios from 'axios'
+
+const TOKEN_KEY = 'family_token'
 
 const api = axios.create({
   baseURL: '/api/v1',
   timeout: 10000,
 })
 
-// 响应拦截器：提取 data
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem(TOKEN_KEY)
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`
+  }
+  return config
+})
+
 api.interceptors.response.use(
-  (response: AxiosResponse) => {
+  (response) => {
     const res = response.data
     if (res.code !== undefined && res.code !== 0) {
       return Promise.reject(new Error(res.message || '请求失败'))
     }
     return res.data
   },
-  (error) => Promise.reject(error)
+  (error) => {
+    if (error.response?.status === 401) {
+      localStorage.removeItem(TOKEN_KEY)
+      const path = window.location.pathname
+      if (path !== '/login' && path !== '/register') {
+        window.location.href = '/login'
+      }
+    }
+    return Promise.reject(error)
+  }
 )
 
 // 扩展 Axios 类型，使所有请求方法返回业务数据
