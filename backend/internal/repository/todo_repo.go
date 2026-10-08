@@ -114,7 +114,12 @@ func (r *TodoRepo) ListTodos(familyID, currentUserID uint, f TodoFilter) ([]mode
 	// 排序：未完成优先，优先级降序，截止日期升序（NULL 排后），创建时间降序
 	err := q.Order("todos.completed ASC, todos.priority DESC, todos.due_date IS NULL, todos.due_date ASC, todos.created_at DESC").
 		Find(&todos).Error
-	return todos, err
+	if err != nil {
+		return nil, err
+	}
+
+	r.fillHasAttachment(todos)
+	return todos, nil
 }
 
 func (r *TodoRepo) CreateTodo(todo *model.Todo, tagIDs []uint) error {
@@ -139,7 +144,19 @@ func (r *TodoRepo) FindTodoByID(familyID, id uint) (*model.Todo, error) {
 	var todo model.Todo
 	err := r.db.Preload("Category").Preload("Tags").
 		Where("family_id = ?", familyID).First(&todo, id).Error
-	return &todo, err
+	if err != nil {
+		return &todo, err
+	}
+
+	if err != nil {
+		return &todo, err
+	}
+
+	list := []model.Todo{todo}
+	r.fillHasAttachment(list)
+	todo = list[0]
+
+	return &todo, nil
 }
 
 func (r *TodoRepo) UpdateTodo(todo *model.Todo, tagIDs []uint) error {
@@ -248,4 +265,57 @@ func (r *TodoRepo) DeleteTemplate(familyID, id uint) error {
 		}
 		return tx.Where("family_id = ?", familyID).Delete(&model.TodoTemplate{}, id).Error
 	})
+}
+
+// ============ 附件 ============
+
+func (r *TodoRepo) CreateAttachment(att *model.TodoAttachment) error {
+	return r.db.Create(att).Error
+}
+
+func (r *TodoRepo) ListAttachments(todoID uint) ([]model.TodoAttachment, error) {
+	var list []model.TodoAttachment
+	err := r.db.Where("todo_id = ?", todoID).Order("id ASC").Find(&list).Error
+	return list, err
+}
+
+func (r *TodoRepo) FindAttachmentByID(familyID, id uint) (*model.TodoAttachment, error) {
+	var att model.TodoAttachment
+	err := r.db.Where("family_id = ?", familyID).First(&att, id).Error
+	return &att, err
+}
+
+func (r *TodoRepo) CountAttachments(todoID uint) (int64, error) {
+	var count int64
+	err := r.db.Model(&model.TodoAttachment{}).Where("todo_id = ?", todoID).Count(&count).Error
+	return count, err
+}
+
+func (r *TodoRepo) DeleteAttachment(familyID, id uint) error {
+	return r.db.Where("family_id = ?", familyID).Delete(&model.TodoAttachment{}, id).Error
+}
+
+// fillHasAttachment 批量填充 HasAttachment 字段
+func (r *TodoRepo) fillHasAttachment(todos []model.Todo) {
+	if len(todos) == 0 {
+		return
+	}
+	ids := make([]uint, len(todos))
+	for i, t := range todos {
+		ids[i] = t.ID
+	}
+
+	var withAttIDs []uint
+	r.db.Model(&model.TodoAttachment{}).
+		Where("todo_id IN ?", ids).
+		Distinct("todo_id").
+		Pluck("todo_id", &withAttIDs)
+
+	set := make(map[uint]bool, len(withAttIDs))
+	for _, id := range withAttIDs {
+		set[id] = true
+	}
+	for i := range todos {
+		todos[i].HasAttachment = set[todos[i].ID]
+	}
 }

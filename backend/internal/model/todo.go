@@ -8,17 +8,18 @@ import (
 
 type Todo struct {
 	gorm.Model
-	FamilyID    uint       `gorm:"index;not null"`
-	TemplateID  uint       `gorm:"index;default:0"` // 0 表示非重复任务
-	CreatorID   uint       `gorm:"index;not null"`
-	AssigneeID  uint       `gorm:"index;not null"`
-	Title       string     `gorm:"type:varchar(200);not null"`
-	Description string     `gorm:"type:text"`
-	CategoryID  uint       `gorm:"index"`
-	Priority    int        `gorm:"default:1"`
-	DueDate     *time.Time `gorm:"index"`
-	Completed   bool       `gorm:"default:false;index"`
-	CompletedAt *time.Time
+	FamilyID      uint       `gorm:"index;not null"`
+	TemplateID    uint       `gorm:"index;default:0"` // 0 表示非重复任务
+	CreatorID     uint       `gorm:"index;not null"`
+	AssigneeID    uint       `gorm:"index;not null"`
+	Title         string     `gorm:"type:varchar(200);not null"`
+	Description   string     `gorm:"type:text"`
+	CategoryID    uint       `gorm:"index"`
+	Priority      int        `gorm:"default:1"`
+	DueDate       *time.Time `gorm:"index"`
+	Completed     bool       `gorm:"default:false;index"`
+	HasAttachment bool       `gorm:"-" json:"HasAttachment"`
+	CompletedAt   *time.Time
 
 	Category *TodoCategory `gorm:"foreignKey:CategoryID"`
 	Tags     []TodoTag     `gorm:"many2many:todo_tag_relations;"`
@@ -55,4 +56,15 @@ type TodoTemplate struct {
 	RepeatInterval int    `gorm:"default:1"`                 // custom 时使用
 	TagIDsJSON     string `gorm:"type:text"`                 // 标签 ID 列表 JSON
 	Active         bool   `gorm:"default:true"`
+}
+
+type TodoAttachment struct {
+	gorm.Model
+	TodoID     uint   `gorm:"index;not null"`
+	FamilyID   uint   `gorm:"index;not null"`
+	FileName   string `gorm:"type:varchar(255);not null"` // 原始文件名（展示用）
+	FilePath   string `gorm:"type:varchar(500);not null"` // 相对路径
+	FileSize   int64  `gorm:"not null"`
+	MimeType   string `gorm:"type:varchar(100)"`
+	UploadedBy uint   `gorm:"not null"`
 }

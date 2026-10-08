@@ -1,68 +1,49 @@
 <template>
-  <div
-    :class="[
-      'group flex items-start gap-3 p-3 rounded-xl border transition cursor-pointer',
-      todo.Completed
-        ? 'bg-gray-50 border-gray-100 opacity-60'
-        : 'bg-white border-gray-100 hover:border-purple-200 hover:shadow-sm',
-    ]"
-    @click="$emit('edit', todo)"
-  >
+  <div :class="[
+    'group flex items-start gap-3 p-3 rounded-xl border transition cursor-pointer',
+    todo.Completed
+      ? 'bg-gray-50 border-gray-100 opacity-60'
+      : 'bg-white border-gray-100 hover:border-purple-200 hover:shadow-sm',
+  ]" @click="$emit('edit', todo)">
     <!-- 复选框 -->
-    <button
-      @click.stop="toggle"
-      :class="[
-        'flex-shrink-0 w-5 h-5 mt-0.5 rounded-md border-2 flex items-center justify-center transition',
-        todo.Completed
-          ? 'bg-green-500 border-green-500 text-white'
-          : 'border-gray-300 hover:border-purple-400',
-      ]"
-    >
+    <button @click.stop="toggle" :class="[
+      'flex-shrink-0 w-5 h-5 mt-0.5 rounded-md border-2 flex items-center justify-center transition',
+      todo.Completed
+        ? 'bg-green-500 border-green-500 text-white'
+        : 'border-gray-300 hover:border-purple-400',
+    ]">
       <span v-if="todo.Completed" class="text-xs">✓</span>
     </button>
 
     <!-- 优先级色条 -->
-    <span
-      class="flex-shrink-0 w-1 rounded-full self-stretch mt-0.5 mb-0.5"
-      :style="{ backgroundColor: priority.color }"
-    ></span>
+    <span class="flex-shrink-0 w-1 rounded-full self-stretch mt-0.5 mb-0.5"
+      :style="{ backgroundColor: priority.color }"></span>
 
     <!-- 内容 -->
     <div class="flex-1 min-w-0">
       <div class="flex items-start justify-between gap-2">
         <div class="flex-1 min-w-0">
-          <div
-            :class="[
-              'text-sm font-medium truncate',
-              todo.Completed ? 'text-gray-400 line-through' : 'text-gray-800',
-            ]"
-          >
+          <div :class="[
+            'text-sm font-medium truncate',
+            todo.Completed ? 'text-gray-400 line-through' : 'text-gray-800',
+          ]">
             {{ todo.Title }}
           </div>
 
           <!-- 分类 + 标签 -->
           <div v-if="hasMeta" class="flex flex-wrap items-center gap-1.5 mt-1.5">
-            <span
-              v-if="todo.Category"
-              class="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full"
-              :style="{
-                backgroundColor: (todo.Category.Color || '#7c3aed') + '15',
-                color: todo.Category.Color || '#7c3aed',
-              }"
-            >
+            <span v-if="todo.Category" class="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full" :style="{
+              backgroundColor: (todo.Category.Color || '#7c3aed') + '15',
+              color: todo.Category.Color || '#7c3aed',
+            }">
               <span v-if="todo.Category.Icon">{{ todo.Category.Icon }}</span>
               {{ todo.Category.Name }}
             </span>
 
-            <span
-              v-for="tag in todo.Tags || []"
-              :key="tag.ID"
-              class="text-xs px-2 py-0.5 rounded-full"
-              :style="{
-                backgroundColor: (tag.Color || '#636e72') + '15',
-                color: tag.Color || '#636e72',
-              }"
-            >
+            <span v-for="tag in todo.Tags || []" :key="tag.ID" class="text-xs px-2 py-0.5 rounded-full" :style="{
+              backgroundColor: (tag.Color || '#636e72') + '15',
+              color: tag.Color || '#636e72',
+            }">
               #{{ tag.Name }}
             </span>
           </div>
@@ -70,25 +51,20 @@
 
         <!-- 右侧：优先级 + 日期 -->
         <div class="flex flex-col items-end gap-1 flex-shrink-0">
-          <span
-            :class="['text-xs font-medium px-1.5 py-0.5 rounded', priority.bgClass, priority.textClass]"
-          >
+          <span :class="['text-xs font-medium px-1.5 py-0.5 rounded', priority.bgClass, priority.textClass]">
             {{ priority.name }}
           </span>
-          <span
-            v-if="todo.DueDate"
-            :class="['text-xs', isOverdue ? 'text-red-500 font-medium' : 'text-gray-400']"
-          >
+          <span v-if="todo.HasAttachment" class="text-xs text-gray-400" title="有附件">
+            📎
+          </span>
+          <span v-if="todo.DueDate" :class="['text-xs', isOverdue ? 'text-red-500 font-medium' : 'text-gray-400']">
             {{ formatDueDate(todo.DueDate) }}
           </span>
         </div>
       </div>
 
       <!-- 承担人（如果分配给别人） -->
-      <div
-        v-if="showAssignee"
-        class="mt-1.5 text-xs text-gray-400 flex items-center gap-1"
-      >
+      <div v-if="showAssignee" class="mt-1.5 text-xs text-gray-400 flex items-center gap-1">
         <span>👤</span>
         <span>{{ assigneeName }}</span>
       </div>

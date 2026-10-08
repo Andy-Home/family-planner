@@ -38,6 +38,8 @@ services:
       - JWT_SECRET=${JWT_SECRET}
     ports:
       - "${BACKEND_PORT_MAP:-8080:8080}"
+    volumes:
+      - ./data/uploads:/app/data/uploads
     networks:
       - default
 

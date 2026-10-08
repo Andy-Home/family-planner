@@ -35,6 +35,7 @@ export interface Todo {
   CompletedAt: string | null
   Category?: TodoCategory | null
   Tags?: TodoTag[] | null
+  HasAttachment?: boolean
   CreatedAt: string
   UpdatedAt: string
 }
@@ -63,6 +64,18 @@ export interface TodoTemplate {
   Active: boolean
   CreatedAt: string
   UpdatedAt: string
+}
+
+export interface TodoAttachment {
+  ID: number
+  TodoID: number
+  FamilyID: number
+  FileName: string
+  FilePath: string
+  FileSize: number
+  MimeType: string
+  UploadedBy: number
+  CreatedAt: string
 }
 
 // ============ 分类 ============
@@ -132,3 +145,35 @@ export const updateTemplate = (id: number, data: Partial<TodoTemplate> & { TagID
   api.put(`/todo-templates/${id}`, data)
 
 export const deleteTemplate = (id: number) => api.delete(`/todo-templates/${id}`)
+
+// ============ 附件 ============
+
+export const listAttachments = (todoId: number) =>
+  api.get<TodoAttachment[]>(`/todos/${todoId}/attachments`)
+
+export const uploadAttachment = (todoId: number, file: File) => {
+  const formData = new FormData()
+  formData.append('file', file)
+  return api.post<TodoAttachment>(`/todos/${todoId}/attachments`, formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  })
+}
+
+export const deleteAttachment = (todoId: number, attachmentId: number) =>
+  api.delete(`/todos/${todoId}/attachments/${attachmentId}`)
+
+// 下载：用 fetch 带 token，返回 Blob URL
+export const downloadAttachment = async (attachmentId: number, fileName: string) => {
+  const token = localStorage.getItem('family_token')
+  const res = await fetch(`/api/v1/attachments/${attachmentId}/download`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  })
+  if (!res.ok) throw new Error('下载失败')
+  const blob = await res.blob()
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = fileName
+  a.click()
+  URL.revokeObjectURL(url)
+}

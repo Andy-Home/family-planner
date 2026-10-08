@@ -110,6 +110,12 @@
                 </div>
             </div>
 
+            <!-- 附件（仅编辑已有 TODO 时显示，因为新建时还没有 ID） -->
+            <AttachmentPanel v-if="editTarget" :todo-id="editTarget.ID" :readonly="false" />
+            <div v-else class="text-xs text-gray-400 p-2 bg-gray-50 rounded-lg">
+                💡 附件功能在保存后可上传
+            </div>
+
         </div>
     </Modal>
 </template>
@@ -118,6 +124,7 @@
 import { ref, computed, watch } from 'vue'
 import Modal from '@/components/Modal.vue'
 import DatePicker from '@/components/DatePicker.vue'
+import AttachmentPanel from './AttachmentPanel.vue'
 import type { Todo, TodoCategory, TodoTag } from '@/api/todo'
 import type { User } from '@/api/auth'
 import { PRIORITIES, REPEAT_TYPES } from '@/utils/priority'
@@ -133,8 +140,8 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  (e: 'update:modelValue', value: boolean): void
-  (e: 'save', data: any, isTemplate?: boolean): void
+    (e: 'update:modelValue', value: boolean): void
+    (e: 'save', data: any, isTemplate?: boolean): void
 }>()
 
 const form = ref({

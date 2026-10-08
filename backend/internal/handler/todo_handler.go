@@ -2,6 +2,8 @@ package handler
 
 import (
 	"net/http"
+	"os"
+	"path/filepath"
 	"strconv"
 	"time"
 
@@ -11,10 +13,13 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-type TodoHandler struct{ svc *service.TodoService }
+type TodoHandler struct {
+	svc       *service.TodoService
+	uploadDir string
+}
 
-func NewTodoHandler(svc *service.TodoService) *TodoHandler {
-	return &TodoHandler{svc: svc}
+func NewTodoHandler(svc *service.TodoService, uploadDir string) *TodoHandler {
+	return &TodoHandler{svc: svc, uploadDir: uploadDir}
 }
 
 // ============ 分类 ============
@@ -396,6 +401,81 @@ func (h *TodoHandler) DeleteTemplate(c *gin.Context) {
 	}
 	if err := h.svc.DeleteTemplate(familyID, uint(id)); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"code": 0, "message": "删除成功"})
+}
+
+// ============ 附件 ============
+
+func (h *TodoHandler) UploadAttachment(c *gin.Context) {
+	familyID := c.GetUint("family_id")
+	userID := c.GetUint("user_id")
+	todoID, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid id"})
+		return
+	}
+	fileHeader, err := c.FormFile("file")
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "请选择文件"})
+		return
+	}
+	result, err := h.svc.UploadAttachment(familyID, userID, uint(todoID), fileHeader, h.uploadDir)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"code": 0, "data": result})
+}
+
+func (h *TodoHandler) ListAttachments(c *gin.Context) {
+	familyID := c.GetUint("family_id")
+	userID := c.GetUint("user_id")
+	todoID, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid id"})
+		return
+	}
+	list, err := h.svc.ListAttachments(familyID, userID, uint(todoID))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"code": 0, "data": list})
+}
+
+func (h *TodoHandler) DownloadAttachment(c *gin.Context) {
+	familyID := c.GetUint("family_id")
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid id"})
+		return
+	}
+	att, err := h.svc.GetAttachment(familyID, uint(id))
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "附件不存在"})
+		return
+	}
+	absPath := filepath.Join(h.uploadDir, att.FilePath)
+	if _, err := os.Stat(absPath); os.IsNotExist(err) {
+		c.JSON(http.StatusNotFound, gin.H{"error": "文件已丢失"})
+		return
+	}
+	c.Header("Content-Type", att.MimeType)
+	c.FileAttachment(absPath, att.FileName)
+}
+
+func (h *TodoHandler) DeleteAttachment(c *gin.Context) {
+	familyID := c.GetUint("family_id")
+	userID := c.GetUint("user_id")
+	id, err := strconv.Atoi(c.Param("aid"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid id"})
+		return
+	}
+	if err := h.svc.DeleteAttachment(familyID, userID, uint(id), h.uploadDir); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"code": 0, "message": "删除成功"})

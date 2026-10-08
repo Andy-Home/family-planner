@@ -12,7 +12,7 @@ import (
 	"gorm.io/gorm"
 )
 
-func SetupRouter(db *gorm.DB, cfg *config.Config) *gin.Engine {
+func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine {
 	r := gin.Default()
 
 	// 跨域中间件
@@ -51,7 +51,7 @@ func SetupRouter(db *gorm.DB, cfg *config.Config) *gin.Engine {
 	userHandler := handler.NewUserHandler(userService)
 	courseHandler := handler.NewCourseHandler(courseService)
 	workoutHandler := handler.NewWorkoutHandler(workoutService)
-	todoHandler := handler.NewTodoHandler(todoService)
+	todoHandler := handler.NewTodoHandler(todoService, uploadDir)
 
 	api := r.Group("/api/v1")
 	{
@@ -140,6 +140,9 @@ func SetupRouter(db *gorm.DB, cfg *config.Config) *gin.Engine {
 				todos.DELETE("/:id", middleware.RequirePermission(util.PermTodoDelete), todoHandler.DeleteTodo)
 				todos.PATCH("/:id/complete", middleware.RequirePermission(util.PermTodoWrite), todoHandler.CompleteTodo)
 				todos.PATCH("/:id/uncomplete", middleware.RequirePermission(util.PermTodoWrite), todoHandler.UncompleteTodo)
+				todos.GET("/:id/attachments", todoHandler.ListAttachments)
+				todos.POST("/:id/attachments", middleware.RequirePermission(util.PermTodoUpload), todoHandler.UploadAttachment)
+				todos.DELETE("/:id/attachments/:aid", middleware.RequirePermission(util.PermTodoDelete), todoHandler.DeleteAttachment)
 			}
 
 			// ==== 重复任务模板 ====
@@ -149,6 +152,12 @@ func SetupRouter(db *gorm.DB, cfg *config.Config) *gin.Engine {
 				templates.POST("", middleware.RequirePermission(util.PermTodoWrite), todoHandler.CreateTemplate)
 				templates.PUT("/:id", middleware.RequirePermission(util.PermTodoWrite), todoHandler.UpdateTemplate)
 				templates.DELETE("/:id", middleware.RequirePermission(util.PermTodoDelete), todoHandler.DeleteTemplate)
+			}
+
+			// ==== 附件下载 ====
+			attachments := authed.Group("/attachments")
+			{
+				attachments.GET("/:id/download", todoHandler.DownloadAttachment)
 			}
 		}
 	}

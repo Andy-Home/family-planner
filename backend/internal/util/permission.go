@@ -16,6 +16,7 @@ const (
 	PermTodoWrite      = "todo:write"
 	PermTodoDelete     = "todo:delete"
 	PermTodoCategory   = "todo:category"
+	PermTodoUpload     = "todo:upload"
 )
 
 const (
@@ -30,14 +31,14 @@ var RoleDefaultPermissions = map[string][]string{
 		PermCourseRead, PermCourseWrite, PermCourseDelete,
 		PermChildRead, PermChildWrite,
 		PermWorkoutReadOwn, PermWorkoutReadAll, PermWorkoutWrite,
-		PermTodoReadOwn, PermTodoWrite, PermTodoDelete, PermTodoCategory,
+		PermTodoReadOwn, PermTodoWrite, PermTodoDelete, PermTodoCategory, PermTodoUpload,
 		PermAdminUsers, PermAdminImport, PermAdminExport,
 	},
 	RoleMember: {
 		PermCourseRead, PermCourseWrite,
 		PermChildRead, PermChildWrite,
 		PermWorkoutReadOwn, PermWorkoutWrite,
-		PermTodoReadOwn, PermTodoWrite, PermTodoDelete,
+		PermTodoReadOwn, PermTodoWrite, PermTodoDelete, PermTodoUpload,
 		PermAdminExport,
 	},
 	RoleViewer: {
@@ -47,7 +48,7 @@ var RoleDefaultPermissions = map[string][]string{
 	RoleChild: {
 		PermCourseRead,
 		PermWorkoutReadOwn, PermWorkoutWrite,
-		PermTodoReadOwn, PermTodoWrite, PermTodoDelete,
+		PermTodoReadOwn, PermTodoWrite, PermTodoDelete, PermTodoUpload,
 	},
 }
 

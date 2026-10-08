@@ -6,6 +6,7 @@ import (
 	"family-planner/backend/internal/router"
 	"fmt"
 	"log"
+	"os"
 	"time"
 
 	"gorm.io/driver/mysql"
@@ -54,15 +55,24 @@ func main() {
 		&model.Todo{},
 		&model.TodoCategory{},
 		&model.TodoTag{},
-		&model.TodoTemplate{}, // 新增
+		&model.TodoTemplate{},
 		&model.Todo{},
+		&model.TodoAttachment{},
 	); err != nil {
 		log.Fatal("AutoMigrate failed:", err)
 	}
 
 	fmt.Println("✅ Database connected and migrated")
 
-	r := router.SetupRouter(db, cfg)
+	uploadDir := os.Getenv("UPLOAD_DIR")
+	if uploadDir == "" {
+		uploadDir = "./data/uploads"
+	}
+	if err := os.MkdirAll(uploadDir, 0755); err != nil {
+		log.Fatal("创建上传目录失败:", err)
+	}
+
+	r := router.SetupRouter(db, cfg, uploadDir)
 	fmt.Println("🚀 Go 后端启动在 http://localhost:8080")
 	if err := r.Run(":8080"); err != nil {
 		log.Fatal("启动失败:", err)
