@@ -67,6 +67,7 @@
 import { ref, reactive, onMounted } from 'vue'
 import Modal from '@/components/Modal.vue'
 import { listTags, createTag, deleteTag, type TodoTag } from '@/api/todo'
+import { toast } from '@/composables/useToast'
 
 const tags = ref<TodoTag[]>([])
 const showModal = ref(false)
@@ -88,7 +89,7 @@ function openCreate() {
 
 async function handleSave() {
   if (!form.Name.trim()) {
-    alert('请输入名称')
+    toast.error('请输入名称')
     return
   }
   try {
@@ -96,7 +97,7 @@ async function handleSave() {
     showModal.value = false
     await load()
   } catch (e: any) {
-    alert('保存失败：' + (e.message || '未知错误'))
+    toast.error('保存失败：' + (e.message || '未知错误'))
   }
 }
 
@@ -106,7 +107,7 @@ async function handleDelete(tag: TodoTag) {
     await deleteTag(tag.ID)
     await load()
   } catch (e: any) {
-    alert('删除失败：' + (e.message || '未知错误'))
+    toast.error('删除失败：' + (e.message || '未知错误'))
   }
 }
 

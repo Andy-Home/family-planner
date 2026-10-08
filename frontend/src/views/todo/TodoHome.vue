@@ -46,14 +46,20 @@
         </router-link>
       </div>
 
-      <div v-if="todayTodos.length === 0" class="text-center py-8 text-gray-400 text-sm">
+      <div v-if="store.loading" class="space-y-2">
+        <TodoItemSkeleton v-for="i in 2" :key="i" />
+      </div>
+      <div v-else-if="todayTodos.length === 0" class="text-center py-8 text-gray-400 text-sm">
         <div class="text-3xl mb-2">🎉</div>
         <div>今天没有待办，享受一下吧！</div>
       </div>
-      <div v-else class="space-y-2">
+      <TransitionGroup v-else tag="div" class="space-y-2" enter-active-class="transition duration-200 ease-out"
+        enter-from-class="opacity-0 translate-y-2" enter-to-class="opacity-100 translate-y-0"
+        leave-active-class="transition duration-150 ease-in absolute" leave-from-class="opacity-100"
+        leave-to-class="opacity-0 -translate-x-4" move-class="transition duration-200">
         <TodoItem v-for="todo in todayTodos" :key="todo.ID" :todo="todo" :current-user-id="currentUserId"
           :family-users="familyUsers" @edit="openEdit" @toggle="handleToggle" />
-      </div>
+      </TransitionGroup>
     </div>
 
     <!-- 全部未完成 -->
@@ -87,6 +93,7 @@ import TodoItem from '@/components/TodoItem.vue'
 import TodoEditModal from '@/components/TodoEditModal.vue'
 import type { Todo } from '@/api/todo'
 import { createTemplate } from '@/api/todo'
+import { toast } from '@/composables/useToast'
 
 const auth = useAuthStore()
 const store = useTodoStore()
@@ -158,7 +165,7 @@ async function handleSave(data: any, isTemplate?: boolean) {
     showModal.value = false
     await loadAll()
   } catch (error: any) {
-    alert('保存失败：' + (error.message || '未知错误'))
+    toast.error('保存失败：' + (error.message || '未知错误'))
   }
 }
 
@@ -167,7 +174,7 @@ async function handleToggle(todo: Todo) {
     await store.toggleComplete(todo)
     await loadAll()
   } catch (error: any) {
-    alert('操作失败：' + (error.message || '未知错误'))
+    toast.error('操作失败：' + (error.message || '未知错误'))
   }
 }
 
@@ -183,7 +190,7 @@ async function handleQuickAdd() {
     quickTitle.value = ''
     await loadAll()
   } catch (error: any) {
-    alert('添加失败：' + (error.message || '未知错误'))
+    toast.error('添加失败：' + (error.message || '未知错误'))
   }
 }
 

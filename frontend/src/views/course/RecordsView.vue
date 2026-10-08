@@ -219,6 +219,7 @@ import {
   getTransactionTypeIcon,
 } from '@/utils/transaction'
 import type { CourseTransaction } from '@/types/course'
+import { toast } from '@/composables/useToast'
 
 const store = useCourseStore()
 const filterCourse = ref('all')
@@ -441,7 +442,7 @@ const confirmDeleteTx = async (tx: CourseTransaction) => {
     await deleteTransaction(tx.CourseID, tx.ID)
     await loadAllRecords()
   } catch (error: any) {
-    alert('删除失败：' + (error.message || '未知错误'))
+    toast.error('删除失败：' + (error.message || '未知错误'))
   }
 }
 
@@ -476,7 +477,7 @@ const exportData = () => {
 
 const clearAll = () => {
   if (confirm('确定清空所有记录吗？')) {
-    alert('清空功能需后端实现')
+    toast.error('清空功能需后端实现')
   }
 }
 

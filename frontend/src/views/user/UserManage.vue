@@ -75,6 +75,7 @@ import { ref, reactive, onMounted } from 'vue'
 import Modal from '@/components/Modal.vue'
 import { useAuthStore } from '@/stores/auth'
 import { listUsers, createUser, updateUser, deleteUser, type User } from '@/api/auth'
+import { toast } from '@/composables/useToast'
 
 const auth = useAuthStore()
 const users = ref<User[]>([])
@@ -152,7 +153,7 @@ async function handleSave() {
     showModal.value = false
     await load()
   } catch (e: any) {
-    alert('保存失败：' + (e.message || '未知错误'))
+    toast.error('保存失败：' + (e.message || '未知错误'))
   }
 }
 
@@ -162,7 +163,7 @@ async function handleDelete(u: User) {
     await deleteUser(u.ID)
     await load()
   } catch (e: any) {
-    alert('删除失败：' + (e.message || '未知错误'))
+    toast.error('删除失败：' + (e.message || '未知错误'))
   }
 }
 

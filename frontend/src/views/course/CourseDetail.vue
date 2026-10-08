@@ -8,7 +8,6 @@
     <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-6">
       <h2 class="text-2xl font-bold">{{ course.CourseName }}</h2>
       <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 mt-4 text-sm">
-        <p><span class="text-gray-500">孩子：</span>{{ course.ChildName }}</p>
         <p>
           <span class="text-gray-500">剩余：</span>
           <strong :style="{ color: remainingColor }">{{ course.RemainingHours }}</strong>
@@ -198,6 +197,7 @@ import {
   getTransactionTypeIcon,
 } from '@/utils/transaction'
 import type { CourseTransaction } from '@/types/course'
+import { toast } from '@/composables/useToast'
 
 const route = useRoute()
 const store = useCourseStore()
@@ -303,7 +303,7 @@ const confirmDeleteTx = async (tx: CourseTransaction) => {
     await store.loadCourseDetail(Number(route.params.id))
     await loadTransactions()
   } catch (error: any) {
-    alert('删除失败：' + (error.message || '未知错误'))
+    toast.error('删除失败：' + (error.message || '未知错误'))
   }
 }
 

@@ -212,6 +212,7 @@ import { getWorkouts, deleteWorkout, type WorkoutSession, type WorkoutSet } from
 import { calculateScore, getLevelLabel, getLevelName } from '@/utils/workout'
 import DatePicker from '@/components/DatePicker.vue'
 import WorkoutEditModal from '@/components/WorkoutEditModal.vue'
+import { toast } from '@/composables/useToast'
 
 const sessions = ref<WorkoutSession[]>([])
 const expanded = ref<Set<number>>(new Set())
@@ -344,7 +345,7 @@ const handleDelete = async (session: WorkoutSession) => {
     await deleteWorkout(session.ID)
     await loadSessions()
   } catch (error: any) {
-    alert('删除失败：' + (error.message || '未知错误'))
+    toast.error('删除失败：' + (error.message || '未知错误'))
   }
 }
 

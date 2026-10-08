@@ -128,6 +128,7 @@ import AttachmentPanel from './AttachmentPanel.vue'
 import type { Todo, TodoCategory, TodoTag } from '@/api/todo'
 import type { User } from '@/api/auth'
 import { PRIORITIES, REPEAT_TYPES } from '@/utils/priority'
+import { toast } from '@/composables/useToast'
 
 const props = defineProps<{
     modelValue: boolean
@@ -204,7 +205,7 @@ function toggleTag(id: number) {
 
 function handleSave() {
     if (!form.value.Title.trim()) {
-        alert('请输入标题')
+        toast.error('请输入标题')
         return
     }
     const baseData = {

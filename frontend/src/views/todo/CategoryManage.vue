@@ -84,6 +84,7 @@
 import { ref, reactive, onMounted } from 'vue'
 import Modal from '@/components/Modal.vue'
 import { listCategories, createCategory, updateCategory, deleteCategory, type TodoCategory } from '@/api/todo'
+import { toast } from '@/composables/useToast'
 
 const categories = ref<TodoCategory[]>([])
 const showModal = ref(false)
@@ -120,7 +121,7 @@ function openEdit(c: TodoCategory) {
 
 async function handleSave() {
     if (!form.Name.trim()) {
-        alert('请输入名称')
+        toast.error('请输入名称')
         return
     }
     try {
@@ -132,7 +133,7 @@ async function handleSave() {
         showModal.value = false
         await load()
     } catch (e: any) {
-        alert('保存失败：' + (e.message || '未知错误'))
+        toast.error('保存失败：' + (e.message || '未知错误'))
     }
 }
 
@@ -142,7 +143,7 @@ async function handleDelete(c: TodoCategory) {
         await deleteCategory(c.ID)
         await load()
     } catch (e: any) {
-        alert('删除失败：' + (e.message || '未知错误'))
+        toast.error('删除失败：' + (e.message || '未知错误'))
     }
 }
 

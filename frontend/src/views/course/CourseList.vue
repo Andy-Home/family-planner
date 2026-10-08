@@ -151,6 +151,7 @@ import StatCard from '@/components/StatCard.vue'
 import Modal from '@/components/Modal.vue'
 import DatePicker from '@/components/DatePicker.vue'
 import type { CourseTransaction } from '@/types/course'
+import { toast } from '@/composables/useToast'
 
 const router = useRouter()
 const appStore = useAppStore()
@@ -212,13 +213,13 @@ const confirmDeleteCourse = (id: number) => {
 const deleteCourseHandler = async (id: number) => {
     try {
         await deleteCourse(id)
-        alert('课程已删除') // 或使用 Toast
+        toast.error('课程已删除') // 或使用 Toast
         // 刷新当前孩子的课程列表
         await store.loadCourses(appStore.currentChild?.ID || 0)
         // 刷新最近记录
         await loadRecentRecords()
     } catch (error: any) {
-        alert('删除失败：' + (error.message || '未知错误'))
+        toast.error('删除失败：' + (error.message || '未知错误'))
     }
 }
 
@@ -227,7 +228,7 @@ const showPurchaseModal = ref(false)
 const purchaseForm = ref({ courseId: '', count: 1, price: 0, note: '' })
 const openPurchase = () => {
   if (store.courses.length === 0) {
-    alert('请先添加课程')
+    toast.error('请先添加课程')
     return
   }
   purchaseForm.value.courseId = String(store.courses[0].ID)
@@ -236,7 +237,7 @@ const openPurchase = () => {
 const handlePurchase = async () => {
   const { courseId, count, price, note } = purchaseForm.value
   const id = Number(courseId)
-  if (!id || count < 1) { alert('请填写正确信息'); return }
+  if (!id || count < 1) { toast.error('请填写正确信息'); return }
   await addHours(id, count, 'add', price, note)
   await loadRecentRecords()
   showPurchaseModal.value = false
@@ -247,7 +248,7 @@ const showConsumeModal = ref(false)
 const consumeForm = ref({ courseId: '', count: 1, date: '', note: '' })
 const openConsume = () => {
   if (store.courses.length === 0) {
-    alert('请先添加课程')
+    toast.error('请先添加课程')
     return
   }
   const first = store.courses[0]
@@ -259,7 +260,7 @@ const openConsume = () => {
 const handleConsume = async () => {
   const { courseId, count, date, note } = consumeForm.value
   const id = Number(courseId)
-  if (!id || count < 1 || !date) { alert('请填写完整信息'); return }
+  if (!id || count < 1 || !date) { toast.error('请填写完整信息'); return }
   await consumeHours(id, count, note, date)
   await loadRecentRecords()
   showConsumeModal.value = false

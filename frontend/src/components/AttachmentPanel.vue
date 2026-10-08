@@ -100,6 +100,7 @@ import {
   downloadAttachment,
   type TodoAttachment,
 } from '@/api/todo'
+import { toast } from '@/composables/useToast'
 
 const props = defineProps<{
   todoId: number | null
@@ -174,7 +175,7 @@ async function handleFileChange(e: Event) {
     target.value = ''
     await load()
   } catch (error: any) {
-    alert('上传失败：' + (error.message || '未知错误'))
+    toast.error('上传失败：' + (error.message || '未知错误'))
   } finally {
     uploading.value = false
   }
@@ -192,7 +193,7 @@ async function remove(att: TodoAttachment) {
     }
     await load()
   } catch (error: any) {
-    alert('删除失败：' + (error.message || '未知错误'))
+    toast.error('删除失败：' + (error.message || '未知错误'))
   }
 }
 
@@ -200,7 +201,7 @@ async function download(att: TodoAttachment) {
   try {
     await downloadAttachment(att.ID, att.FileName)
   } catch (error: any) {
-    alert('下载失败：' + (error.message || '未知错误'))
+    toast.error('下载失败：' + (error.message || '未知错误'))
   }
 }
 

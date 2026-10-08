@@ -67,6 +67,7 @@ import Modal from './Modal.vue'
 import type { CourseTransaction } from '@/types/course'
 import { updateTransaction } from '@/api/course'
 import DatePicker from '@/components/DatePicker.vue'
+import { toast } from '@/composables/useToast'
 
 const props = defineProps<{
   modelValue: boolean
@@ -109,7 +110,7 @@ watch(
 const handleConfirm = async () => {
   if (!props.transaction) return
   if (form.value.ChangeAmount <= 0) {
-    alert('请填写有效的课时数量')
+    toast.error('请填写有效的课时数量')
     return
   }
 
@@ -129,7 +130,7 @@ const handleConfirm = async () => {
     emit('updated')
     emit('update:modelValue', false)
   } catch (error: any) {
-    alert('更新失败：' + (error.message || '未知错误'))
+    toast.error('更新失败：' + (error.message || '未知错误'))
   }
 }
 </script>

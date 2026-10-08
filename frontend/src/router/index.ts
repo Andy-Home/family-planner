@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { toast } from '@/composables/useToast'
 
 import Home from '@/views/home/Home.vue'
 import Login from '@/views/auth/Login.vue'
@@ -60,7 +61,7 @@ router.beforeEach(async (to) => {
   }
 
   if (to.meta.permission && !auth.hasPermission(to.meta.permission as string)) {
-    alert('无权限访问该页面')
+    toast.error('无权限访问该页面')
     return '/'
   }
 

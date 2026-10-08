@@ -139,6 +139,7 @@ import {
   LEVELS, MODIFIERS, calculateScore,
   getLevelLabel, generateWarmupSets,
 } from '@/utils/workout'
+import { toast } from '@/composables/useToast'
 
 const props = defineProps<{
   modelValue: boolean
@@ -239,7 +240,7 @@ function regenerateWarmup(exIdx: number) {
   const warmups = generateWarmupSets(ex.name, maxLevel)
 
   if (warmups.length === 0) {
-    alert('当前等级无热身组')
+    toast.error('当前等级无热身组')
     return
   }
 
@@ -267,11 +268,11 @@ function regenerateWarmup(exIdx: number) {
 async function handleSave() {
   if (!props.session?.ID) return
   if (!date.value) {
-    alert('请选择日期')
+    toast.error('请选择日期')
     return
   }
   if (exerciseGroups.value.length === 0) {
-    alert('至少需要一个动作')
+    toast.error('至少需要一个动作')
     return
   }
 
@@ -292,7 +293,7 @@ async function handleSave() {
   }
 
   if (flatSets.length === 0) {
-    alert('至少需要一组有效记录')
+    toast.error('至少需要一组有效记录')
     return
   }
 
@@ -305,7 +306,7 @@ async function handleSave() {
     emit('updated')
     emit('update:modelValue', false)
   } catch (error: any) {
-    alert('保存失败：' + (error.message || '未知错误'))
+    toast.error('保存失败：' + (error.message || '未知错误'))
   }
 }
 </script>

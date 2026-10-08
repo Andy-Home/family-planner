@@ -124,6 +124,7 @@ import { reactive, ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAppStore } from '@/stores/app'
 import { createCourse } from '@/api/course'
+import { toast } from '@/composables/useToast'
 
 const router = useRouter()
 const appStore = useAppStore()
@@ -149,19 +150,19 @@ onMounted(async () => {
 const handleSubmit = async () => {
   // 校验
   if (!appStore.currentChild) {
-    alert('请先选择孩子')
+    toast.error('请先选择孩子')
     return
   }
   if (!form.CourseName?.trim()) {
-    alert('请输入课程名称')
+    toast.error('请输入课程名称')
     return
   }
   if (!form.TotalHours || form.TotalHours <= 0) {
-    alert('请输入有效的总课时')
+    toast.error('请输入有效的总课时')
     return
   }
   if (!totalPrice.value || totalPrice.value <= 0) {
-    alert('请输入有效的总价')
+    toast.error('请输入有效的总价')
     return
   }
 
@@ -178,7 +179,7 @@ const handleSubmit = async () => {
     // 成功后跳转到课时管理页
     router.push('/courses')
   } catch (error: any) {
-    alert('创建失败：' + (error.message || '未知错误'))
+    toast.error('创建失败：' + (error.message || '未知错误'))
   } finally {
     isSubmitting.value = false
   }

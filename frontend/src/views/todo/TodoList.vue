@@ -56,15 +56,23 @@
 
     <!-- 列表 -->
     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4">
-      <div v-if="store.loading" class="text-center py-8 text-gray-400 text-sm">加载中...</div>
+      <!-- 骨架屏 -->
+      <div v-if="store.loading" class="space-y-2">
+        <TodoItemSkeleton v-for="i in 4" :key="i" />
+      </div>
+      <!-- 空状态 -->
       <div v-else-if="store.todos.length === 0" class="text-center py-12 text-gray-400">
         <div class="text-4xl mb-2">📭</div>
         <div>没有符合条件的待办</div>
       </div>
-      <div v-else class="space-y-2">
+      <!-- 列表 -->
+      <TransitionGroup v-else tag="div" class="space-y-2" enter-active-class="transition duration-200 ease-out"
+        enter-from-class="opacity-0 translate-y-2" enter-to-class="opacity-100 translate-y-0"
+        leave-active-class="transition duration-150 ease-in absolute" leave-from-class="opacity-100"
+        leave-to-class="opacity-0 -translate-x-4" move-class="transition duration-200">
         <TodoItem v-for="todo in store.todos" :key="todo.ID" :todo="todo" :current-user-id="currentUserId"
           :family-users="familyUsers" @edit="openEdit" @toggle="handleToggle" />
-      </div>
+      </TransitionGroup>
     </div>
 
     <!-- 弹窗 -->
@@ -81,8 +89,11 @@ import { useTodoStore } from '@/stores/todo'
 import { listUsers, type User } from '@/api/auth'
 import TodoItem from '@/components/TodoItem.vue'
 import TodoEditModal from '@/components/TodoEditModal.vue'
+import TodoItemSkeleton from '@/components/TodoItemSkeleton.vue'
+import { toast } from '@/composables/useToast'
 import type { Todo } from '@/api/todo'
 import { createTemplate } from '@/api/todo'
+
 
 const auth = useAuthStore()
 const store = useTodoStore()
@@ -132,24 +143,28 @@ async function handleSave(data: any, isTemplate?: boolean) {
   try {
     if (editingTodo.value) {
       await store.updateTodo(editingTodo.value.ID, data)
+      toast.success('已更新')
     } else if (isTemplate) {
       await createTemplate(data)
+      toast.success('重复任务已创建')
     } else {
       await store.createTodo(data)
+      toast.success('已创建')
     }
     showModal.value = false
     await loadList()
   } catch (error: any) {
-    alert('保存失败：' + (error.message || '未知错误'))
+    toast.error('保存失败：' + (error.message || '未知错误'))
   }
 }
 
 async function handleToggle(todo: Todo) {
   try {
     await store.toggleComplete(todo)
+    toast.success(todo.Completed ? '已取消完成' : '已完成')
     await loadList()
   } catch (error: any) {
-    alert('操作失败：' + (error.message || '未知错误'))
+    toast.error('操作失败：' + (error.message || '未知错误'))
   }
 }
 

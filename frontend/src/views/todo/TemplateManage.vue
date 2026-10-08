@@ -72,6 +72,7 @@
 import { ref, onMounted } from 'vue'
 import { listTemplates, updateTemplate, deleteTemplate, type TodoTemplate } from '@/api/todo'
 import { getRepeatLabel } from '@/utils/priority'
+import { toast } from '@/composables/useToast'
 
 const templates = ref<TodoTemplate[]>([])
 
@@ -84,7 +85,7 @@ async function toggleActive(tpl: TodoTemplate) {
     await updateTemplate(tpl.ID, { Active: !tpl.Active })
     await load()
   } catch (e: any) {
-    alert('操作失败：' + (e.message || '未知错误'))
+    toast.error('操作失败：' + (e.message || '未知错误'))
   }
 }
 
@@ -94,7 +95,7 @@ async function handleDelete(tpl: TodoTemplate) {
     await deleteTemplate(tpl.ID)
     await load()
   } catch (e: any) {
-    alert('删除失败：' + (e.message || '未知错误'))
+    toast.error('删除失败：' + (e.message || '未知错误'))
   }
 }
 

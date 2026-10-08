@@ -3,15 +3,13 @@
     <nav v-if="!isAuthPage"
       class="sticky top-0 z-50 bg-gradient-to-r from-purple-600 to-indigo-700 text-white shadow-lg">
       <div class="w-full px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between">
-        <!-- 左侧 Logo -->
         <router-link to="/" class="flex items-center gap-2 text-xl font-bold hover:opacity-90 transition">
           <span class="text-2xl">🎒</span>
           <span>家庭小管家</span>
         </router-link>
 
-        <!-- 右侧操作区 -->
         <div class="flex items-center gap-3">
-          <!-- 孩子选择器：仅非 child 角色显示 -->
+          <!-- 孩子选择器 -->
           <template v-if="auth.user && auth.user.Role !== 'child'">
             <select v-if="appStore.childUsers.length > 0" :value="appStore.currentChild?.ID || ''"
               @change="onChildChange"
@@ -21,7 +19,6 @@
                 {{ child.DisplayName }}
               </option>
             </select>
-
             <span v-else class="text-xs bg-white/20 border border-white/30 rounded-full px-3 py-1.5 text-white/80">
               暂无孩子
             </span>
@@ -41,7 +38,7 @@
               leave-active-class="transition duration-100 ease-in" leave-from-class="opacity-100"
               leave-to-class="opacity-0">
               <div v-if="showMenu"
-                class="absolute right-0 mt-2 w-44 bg-white rounded-xl shadow-xl border border-gray-100 py-1 text-gray-700 text-sm">
+                class="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-xl border border-gray-100 py-1 text-gray-700 text-sm">
                 <div class="px-3 py-2 border-b border-gray-100 text-xs text-gray-400">
                   {{ auth.user?.Username }} · {{ roleLabel }}
                 </div>
@@ -73,8 +70,18 @@
     </nav>
 
     <div :class="isAuthPage ? '' : 'w-full px-4 sm:px-6 lg:px-8 py-6'">
-      <router-view />
+      <router-view v-slot="{ Component }">
+        <Transition mode="out-in" enter-active-class="transition duration-200 ease-out"
+          enter-from-class="opacity-0 translate-y-2" enter-to-class="opacity-100 translate-y-0"
+          leave-active-class="transition duration-100 ease-in" leave-from-class="opacity-100"
+          leave-to-class="opacity-0">
+          <component :is="Component" />
+        </Transition>
+      </router-view>
     </div>
+
+    <!-- Toast 挂载点 -->
+    <ToastContainer />
   </div>
 </template>
 
@@ -83,17 +90,23 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useAppStore } from '@/stores/app'
+import ToastContainer from '@/components/ToastContainer.vue'
 
 const auth = useAuthStore()
+const appStore = useAppStore()
 const route = useRoute()
 const router = useRouter()
 const showMenu = ref(false)
-const appStore = useAppStore()
 const menuWrapperRef = ref<HTMLElement>()
 
 const isAuthPage = computed(() => ['/login', '/register'].includes(route.path))
 const roleLabel = computed(() => {
-  const map: Record<string, string> = { admin: '管理员', member: '成员', viewer: '访客' }
+  const map: Record<string, string> = {
+    admin: '管理员',
+    member: '成员',
+    viewer: '访客',
+    child: '孩子',
+  }
   return map[auth.user?.Role || ''] || auth.user?.Role || ''
 })
 
@@ -103,16 +116,16 @@ function handleLogout() {
   router.push('/login')
 }
 
-function handleClickOutside(e: MouseEvent) {
-  if (menuWrapperRef.value && !menuWrapperRef.value.contains(e.target as Node)) {
-    showMenu.value = false
-  }
-}
-
 function onChildChange(e: Event) {
   const target = e.target as HTMLSelectElement
   const child = appStore.childUsers.find(u => u.ID === Number(target.value))
   if (child) appStore.setCurrentChild(child)
+}
+
+function handleClickOutside(e: MouseEvent) {
+  if (menuWrapperRef.value && !menuWrapperRef.value.contains(e.target as Node)) {
+    showMenu.value = false
+  }
 }
 
 onMounted(async () => {

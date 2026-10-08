@@ -125,6 +125,7 @@ import {
   getLevelLabel, getLevelName, generateWarmupSets, describeWarmup,
   EXERCISE_STANDARDS, isUnilateral,
 } from '@/utils/workout'
+import { toast } from '@/composables/useToast'
 
 const router = useRouter()
 const date = ref(new Date().toISOString().split('T')[0])
@@ -265,7 +266,7 @@ function regenerateWarmup(exerciseIdx: number) {
   const warmupSets = generateWarmupSets(exercise.name, exercise.maxLevel)
 
   if (warmupSets.length === 0) {
-    alert('当前等级无热身组')
+    toast.error('当前等级无热身组')
     return
   }
 
@@ -284,11 +285,11 @@ function regenerateWarmup(exerciseIdx: number) {
 
 async function handleSave() {
   if (!date.value) {
-    alert('请选择日期')
+    toast.error('请选择日期')
     return
   }
   if (exercises.value.length === 0) {
-    alert('请至少添加一个动作')
+    toast.error('请至少添加一个动作')
     return
   }
 
@@ -308,7 +309,7 @@ async function handleSave() {
   }
 
   if (sets.length === 0) {
-    alert('请至少填写一组有效记录')
+    toast.error('请至少填写一组有效记录')
     return
   }
 
@@ -319,10 +320,10 @@ async function handleSave() {
       Note: note.value,
       Sets: sets,
     })
-    alert('记录保存成功！')
+    toast.success('记录保存成功！')
     router.push('/workouts')
   } catch (error: any) {
-    alert('保存失败：' + (error.message || '未知错误'))
+    toast.error('保存失败：' + (error.message || '未知错误'))
   } finally {
     saving.value = false
   }
