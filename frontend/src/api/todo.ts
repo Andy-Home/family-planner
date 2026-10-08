@@ -25,6 +25,7 @@ export interface Todo {
   FamilyID: number
   CreatorID: number
   AssigneeID: number
+  TemplateID: number
   Title: string
   Description: string
   CategoryID: number
@@ -46,6 +47,22 @@ export interface TodoFilter {
   start_date?: string
   end_date?: string
   view?: 'own' | 'assignee'
+}
+
+export interface TodoTemplate {
+  ID: number
+  CreatorID: number
+  AssigneeID: number
+  Title: string
+  Description: string
+  CategoryID: number
+  Priority: number
+  RepeatType: string
+  RepeatInterval: number
+  TagIDsJSON: string
+  Active: boolean
+  CreatedAt: string
+  UpdatedAt: string
 }
 
 // ============ 分类 ============
@@ -94,3 +111,24 @@ export const deleteTodo = (id: number) => api.delete(`/todos/${id}`)
 export const completeTodo = (id: number) => api.patch(`/todos/${id}/complete`)
 
 export const uncompleteTodo = (id: number) => api.patch(`/todos/${id}/uncomplete`)
+
+// ============ 模板 ============
+
+export const listTemplates = () => api.get<TodoTemplate[]>('/todo-templates')
+
+export const createTemplate = (data: {
+  Title: string
+  Description?: string
+  CategoryID?: number
+  Priority: number
+  AssigneeID: number
+  TagIDs?: number[]
+  RepeatType: string
+  RepeatInterval?: number
+  StartDate?: string | null
+}) => api.post<{ Template: TodoTemplate; Todo: Todo }>('/todo-templates', data)
+
+export const updateTemplate = (id: number, data: Partial<TodoTemplate> & { TagIDs?: number[] }) =>
+  api.put(`/todo-templates/${id}`, data)
+
+export const deleteTemplate = (id: number) => api.delete(`/todo-templates/${id}`)

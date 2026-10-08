@@ -26,17 +26,10 @@
     <!-- 快速添加 -->
     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4">
       <div class="flex items-center gap-2">
-        <input
-          v-model="quickTitle"
-          type="text"
-          placeholder="快速添加待办..."
-          @keyup.enter="handleQuickAdd"
-          class="flex-1 rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 p-2.5 text-sm"
-        />
-        <button
-          @click="openCreate"
-          class="px-4 py-2.5 rounded-xl bg-purple-600 text-white text-sm font-medium hover:bg-purple-700 shadow-md flex items-center gap-1 flex-shrink-0"
-        >
+        <input v-model="quickTitle" type="text" placeholder="快速添加待办..." @keyup.enter="handleQuickAdd"
+          class="flex-1 rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 p-2.5 text-sm" />
+        <button @click="openCreate"
+          class="px-4 py-2.5 rounded-xl bg-purple-600 text-white text-sm font-medium hover:bg-purple-700 shadow-md flex items-center gap-1 flex-shrink-0">
           ➕ 详细添加
         </button>
       </div>
@@ -58,15 +51,8 @@
         <div>今天没有待办，享受一下吧！</div>
       </div>
       <div v-else class="space-y-2">
-        <TodoItem
-          v-for="todo in todayTodos"
-          :key="todo.ID"
-          :todo="todo"
-          :current-user-id="currentUserId"
-          :family-users="familyUsers"
-          @edit="openEdit"
-          @toggle="handleToggle"
-        />
+        <TodoItem v-for="todo in todayTodos" :key="todo.ID" :todo="todo" :current-user-id="currentUserId"
+          :family-users="familyUsers" @edit="openEdit" @toggle="handleToggle" />
       </div>
     </div>
 
@@ -80,29 +66,15 @@
         没有未完成的待办
       </div>
       <div v-else class="space-y-2">
-        <TodoItem
-          v-for="todo in pendingTodos"
-          :key="todo.ID"
-          :todo="todo"
-          :current-user-id="currentUserId"
-          :family-users="familyUsers"
-          @edit="openEdit"
-          @toggle="handleToggle"
-        />
+        <TodoItem v-for="todo in pendingTodos" :key="todo.ID" :todo="todo" :current-user-id="currentUserId"
+          :family-users="familyUsers" @edit="openEdit" @toggle="handleToggle" />
       </div>
     </div>
 
     <!-- 弹窗 -->
-    <TodoEditModal
-      v-model="showModal"
-      :edit-target="editingTodo"
-      :categories="store.categories"
-      :tags="store.tags"
-      :family-users="familyUsers"
-      :current-user-id="currentUserId"
-      :current-user-role="auth.user?.Role || 'member'"
-      @save="handleSave"
-    />
+    <TodoEditModal v-model="showModal" :edit-target="editingTodo" :categories="store.categories" :tags="store.tags"
+      :family-users="familyUsers" :current-user-id="currentUserId" :current-user-role="auth.user?.Role || 'member'"
+      @save="handleSave" />
   </div>
 </template>
 
@@ -114,6 +86,7 @@ import { listUsers, type User } from '@/api/auth'
 import TodoItem from '@/components/TodoItem.vue'
 import TodoEditModal from '@/components/TodoEditModal.vue'
 import type { Todo } from '@/api/todo'
+import { createTemplate } from '@/api/todo'
 
 const auth = useAuthStore()
 const store = useTodoStore()
@@ -173,10 +146,12 @@ function openEdit(todo: Todo) {
   showModal.value = true
 }
 
-async function handleSave(data: any) {
+async function handleSave(data: any, isTemplate?: boolean) {
   try {
     if (editingTodo.value) {
       await store.updateTodo(editingTodo.value.ID, data)
+    } else if (isTemplate) {
+      await createTemplate(data)
     } else {
       await store.createTodo(data)
     }

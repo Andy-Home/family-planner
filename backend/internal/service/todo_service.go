@@ -1,6 +1,7 @@
 package service
 
 import (
+	"encoding/json"
 	"errors"
 	"time"
 
@@ -217,5 +218,233 @@ func (s *TodoService) CompleteTodo(familyID, currentUserID, id uint, completed b
 	if todo.CreatorID != currentUserID && todo.AssigneeID != currentUserID {
 		return errors.New("无权操作该待办")
 	}
-	return s.repo.CompleteTodo(familyID, id, completed)
+	if err := s.repo.CompleteTodo(familyID, id, completed); err != nil {
+		return err
+	}
+
+	// 完成后触发链式生成
+	if completed && todo.TemplateID > 0 {
+		_ = s.generateNextFromTemplate(familyID, todo)
+	}
+	return nil
+}
+
+// ============ 模板 ============
+
+type CreateTemplateReq struct {
+	Title          string
+	Description    string
+	CategoryID     uint
+	Priority       int
+	AssigneeID     uint
+	TagIDs         []uint
+	RepeatType     string
+	RepeatInterval int
+	StartDate      *time.Time // 第一个实例的截止日期
+}
+
+func (s *TodoService) CreateTemplate(familyID, creatorID uint, req CreateTemplateReq) (*model.TodoTemplate, *model.Todo, error) {
+	// 校验承担人
+	assignee, err := s.userRepo.FindByID(req.AssigneeID)
+	if err != nil || assignee.FamilyID != familyID {
+		return nil, nil, errors.New("承担人无效")
+	}
+
+	// 分类处理
+	categoryID := req.CategoryID
+	if categoryID == 0 {
+		defCat, err := s.repo.EnsureDefaultCategory(familyID)
+		if err != nil {
+			return nil, nil, err
+		}
+		categoryID = defCat.ID
+	}
+
+	// 标签 JSON
+	var tagJSON string
+	if len(req.TagIDs) > 0 {
+		b, _ := json.Marshal(req.TagIDs)
+		tagJSON = string(b)
+	}
+
+	// 创建模板
+	tpl := &model.TodoTemplate{
+		FamilyID:       familyID,
+		CreatorID:      creatorID,
+		AssigneeID:     req.AssigneeID,
+		Title:          req.Title,
+		Description:    req.Description,
+		CategoryID:     categoryID,
+		Priority:       req.Priority,
+		RepeatType:     req.RepeatType,
+		RepeatInterval: req.RepeatInterval,
+		TagIDsJSON:     tagJSON,
+		Active:         true,
+	}
+	if err := s.repo.CreateTemplate(tpl); err != nil {
+		return nil, nil, err
+	}
+
+	// 生成第一个实例
+	firstDue := req.StartDate
+	if firstDue == nil {
+		now := time.Now()
+		firstDue = &now
+	}
+	todo := &model.Todo{
+		FamilyID:    familyID,
+		TemplateID:  tpl.ID,
+		CreatorID:   creatorID,
+		AssigneeID:  req.AssigneeID,
+		Title:       req.Title,
+		Description: req.Description,
+		CategoryID:  categoryID,
+		Priority:    req.Priority,
+		DueDate:     firstDue,
+		Completed:   false,
+	}
+	if err := s.repo.CreateTodo(todo, req.TagIDs); err != nil {
+		return nil, nil, err
+	}
+	created, _ := s.repo.FindTodoByID(familyID, todo.ID)
+	return tpl, created, nil
+}
+
+func (s *TodoService) ListTemplates(familyID uint) ([]model.TodoTemplate, error) {
+	return s.repo.ListTemplates(familyID)
+}
+
+type UpdateTemplateReq struct {
+	Title          *string
+	Description    *string
+	CategoryID     *uint
+	Priority       *int
+	AssigneeID     *uint
+	TagIDs         []uint
+	RepeatType     *string
+	RepeatInterval *int
+	Active         *bool
+}
+
+func (s *TodoService) UpdateTemplate(familyID, id uint, req UpdateTemplateReq) error {
+	tpl, err := s.repo.FindTemplateByID(familyID, id)
+	if err != nil {
+		return errors.New("模板不存在")
+	}
+	if req.Title != nil {
+		tpl.Title = *req.Title
+	}
+	if req.Description != nil {
+		tpl.Description = *req.Description
+	}
+	if req.CategoryID != nil {
+		if *req.CategoryID == 0 {
+			defCat, err := s.repo.EnsureDefaultCategory(familyID)
+			if err != nil {
+				return err
+			}
+			tpl.CategoryID = defCat.ID
+		} else {
+			tpl.CategoryID = *req.CategoryID
+		}
+	}
+	if req.Priority != nil {
+		tpl.Priority = *req.Priority
+	}
+	if req.AssigneeID != nil {
+		assignee, err := s.userRepo.FindByID(*req.AssigneeID)
+		if err != nil || assignee.FamilyID != familyID {
+			return errors.New("承担人无效")
+		}
+		tpl.AssigneeID = *req.AssigneeID
+	}
+	if req.TagIDs != nil {
+		if len(req.TagIDs) > 0 {
+			b, _ := json.Marshal(req.TagIDs)
+			tpl.TagIDsJSON = string(b)
+		} else {
+			tpl.TagIDsJSON = ""
+		}
+	}
+	if req.RepeatType != nil {
+		tpl.RepeatType = *req.RepeatType
+	}
+	if req.RepeatInterval != nil {
+		tpl.RepeatInterval = *req.RepeatInterval
+	}
+	if req.Active != nil {
+		tpl.Active = *req.Active
+	}
+	return s.repo.UpdateTemplate(tpl)
+}
+
+func (s *TodoService) DeleteTemplate(familyID, id uint) error {
+	return s.repo.DeleteTemplate(familyID, id)
+}
+
+// generateNextFromTemplate 根据模板生成下一个实例
+func (s *TodoService) generateNextFromTemplate(familyID uint, currentTodo *model.Todo) error {
+	tpl, err := s.repo.FindTemplateByID(familyID, currentTodo.TemplateID)
+	if err != nil {
+		return nil // 模板已删除，忽略
+	}
+	if !tpl.Active {
+		return nil
+	}
+
+	// 计算下一个截止日期
+	nextDue := calculateNextDueDate(currentTodo.DueDate, tpl.RepeatType, tpl.RepeatInterval)
+	if nextDue == nil {
+		return nil
+	}
+
+	// 解析标签
+	var tagIDs []uint
+	if tpl.TagIDsJSON != "" {
+		_ = json.Unmarshal([]byte(tpl.TagIDsJSON), &tagIDs)
+	}
+
+	newTodo := &model.Todo{
+		FamilyID:    familyID,
+		TemplateID:  tpl.ID,
+		CreatorID:   tpl.CreatorID,
+		AssigneeID:  tpl.AssigneeID,
+		Title:       tpl.Title,
+		Description: tpl.Description,
+		CategoryID:  tpl.CategoryID,
+		Priority:    tpl.Priority,
+		DueDate:     nextDue,
+		Completed:   false,
+	}
+	return s.repo.CreateTodo(newTodo, tagIDs)
+}
+
+// calculateNextDueDate 根据重复类型计算下一个截止日期
+func calculateNextDueDate(current *time.Time, repeatType string, interval int) *time.Time {
+	base := time.Now()
+	if current != nil {
+		base = *current
+	}
+	var next time.Time
+	switch repeatType {
+	case "daily":
+		next = base.AddDate(0, 0, 1)
+	case "weekly":
+		next = base.AddDate(0, 0, 7)
+	case "monthly":
+		next = base.AddDate(0, 1, 0)
+	case "weekday":
+		next = base.AddDate(0, 0, 1)
+		for next.Weekday() == time.Saturday || next.Weekday() == time.Sunday {
+			next = next.AddDate(0, 0, 1)
+		}
+	case "custom":
+		if interval <= 0 {
+			interval = 1
+		}
+		next = base.AddDate(0, 0, interval)
+	default:
+		return nil
+	}
+	return &next
 }

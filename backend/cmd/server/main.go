@@ -52,6 +52,10 @@ func main() {
 		&model.TodoCategory{},
 		&model.TodoTag{},
 		&model.Todo{},
+		&model.TodoCategory{},
+		&model.TodoTag{},
+		&model.TodoTemplate{}, // 新增
+		&model.Todo{},
 	); err != nil {
 		log.Fatal("AutoMigrate failed:", err)
 	}

@@ -295,3 +295,108 @@ func (h *TodoHandler) UncompleteTodo(c *gin.Context) {
 	}
 	c.JSON(http.StatusOK, gin.H{"code": 0, "message": "已取消完成"})
 }
+
+// ============ 模板 ============
+
+type CreateTemplateReq struct {
+	Title          string     `json:"Title" binding:"required"`
+	Description    string     `json:"Description"`
+	CategoryID     uint       `json:"CategoryID"`
+	Priority       int        `json:"Priority"`
+	AssigneeID     uint       `json:"AssigneeID" binding:"required"`
+	TagIDs         []uint     `json:"TagIDs"`
+	RepeatType     string     `json:"RepeatType" binding:"required"`
+	RepeatInterval int        `json:"RepeatInterval"`
+	StartDate      *time.Time `json:"StartDate"`
+}
+
+func (h *TodoHandler) CreateTemplate(c *gin.Context) {
+	familyID := c.GetUint("family_id")
+	userID := c.GetUint("user_id")
+	var req CreateTemplateReq
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	tpl, todo, err := h.svc.CreateTemplate(familyID, userID, service.CreateTemplateReq{
+		Title:          req.Title,
+		Description:    req.Description,
+		CategoryID:     req.CategoryID,
+		Priority:       req.Priority,
+		AssigneeID:     req.AssigneeID,
+		TagIDs:         req.TagIDs,
+		RepeatType:     req.RepeatType,
+		RepeatInterval: req.RepeatInterval,
+		StartDate:      req.StartDate,
+	})
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"code": 0, "data": gin.H{"Template": tpl, "Todo": todo}})
+}
+
+func (h *TodoHandler) ListTemplates(c *gin.Context) {
+	familyID := c.GetUint("family_id")
+	list, err := h.svc.ListTemplates(familyID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"code": 0, "data": list})
+}
+
+type UpdateTemplateReq struct {
+	Title          *string `json:"Title"`
+	Description    *string `json:"Description"`
+	CategoryID     *uint   `json:"CategoryID"`
+	Priority       *int    `json:"Priority"`
+	AssigneeID     *uint   `json:"AssigneeID"`
+	TagIDs         []uint  `json:"TagIDs"`
+	RepeatType     *string `json:"RepeatType"`
+	RepeatInterval *int    `json:"RepeatInterval"`
+	Active         *bool   `json:"Active"`
+}
+
+func (h *TodoHandler) UpdateTemplate(c *gin.Context) {
+	familyID := c.GetUint("family_id")
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid id"})
+		return
+	}
+	var req UpdateTemplateReq
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	if err := h.svc.UpdateTemplate(familyID, uint(id), service.UpdateTemplateReq{
+		Title:          req.Title,
+		Description:    req.Description,
+		CategoryID:     req.CategoryID,
+		Priority:       req.Priority,
+		AssigneeID:     req.AssigneeID,
+		TagIDs:         req.TagIDs,
+		RepeatType:     req.RepeatType,
+		RepeatInterval: req.RepeatInterval,
+		Active:         req.Active,
+	}); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"code": 0, "message": "更新成功"})
+}
+
+func (h *TodoHandler) DeleteTemplate(c *gin.Context) {
+	familyID := c.GetUint("family_id")
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid id"})
+		return
+	}
+	if err := h.svc.DeleteTemplate(familyID, uint(id)); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"code": 0, "message": "删除成功"})
+}

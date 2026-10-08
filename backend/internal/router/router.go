@@ -141,6 +141,15 @@ func SetupRouter(db *gorm.DB, cfg *config.Config) *gin.Engine {
 				todos.PATCH("/:id/complete", middleware.RequirePermission(util.PermTodoWrite), todoHandler.CompleteTodo)
 				todos.PATCH("/:id/uncomplete", middleware.RequirePermission(util.PermTodoWrite), todoHandler.UncompleteTodo)
 			}
+
+			// ==== 重复任务模板 ====
+			templates := authed.Group("/todo-templates")
+			{
+				templates.GET("", todoHandler.ListTemplates)
+				templates.POST("", middleware.RequirePermission(util.PermTodoWrite), todoHandler.CreateTemplate)
+				templates.PUT("/:id", middleware.RequirePermission(util.PermTodoWrite), todoHandler.UpdateTemplate)
+				templates.DELETE("/:id", middleware.RequirePermission(util.PermTodoDelete), todoHandler.DeleteTemplate)
+			}
 		}
 	}
 

@@ -14,24 +14,17 @@
       <div class="flex flex-wrap items-center gap-3">
         <!-- 状态 -->
         <div class="flex gap-1 bg-gray-100 rounded-xl p-1">
-          <button
-            v-for="s in statusOptions"
-            :key="s.value"
-            @click="filter.status = s.value"
-            :class="[
-              'px-3 py-1.5 rounded-lg text-sm font-medium transition',
-              filter.status === s.value ? 'bg-white shadow text-purple-600' : 'text-gray-500 hover:text-gray-700',
-            ]"
-          >
+          <button v-for="s in statusOptions" :key="s.value" @click="filter.status = s.value" :class="[
+            'px-3 py-1.5 rounded-lg text-sm font-medium transition',
+            filter.status === s.value ? 'bg-white shadow text-purple-600' : 'text-gray-500 hover:text-gray-700',
+          ]">
             {{ s.label }}
           </button>
         </div>
 
         <!-- 分类筛选 -->
-        <select
-          v-model.number="filter.category_id"
-          class="rounded-xl border-gray-200 text-sm p-2 focus:border-purple-400 focus:ring-2 focus:ring-purple-200"
-        >
+        <select v-model.number="filter.category_id"
+          class="rounded-xl border-gray-200 text-sm p-2 focus:border-purple-400 focus:ring-2 focus:ring-purple-200">
           <option :value="0">全部分类</option>
           <option v-for="c in store.categories" :key="c.ID" :value="c.ID">
             {{ c.Icon }} {{ c.Name }}
@@ -39,30 +32,23 @@
         </select>
 
         <!-- 标签筛选 -->
-        <select
-          v-model.number="filter.tag_id"
-          class="rounded-xl border-gray-200 text-sm p-2 focus:border-purple-400 focus:ring-2 focus:ring-purple-200"
-        >
+        <select v-model.number="filter.tag_id"
+          class="rounded-xl border-gray-200 text-sm p-2 focus:border-purple-400 focus:ring-2 focus:ring-purple-200">
           <option :value="0">全部标签</option>
           <option v-for="t in store.tags" :key="t.ID" :value="t.ID">#{{ t.Name }}</option>
         </select>
 
         <!-- 承担人筛选（管理员用） -->
-        <select
-          v-if="auth.user?.Role !== 'child'"
-          v-model.number="filter.assignee_id"
-          class="rounded-xl border-gray-200 text-sm p-2 focus:border-purple-400 focus:ring-2 focus:ring-purple-200"
-        >
+        <select v-if="auth.user?.Role !== 'child'" v-model.number="filter.assignee_id"
+          class="rounded-xl border-gray-200 text-sm p-2 focus:border-purple-400 focus:ring-2 focus:ring-purple-200">
           <option :value="0">全部承担人</option>
           <option v-for="u in familyUsers" :key="u.ID" :value="u.ID">{{ u.DisplayName }}</option>
         </select>
 
         <div class="flex-1"></div>
 
-        <button
-          @click="openCreate"
-          class="px-4 py-2 rounded-xl bg-purple-600 text-white text-sm font-medium hover:bg-purple-700 shadow-md flex items-center gap-1"
-        >
+        <button @click="openCreate"
+          class="px-4 py-2 rounded-xl bg-purple-600 text-white text-sm font-medium hover:bg-purple-700 shadow-md flex items-center gap-1">
           ➕ 新建待办
         </button>
       </div>
@@ -76,29 +62,15 @@
         <div>没有符合条件的待办</div>
       </div>
       <div v-else class="space-y-2">
-        <TodoItem
-          v-for="todo in store.todos"
-          :key="todo.ID"
-          :todo="todo"
-          :current-user-id="currentUserId"
-          :family-users="familyUsers"
-          @edit="openEdit"
-          @toggle="handleToggle"
-        />
+        <TodoItem v-for="todo in store.todos" :key="todo.ID" :todo="todo" :current-user-id="currentUserId"
+          :family-users="familyUsers" @edit="openEdit" @toggle="handleToggle" />
       </div>
     </div>
 
     <!-- 弹窗 -->
-    <TodoEditModal
-      v-model="showModal"
-      :edit-target="editingTodo"
-      :categories="store.categories"
-      :tags="store.tags"
-      :family-users="familyUsers"
-      :current-user-id="currentUserId"
-      :current-user-role="auth.user?.Role || 'member'"
-      @save="handleSave"
-    />
+    <TodoEditModal v-model="showModal" :edit-target="editingTodo" :categories="store.categories" :tags="store.tags"
+      :family-users="familyUsers" :current-user-id="currentUserId" :current-user-role="auth.user?.Role || 'member'"
+      @save="handleSave" />
   </div>
 </template>
 
@@ -110,6 +82,7 @@ import { listUsers, type User } from '@/api/auth'
 import TodoItem from '@/components/TodoItem.vue'
 import TodoEditModal from '@/components/TodoEditModal.vue'
 import type { Todo } from '@/api/todo'
+import { createTemplate } from '@/api/todo'
 
 const auth = useAuthStore()
 const store = useTodoStore()
@@ -155,10 +128,12 @@ function openEdit(todo: Todo) {
   showModal.value = true
 }
 
-async function handleSave(data: any) {
+async function handleSave(data: any, isTemplate?: boolean) {
   try {
     if (editingTodo.value) {
       await store.updateTodo(editingTodo.value.ID, data)
+    } else if (isTemplate) {
+      await createTemplate(data)
     } else {
       await store.createTodo(data)
     }
@@ -183,7 +158,7 @@ onMounted(async () => {
     loadList(),
     store.loadCategories(),
     store.loadTags(),
-    listUsers().then(u => { familyUsers.value = u }).catch(() => {}),
+    listUsers().then(u => { familyUsers.value = u }).catch(() => { }),
   ])
 })
 </script>

@@ -209,3 +209,43 @@ func (r *TodoRepo) EnsureDefaultCategory(familyID uint) (*model.TodoCategory, er
 	}
 	return newCat, nil
 }
+
+// ============ 模板 ============
+
+func (r *TodoRepo) CreateTemplate(tpl *model.TodoTemplate) error {
+	return r.db.Create(tpl).Error
+}
+
+func (r *TodoRepo) ListTemplates(familyID uint) ([]model.TodoTemplate, error) {
+	var list []model.TodoTemplate
+	err := r.db.Where("family_id = ?", familyID).Order("id DESC").Find(&list).Error
+	return list, err
+}
+
+func (r *TodoRepo) FindTemplateByID(familyID, id uint) (*model.TodoTemplate, error) {
+	var tpl model.TodoTemplate
+	err := r.db.Where("family_id = ?", familyID).First(&tpl, id).Error
+	return &tpl, err
+}
+
+func (r *TodoRepo) UpdateTemplate(tpl *model.TodoTemplate) error {
+	return r.db.Save(tpl).Error
+}
+
+// DeleteTemplate 删除模板，同时删除关联的未完成实例
+func (r *TodoRepo) DeleteTemplate(familyID, id uint) error {
+	return r.db.Transaction(func(tx *gorm.DB) error {
+		// 删除未完成实例
+		if err := tx.Where("family_id = ? AND template_id = ? AND completed = ?", familyID, id, false).
+			Delete(&model.Todo{}).Error; err != nil {
+			return err
+		}
+		// 解除已完成实例的关联（保留记录，TemplateID 置 0）
+		if err := tx.Model(&model.Todo{}).
+			Where("family_id = ? AND template_id = ?", familyID, id).
+			Update("template_id", 0).Error; err != nil {
+			return err
+		}
+		return tx.Where("family_id = ?", familyID).Delete(&model.TodoTemplate{}, id).Error
+	})
+}

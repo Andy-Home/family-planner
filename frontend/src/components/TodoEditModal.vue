@@ -87,6 +87,29 @@
                     </option>
                 </select>
             </div>
+            <!-- 重复设置（仅新建时显示） -->
+            <div v-if="!editTarget">
+                <label class="block text-sm font-medium text-gray-700 mb-1">重复</label>
+                <select v-model="form.RepeatType"
+                    class="w-full rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 p-2.5 text-sm">
+                    <option value="none">不重复</option>
+                    <option v-for="r in REPEAT_TYPES" :key="r.value" :value="r.value">{{ r.label }}</option>
+                </select>
+                <div v-if="form.RepeatType === 'custom'" class="mt-2 flex items-center gap-2">
+                    <span class="text-sm text-gray-500">每隔</span>
+                    <input v-model.number="form.RepeatInterval" type="number" min="1"
+                        class="w-20 rounded-xl border-gray-200 p-2 text-sm text-center" />
+                    <span class="text-sm text-gray-500">天</span>
+                </div>
+            </div>
+
+            <!-- 编辑已有实例时，如果是重复任务，显示提示 -->
+            <div v-else-if="editTarget.TemplateID > 0" class="p-3 bg-purple-50 rounded-xl border border-purple-100">
+                <div class="text-xs text-purple-700">
+                    🔁 这是重复任务，重复规则由模板控制。
+                </div>
+            </div>
+
         </div>
     </Modal>
 </template>
@@ -97,7 +120,7 @@ import Modal from '@/components/Modal.vue'
 import DatePicker from '@/components/DatePicker.vue'
 import type { Todo, TodoCategory, TodoTag } from '@/api/todo'
 import type { User } from '@/api/auth'
-import { PRIORITIES } from '@/utils/priority'
+import { PRIORITIES, REPEAT_TYPES } from '@/utils/priority'
 
 const props = defineProps<{
     modelValue: boolean
@@ -110,8 +133,8 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-    (e: 'update:modelValue', value: boolean): void
-    (e: 'save', data: any): void
+  (e: 'update:modelValue', value: boolean): void
+  (e: 'save', data: any, isTemplate?: boolean): void
 }>()
 
 const form = ref({
@@ -122,6 +145,8 @@ const form = ref({
     TagIDs: [] as number[],
     DueDate: '',
     AssigneeID: 0,
+    RepeatType: 'none',
+    RepeatInterval: 1,
 })
 
 // 可分配的人：孩子只能分配给自己，其他角色可以分配给全家
@@ -144,6 +169,8 @@ watch(
                 TagIDs: (t.Tags || []).map(tag => tag.ID),
                 DueDate: t.DueDate ? t.DueDate.slice(0, 10) : '',
                 AssigneeID: t.AssigneeID,
+                RepeatType: 'none', // 编辑模式下不用
+                RepeatInterval: 1,
             }
         } else {
             form.value = {
@@ -154,6 +181,8 @@ watch(
                 TagIDs: [],
                 DueDate: '',
                 AssigneeID: props.currentUserId,
+                RepeatType: 'none',
+                RepeatInterval: 1,
             }
         }
     },
@@ -171,7 +200,7 @@ function handleSave() {
         alert('请输入标题')
         return
     }
-    const data = {
+    const baseData = {
         Title: form.value.Title.trim(),
         Description: form.value.Description.trim(),
         Priority: form.value.Priority,
@@ -180,6 +209,17 @@ function handleSave() {
         DueDate: form.value.DueDate ? new Date(form.value.DueDate + 'T12:00:00').toISOString() : null,
         AssigneeID: form.value.AssigneeID,
     }
-    emit('save', data)
+
+    if (!props.editTarget && form.value.RepeatType !== 'none') {
+        // 创建重复任务
+        emit('save', {
+            ...baseData,
+            RepeatType: form.value.RepeatType,
+            RepeatInterval: form.value.RepeatInterval,
+            StartDate: baseData.DueDate,
+        }, true) // true 表示是模板
+    } else {
+        emit('save', baseData, false)
+    }
 }
 </script>
