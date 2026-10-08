@@ -24,9 +24,13 @@ func (r *UserRepo) FindByID(id uint) (*model.User, error) {
 	return &u, err
 }
 
-func (r *UserRepo) FindByFamily(familyID uint) ([]model.User, error) {
+func (r *UserRepo) FindByFamily(familyID uint, roleFilter string) ([]model.User, error) {
 	var users []model.User
-	err := r.db.Where("family_id = ?", familyID).Order("id ASC").Find(&users).Error
+	q := r.db.Where("family_id = ?", familyID)
+	if roleFilter != "" {
+		q = q.Where("role = ?", roleFilter)
+	}
+	err := q.Order("id ASC").Find(&users).Error
 	return users, err
 }
 

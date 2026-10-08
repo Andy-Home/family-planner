@@ -36,21 +36,18 @@ func SetupRouter(db *gorm.DB, cfg *config.Config) *gin.Engine {
 	userRepo := repository.NewUserRepo(db)
 	familyRepo := repository.NewFamilyRepo(db)
 	courseRepo := repository.NewCourseRepo(db)
-	childRepo := repository.NewChildRepo(db)
 	workoutRepo := repository.NewWorkoutRepo(db)
 
 	// ==== Services ====
 	authService := service.NewAuthService(userRepo, familyRepo, cfg.JWTSecret)
 	userService := service.NewUserService(userRepo)
 	courseService := service.NewCourseService(courseRepo)
-	childService := service.NewChildService(childRepo)
 	workoutService := service.NewWorkoutService(workoutRepo)
 
 	// ==== Handlers ====
 	authHandler := handler.NewAuthHandler(authService)
 	userHandler := handler.NewUserHandler(userService)
 	courseHandler := handler.NewCourseHandler(courseService)
-	childHandler := handler.NewChildHandler(childService)
 	workoutHandler := handler.NewWorkoutHandler(workoutService)
 
 	api := r.Group("/api/v1")
@@ -87,7 +84,7 @@ func SetupRouter(db *gorm.DB, cfg *config.Config) *gin.Engine {
 			courses := authed.Group("/courses")
 			{
 				courses.POST("", courseHandler.Create)
-				courses.GET("", courseHandler.ListByChild)
+				courses.GET("", courseHandler.ListByChildUser)
 				courses.GET("/:id", courseHandler.Get)
 				courses.PUT("/:id", courseHandler.Update)
 				courses.DELETE("/:id", courseHandler.Delete)
@@ -99,14 +96,6 @@ func SetupRouter(db *gorm.DB, cfg *config.Config) *gin.Engine {
 				courses.PUT("/:id/transactions/:txId", courseHandler.UpdateTransaction)
 				courses.DELETE("/:id/transactions/:txId", courseHandler.DeleteTransaction)
 				courses.POST("/:id/transactions/:txId/restore", courseHandler.RestoreTransaction)
-			}
-
-			// 孩子路由
-			children := authed.Group("/children")
-			{
-				children.POST("", childHandler.Create)
-				children.GET("", childHandler.List)
-				children.DELETE("/:id", childHandler.Delete)
 			}
 
 			// 运动路由

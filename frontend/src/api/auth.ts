@@ -5,7 +5,7 @@ export interface User {
   FamilyID: number
   Username: string
   DisplayName: string
-  Role: 'admin' | 'member' | 'viewer'
+  Role: 'admin' | 'member' | 'viewer' | 'child'
   Permissions: string
 }
 
@@ -32,7 +32,9 @@ export const register = (data: {
 export const getMe = () => api.get<MeResponse>('/auth/me')
 
 // 用户管理
-export const listUsers = () => api.get<User[]>('/users')
+export const listUsers = (role?: string) => {
+  return api.get<User[]>('/users', { params: role ? { role } : {} })
+}
 
 export const createUser = (data: {
   Username: string

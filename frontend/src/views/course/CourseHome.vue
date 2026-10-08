@@ -7,26 +7,8 @@
       <span class="text-gray-700 font-medium">📚 课时管理</span>
     </div>
 
-    <!-- 孩子选择器 + 添加课程按钮 -->
+    <!-- 添加课程按钮 -->
     <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-4 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-2">
-        <span class="text-sm text-gray-500">当前孩子：</span>
-        <select
-          :value="selectedChildId"
-          @change="onChildChange"
-          class="bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-purple-200 focus:border-purple-400 min-w-[120px]"
-        >
-          <option
-            v-for="child in appStore.children"
-            :key="child.ID"
-            :value="child.ID"
-          >
-            {{ child.Name }}
-          </option>
-          <option value="__add__">➕ 添加孩子</option>
-        </select>
-      </div>
-
       <div class="flex items-center gap-2">
         <router-link
           to="/records"
@@ -49,46 +31,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { useAppStore } from '@/stores/app'
 import CourseList from './CourseList.vue'
 
 const router = useRouter()
-const appStore = useAppStore()
 
-const selectedChildId = computed(() => {
-  if (appStore.children.length === 0) return '__add__'
-  return appStore.currentChild?.ID || ''
-})
-
-const onChildChange = async (event: Event) => {
-  const target = event.target as HTMLSelectElement
-  const value = target.value
-
-  if (value === '__add__') {
-    const name = prompt('请输入孩子姓名：')
-    if (name && name.trim()) {
-      try {
-        await appStore.addChild(name.trim())
-        const current = appStore.currentChild
-        if (current) target.value = String(current.ID)
-      } catch (error: any) {
-        alert(error.message || '添加孩子失败，请重试')
-        const current = appStore.currentChild
-        target.value = current ? String(current.ID) : '__add__'
-      }
-    } else {
-      const current = appStore.currentChild
-      target.value = current ? String(current.ID) : '__add__'
-    }
-  } else {
-    const child = appStore.children.find((c) => c.ID === Number(value))
-    if (child) appStore.setCurrentChild(child)
-  }
-}
-
-onMounted(() => {
-  appStore.loadChildren()
-})
 </script>

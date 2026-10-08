@@ -18,6 +18,7 @@ const (
 	RoleAdmin  = "admin"
 	RoleMember = "member"
 	RoleViewer = "viewer"
+	RoleChild  = "child"
 )
 
 var RoleDefaultPermissions = map[string][]string{
@@ -36,10 +37,12 @@ var RoleDefaultPermissions = map[string][]string{
 	RoleViewer: {
 		PermCourseRead, PermChildRead, PermWorkoutReadOwn,
 	},
+	RoleChild: {
+		PermCourseRead,
+		PermWorkoutReadOwn, PermWorkoutWrite,
+	},
 }
 
-// ResolvePermissions 合并角色默认权限与用户覆盖
-// 覆盖规则：正项新增，"-perm" 移除
 func ResolvePermissions(role string, override []string) map[string]bool {
 	result := make(map[string]bool)
 	for _, p := range RoleDefaultPermissions[role] {

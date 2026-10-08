@@ -35,8 +35,8 @@ func (s *CourseService) Create(familyID uint, course *model.Course) error {
 	return s.recalculateCourse(course)
 }
 
-func (s *CourseService) GetByChild(familyID uint, childName string) ([]model.Course, error) {
-	return s.repo.FindByChildName(familyID, childName)
+func (s *CourseService) GetByChildUser(familyID, childUserID uint) ([]model.Course, error) {
+	return s.repo.FindByChildUser(familyID, childUserID)
 }
 
 func (s *CourseService) GetByID(familyID, id uint) (*model.Course, error) {
@@ -108,7 +108,6 @@ func (s *CourseService) ConsumeHours(familyID, courseID uint, consumeAmount floa
 		TransactionType: "consume",
 		TransactionDate: t,
 		Note:            note,
-		PaidAmount:      0,
 	}
 	if err := s.repo.CreateTransaction(tx); err != nil {
 		return err

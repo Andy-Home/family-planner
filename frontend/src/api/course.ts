@@ -1,9 +1,9 @@
 import api from './index'
 import type { Course, CourseTransaction } from '@/types/course'
 
-export const getCoursesByChild = (childName: string) => {
+export const getCoursesByChild = (childUserId: number) => {
   return api.get<Course[]>('/courses', {
-    params: { child_name: childName },
+    params: { child_user_id: childUserId },
   })
 }
 

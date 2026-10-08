@@ -44,7 +44,6 @@ func main() {
 	if err := db.AutoMigrate(
 		&model.Family{},
 		&model.User{},
-		&model.Child{},
 		&model.Course{},
 		&model.CourseTransaction{},
 		&model.CourseSchedule{},

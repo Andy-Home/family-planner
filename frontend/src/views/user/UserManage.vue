@@ -51,6 +51,7 @@
             <option value="admin">管理员</option>
             <option value="member">成员</option>
             <option value="viewer">访客</option>
+            <option value="child">孩子</option>
           </select>
         </div>
         <div>
@@ -89,7 +90,13 @@ const form = reactive({
 })
 
 function roleLabel(role: string) {
-  return ({ admin: '管理员', member: '成员', viewer: '访客' } as Record<string, string>)[role] || role
+  const roleMap: Record<string, string> = {
+    admin: '管理员',
+    member: '成员',
+    viewer: '访客',
+    child: '孩子',
+  }
+  return roleMap[role] || role
 }
 
 async function load() {

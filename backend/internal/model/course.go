@@ -10,7 +10,7 @@ import (
 type Course struct {
 	gorm.Model
 	FamilyID       uint    `gorm:"index;not null;default:0"`
-	ChildName      string  `gorm:"type:varchar(50);index;not null"`
+	ChildUserID    uint    `gorm:"index;not null"`
 	CourseName     string  `gorm:"type:varchar(100);not null"`
 	TotalHours     float64 `gorm:"not null;default:0"`
 	RemainingHours float64 `gorm:"not null;default:0"`
@@ -34,10 +34,10 @@ type CourseTransaction struct {
 // CourseSchedule 每周固定课表
 type CourseSchedule struct {
 	gorm.Model
-	CourseID  uint   `gorm:"index;not null"`
-	ChildName string `gorm:"type:varchar(50);index;not null"`
-	DayOfWeek int    `gorm:"not null"`                  // 0=Sunday, 1=Monday...
-	StartTime string `gorm:"type:varchar(10);not null"` // "10:00"
-	EndTime   string `gorm:"type:varchar(10);not null"`
-	Location  string `gorm:"type:varchar(200)"`
+	CourseID    uint   `gorm:"index;not null"`
+	ChildUserID uint   `gorm:"index;not null"`
+	DayOfWeek   int    `gorm:"not null"`
+	StartTime   string `gorm:"type:varchar(10);not null"`
+	EndTime     string `gorm:"type:varchar(10);not null"`
+	Location    string `gorm:"type:varchar(200)"`
 }

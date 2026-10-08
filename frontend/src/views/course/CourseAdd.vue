@@ -13,7 +13,7 @@
     <div class="bg-white rounded-2xl shadow-lg border border-gray-100 p-6">
       <h1 class="text-xl font-bold mb-6 flex items-center gap-2">
         <span class="text-2xl">➕</span> 添加课程
-        <span class="text-sm font-normal text-gray-400 ml-1">— {{ appStore.currentChild?.Name || '未选择孩子' }}</span>
+        <span class="text-sm font-normal text-gray-400 ml-1">— {{ appStore.currentChild?.DisplayName || '未选择孩子' }}</span>
       </h1>
 
       <!-- 没有孩子时的提示 -->
@@ -120,19 +120,19 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, ref, onMounted } from 'vue'
+import { reactive, ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAppStore } from '@/stores/app'
 import { createCourse } from '@/api/course'
-import type { Course } from '@/types/course'
 
 const router = useRouter()
 const appStore = useAppStore()
 const totalPrice = ref(0)
 const isSubmitting = ref(false)
+const childUserID = computed(() => appStore.currentChild?.ID || 0)
 
-const form = reactive<Partial<Course>>({
-  ChildName: '',
+const form = reactive({
+  ChildUserID: 0,
   CourseName: '',
   TotalHours: 0,
   PricePerHour: 0,
@@ -142,11 +142,8 @@ const form = reactive<Partial<Course>>({
 })
 
 // 初始化时从全局状态取当前孩子
-onMounted(() => {
-  appStore.loadChildren()
-  if (appStore.currentChild) {
-    form.ChildName = appStore.currentChild.Name
-  }
+onMounted(async () => {
+  await appStore.loadChildUsers()
 })
 
 const handleSubmit = async () => {
@@ -169,7 +166,7 @@ const handleSubmit = async () => {
   }
 
   // 确保 ChildName 是最新的当前孩子
-  form.ChildName = appStore.currentChild.Name
+  form.ChildUserID = childUserID.value
 
   // 计算单价并保存总价
   form.PricePerHour = totalPrice.value / form.TotalHours

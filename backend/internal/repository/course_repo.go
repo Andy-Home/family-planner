@@ -20,21 +20,21 @@ func (r *CourseRepo) FindByID(familyID, id uint) (*model.Course, error) {
 	return &course, err
 }
 
-func (r *CourseRepo) FindByChildName(familyID uint, childName string) ([]model.Course, error) {
+func (r *CourseRepo) FindByChildUser(familyID, childUserID uint) ([]model.Course, error) {
 	var courses []model.Course
-	err := r.db.Where("family_id = ? AND child_name = ?", familyID, childName).Find(&courses).Error
+	err := r.db.Where("family_id = ? AND child_user_id = ?", familyID, childUserID).
+		Find(&courses).Error
 	return courses, err
 }
 
 func (r *CourseRepo) Update(course *model.Course) error {
 	return r.db.Model(course).
-		Select("TotalHours", "RemainingHours", "ChildName", "CourseName",
+		Select("TotalHours", "RemainingHours", "ChildUserID", "CourseName",
 			"PricePerHour", "TotalPrice", "Teacher", "Location").
 		Updates(course).Error
 }
 
 func (r *CourseRepo) Delete(familyID, id uint) error {
-	// 先删除关联交易记录
 	var course model.Course
 	if err := r.db.Where("family_id = ?", familyID).First(&course, id).Error; err != nil {
 		return err
@@ -61,7 +61,7 @@ func (r *CourseRepo) ForceDelete(familyID, id uint) error {
 	return r.db.Unscoped().Delete(&model.Course{}, id).Error
 }
 
-// ============ 交易相关（依赖 Course 归属验证） ============
+// ============ 交易相关 ============
 
 func (r *CourseRepo) CreateTransaction(tx *model.CourseTransaction) error {
 	return r.db.Create(tx).Error

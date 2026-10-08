@@ -49,8 +49,8 @@ func (s *UserService) CreateInFamily(familyID uint, req CreateUserReq) (*model.U
 	return user, nil
 }
 
-func (s *UserService) ListFamilyUsers(familyID uint) ([]model.User, error) {
-	return s.repo.FindByFamily(familyID)
+func (s *UserService) ListFamilyUsers(familyID uint, roleFilter string) ([]model.User, error) {
+	return s.repo.FindByFamily(familyID, roleFilter)
 }
 
 type UpdateUserReq struct {

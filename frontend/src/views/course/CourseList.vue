@@ -214,7 +214,7 @@ const deleteCourseHandler = async (id: number) => {
         await deleteCourse(id)
         alert('课程已删除') // 或使用 Toast
         // 刷新当前孩子的课程列表
-        await store.loadCourses(appStore.currentChild?.Name || '')
+        await store.loadCourses(appStore.currentChild?.ID || 0)
         // 刷新最近记录
         await loadRecentRecords()
     } catch (error: any) {
@@ -265,19 +265,18 @@ const handleConsume = async () => {
   showConsumeModal.value = false
 }
 
-const childName = computed(() => appStore.currentChild?.Name || '')
 // 加载课程
+const childUserId = computed(() => appStore.currentChild?.ID || 0)
+
 const loadCourses = async () => {
-  if (childName.value) {
-    await store.loadCourses(childName.value)
+  if (childUserId.value) {
+    await store.loadCourses(childUserId.value)
   } else {
     store.courses = []
   }
 }
 
-watch(() => appStore.currentChild, () => {
-  loadCourses()
-}, { immediate: true })
+watch(childUserId, () => loadCourses(), { immediate: true })
 
 onMounted(async () => {
   await loadRecentRecords()

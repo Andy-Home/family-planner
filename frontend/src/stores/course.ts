@@ -7,8 +7,8 @@ export const useCourseStore = defineStore('course', () => {
   const courses = ref<Course[]>([])
   const currentCourse = ref<Course | null>(null)
 
-  const loadCourses = async (childName: string) => {
-    courses.value = await getCoursesByChild(childName)
+  const loadCourses = async (childUserId: number) => {
+    courses.value = await getCoursesByChild(childUserId)
   }
 
   const loadCourseDetail = async (id: number) => {

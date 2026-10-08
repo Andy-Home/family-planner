@@ -18,7 +18,7 @@ func NewCourseHandler(svc *service.CourseService) *CourseHandler {
 }
 
 type CreateCourseReq struct {
-	ChildName    string  `json:"ChildName" binding:"required"`
+	ChildUserID  uint    `json:"ChildUserID" binding:"required"`
 	CourseName   string  `json:"CourseName" binding:"required"`
 	TotalHours   float64 `json:"TotalHours" binding:"required"`
 	PricePerHour float64 `json:"PricePerHour"`
@@ -35,7 +35,7 @@ func (h *CourseHandler) Create(c *gin.Context) {
 		return
 	}
 	course := &model.Course{
-		ChildName:    req.ChildName,
+		ChildUserID:  req.ChildUserID,
 		CourseName:   req.CourseName,
 		TotalHours:   req.TotalHours,
 		PricePerHour: req.PricePerHour,
@@ -50,14 +50,20 @@ func (h *CourseHandler) Create(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"code": 0, "data": course})
 }
 
-func (h *CourseHandler) ListByChild(c *gin.Context) {
+// ListByChildUser 按孩子账号查询课程
+func (h *CourseHandler) ListByChildUser(c *gin.Context) {
 	familyID := c.GetUint("family_id")
-	childName := c.Query("child_name")
-	if childName == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "child_name is required"})
+	childUserIDStr := c.Query("child_user_id")
+	if childUserIDStr == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "child_user_id is required"})
 		return
 	}
-	courses, err := h.svc.GetByChild(familyID, childName)
+	childUserID, err := strconv.Atoi(childUserIDStr)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid child_user_id"})
+		return
+	}
+	courses, err := h.svc.GetByChildUser(familyID, uint(childUserID))
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return

@@ -48,7 +48,8 @@ func (h *UserHandler) Create(c *gin.Context) {
 
 func (h *UserHandler) List(c *gin.Context) {
 	familyID := c.GetUint("family_id")
-	users, err := h.svc.ListFamilyUsers(familyID)
+	roleFilter := c.Query("role") // 可选
+	users, err := h.svc.ListFamilyUsers(familyID, roleFilter)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
