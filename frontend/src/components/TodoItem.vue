@@ -49,21 +49,26 @@
           </div>
         </div>
 
-        <!-- 右侧：优先级 + 日期 -->
+        <!-- 右侧：优先级 + 日期 + 附件 + 删除 -->
         <div class="flex flex-col items-end gap-1 flex-shrink-0">
-          <span :class="['text-xs font-medium px-1.5 py-0.5 rounded', priority.bgClass, priority.textClass]">
-            {{ priority.name }}
-          </span>
-          <span v-if="todo.HasAttachment" class="text-xs text-gray-400" title="有附件">
-            📎
-          </span>
+          <div class="flex items-center gap-1.5">
+            <span :class="['text-xs font-medium px-1.5 py-0.5 rounded', priority.bgClass, priority.textClass]">
+              {{ priority.name }}
+            </span>
+            <!-- 删除按钮（hover 显示） -->
+            <button @click.stop="$emit('delete', todo)"
+              class="text-xs text-gray-300 hover:text-red-500 transition opacity-0 group-hover:opacity-100" title="删除">
+              🗑️
+            </button>
+          </div>
+          <span v-if="todo.HasAttachment" class="text-xs text-gray-400" title="有附件">📎</span>
           <span v-if="todo.DueDate" :class="['text-xs', isOverdue ? 'text-red-500 font-medium' : 'text-gray-400']">
             {{ formatDueDate(todo.DueDate) }}
           </span>
         </div>
       </div>
 
-      <!-- 承担人（如果分配给别人） -->
+      <!-- 承担人 -->
       <div v-if="showAssignee" class="mt-1.5 text-xs text-gray-400 flex items-center gap-1">
         <span>👤</span>
         <span>{{ assigneeName }}</span>
@@ -87,6 +92,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'edit', todo: Todo): void
   (e: 'toggle', todo: Todo): void
+  (e: 'delete', todo: Todo): void
 }>()
 
 const priority = computed(() => getPriorityInfo(props.todo.Priority))

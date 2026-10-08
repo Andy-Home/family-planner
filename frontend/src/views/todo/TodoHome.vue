@@ -58,7 +58,7 @@
         leave-active-class="transition duration-150 ease-in absolute" leave-from-class="opacity-100"
         leave-to-class="opacity-0 -translate-x-4" move-class="transition duration-200">
         <TodoItem v-for="todo in todayTodos" :key="todo.ID" :todo="todo" :current-user-id="currentUserId"
-          :family-users="familyUsers" @edit="openEdit" @toggle="handleToggle" />
+          :family-users="familyUsers" @edit="openEdit" @toggle="handleToggle" @delete="handleDelete"/>
       </TransitionGroup>
     </div>
 
@@ -73,7 +73,7 @@
       </div>
       <div v-else class="space-y-2">
         <TodoItem v-for="todo in pendingTodos" :key="todo.ID" :todo="todo" :current-user-id="currentUserId"
-          :family-users="familyUsers" @edit="openEdit" @toggle="handleToggle" />
+          :family-users="familyUsers" @edit="openEdit" @toggle="handleToggle" @delete="handleDelete"/>
       </div>
     </div>
 
@@ -175,6 +175,18 @@ async function handleToggle(todo: Todo) {
     await loadAll()
   } catch (error: any) {
     toast.error('操作失败：' + (error.message || '未知错误'))
+  }
+}
+
+async function handleDelete(todo: Todo) {
+  if (!confirm(`确定删除「${todo.Title}」吗？`)) return
+  try {
+    await store.removeTodo(todo.ID)
+    toast.success('已删除')
+    // 刷新（removeTodo 已经从列表中移除，但如果需要刷新统计等，调用加载）
+    await loadAll()
+  } catch (error: any) {
+    toast.error('删除失败：' + (error.message || '未知错误'))
   }
 }
 
