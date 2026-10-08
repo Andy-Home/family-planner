@@ -10,6 +10,10 @@ import CourseDetail from '@/views/course/CourseDetail.vue'
 import RecordsView from '@/views/course/RecordsView.vue'
 import WorkoutHome from '@/views/workout/WorkoutHome.vue'
 import UserManage from '@/views/user/UserManage.vue'
+import TodoHome from '@/views/todo/TodoHome.vue'
+import TodoList from '@/views/todo/TodoList.vue'
+import CategoryManage from '@/views/todo/CategoryManage.vue'
+import TagManage from '@/views/todo/TagManage.vue'
 
 const routes = [
   { path: '/login', name: 'Login', component: Login, meta: { public: true } },
@@ -21,6 +25,10 @@ const routes = [
   { path: '/records', name: 'Records', component: RecordsView },
   { path: '/workouts', name: 'WorkoutHome', component: WorkoutHome },
   { path: '/settings/users', name: 'UserManage', component: UserManage, meta: { permission: 'admin:users' } },
+  { path: '/todos', name: 'TodoHome', component: TodoHome },
+  { path: '/todos/all', name: 'TodoList', component: TodoList },
+  { path: '/settings/todo-categories', name: 'CategoryManage', component: CategoryManage, meta: { permission: 'todo:category' } },
+  { path: '/settings/todo-tags', name: 'TagManage', component: TagManage, meta: { permission: 'todo:category' } },
   { path: '/:pathMatch(.*)*', redirect: '/' },
 ]
 

@@ -23,6 +23,13 @@
         color="green"
       />
 
+      <ModuleCard
+        to="/todos"
+        emoji="📝"
+        title="待办事项"
+        description="记录家庭待办，按优先级安排时间"
+        color="purple"
+      />
       <!-- 预留位（未来模块） -->
       <ModuleCard
         to="#"

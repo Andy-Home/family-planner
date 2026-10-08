@@ -37,18 +37,21 @@ func SetupRouter(db *gorm.DB, cfg *config.Config) *gin.Engine {
 	familyRepo := repository.NewFamilyRepo(db)
 	courseRepo := repository.NewCourseRepo(db)
 	workoutRepo := repository.NewWorkoutRepo(db)
+	todoRepo := repository.NewTodoRepo(db)
 
 	// ==== Services ====
 	authService := service.NewAuthService(userRepo, familyRepo, cfg.JWTSecret)
 	userService := service.NewUserService(userRepo)
 	courseService := service.NewCourseService(courseRepo)
 	workoutService := service.NewWorkoutService(workoutRepo)
+	todoService := service.NewTodoService(todoRepo, userRepo)
 
 	// ==== Handlers ====
 	authHandler := handler.NewAuthHandler(authService)
 	userHandler := handler.NewUserHandler(userService)
 	courseHandler := handler.NewCourseHandler(courseService)
 	workoutHandler := handler.NewWorkoutHandler(workoutService)
+	todoHandler := handler.NewTodoHandler(todoService)
 
 	api := r.Group("/api/v1")
 	{
@@ -108,6 +111,35 @@ func SetupRouter(db *gorm.DB, cfg *config.Config) *gin.Engine {
 				workout.GET("/:id", workoutHandler.Get)
 				workout.PUT("/:id", workoutHandler.Update)
 				workout.DELETE("/:id", workoutHandler.Delete)
+			}
+
+			// ==== 待办分类 ====
+			cats := authed.Group("/todo-categories")
+			{
+				cats.GET("", todoHandler.ListCategories)
+				cats.POST("", middleware.RequirePermission(util.PermTodoCategory), todoHandler.CreateCategory)
+				cats.PUT("/:id", middleware.RequirePermission(util.PermTodoCategory), todoHandler.UpdateCategory)
+				cats.DELETE("/:id", middleware.RequirePermission(util.PermTodoCategory), todoHandler.DeleteCategory)
+			}
+
+			// ==== 待办标签 ====
+			tags := authed.Group("/todo-tags")
+			{
+				tags.GET("", todoHandler.ListTags)
+				tags.POST("", middleware.RequirePermission(util.PermTodoCategory), todoHandler.CreateTag)
+				tags.DELETE("/:id", middleware.RequirePermission(util.PermTodoCategory), todoHandler.DeleteTag)
+			}
+
+			// ==== 待办 ====
+			todos := authed.Group("/todos")
+			{
+				todos.GET("", todoHandler.ListTodos)
+				todos.POST("", middleware.RequirePermission(util.PermTodoWrite), todoHandler.CreateTodo)
+				todos.GET("/:id", todoHandler.GetTodo)
+				todos.PUT("/:id", middleware.RequirePermission(util.PermTodoWrite), todoHandler.UpdateTodo)
+				todos.DELETE("/:id", middleware.RequirePermission(util.PermTodoDelete), todoHandler.DeleteTodo)
+				todos.PATCH("/:id/complete", middleware.RequirePermission(util.PermTodoWrite), todoHandler.CompleteTodo)
+				todos.PATCH("/:id/uncomplete", middleware.RequirePermission(util.PermTodoWrite), todoHandler.UncompleteTodo)
 			}
 		}
 	}
