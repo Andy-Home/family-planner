@@ -304,15 +304,17 @@ func (h *TodoHandler) UncompleteTodo(c *gin.Context) {
 // ============ 模板 ============
 
 type CreateTemplateReq struct {
-	Title          string     `json:"Title" binding:"required"`
-	Description    string     `json:"Description"`
-	CategoryID     uint       `json:"CategoryID"`
-	Priority       int        `json:"Priority"`
-	AssigneeID     uint       `json:"AssigneeID" binding:"required"`
-	TagIDs         []uint     `json:"TagIDs"`
-	RepeatType     string     `json:"RepeatType" binding:"required"`
-	RepeatInterval int        `json:"RepeatInterval"`
-	StartDate      *time.Time `json:"StartDate"`
+	Title             string     `json:"Title" binding:"required"`
+	Description       string     `json:"Description"`
+	CategoryID        uint       `json:"CategoryID"`
+	Priority          int        `json:"Priority"`
+	AssigneeID        uint       `json:"AssigneeID" binding:"required"`
+	TagIDs            []uint     `json:"TagIDs"`
+	RepeatType        string     `json:"RepeatType" binding:"required"`
+	RepeatInterval    int        `json:"RepeatInterval"`
+	RepeatDaysOfWeek  string     `json:"RepeatDaysOfWeek"`
+	RepeatDaysOfMonth string     `json:"RepeatDaysOfMonth"`
+	StartDate         *time.Time `json:"StartDate"`
 }
 
 func (h *TodoHandler) CreateTemplate(c *gin.Context) {
@@ -324,15 +326,17 @@ func (h *TodoHandler) CreateTemplate(c *gin.Context) {
 		return
 	}
 	tpl, todo, err := h.svc.CreateTemplate(familyID, userID, service.CreateTemplateReq{
-		Title:          req.Title,
-		Description:    req.Description,
-		CategoryID:     req.CategoryID,
-		Priority:       req.Priority,
-		AssigneeID:     req.AssigneeID,
-		TagIDs:         req.TagIDs,
-		RepeatType:     req.RepeatType,
-		RepeatInterval: req.RepeatInterval,
-		StartDate:      req.StartDate,
+		Title:             req.Title,
+		Description:       req.Description,
+		CategoryID:        req.CategoryID,
+		Priority:          req.Priority,
+		AssigneeID:        req.AssigneeID,
+		TagIDs:            req.TagIDs,
+		RepeatType:        req.RepeatType,
+		RepeatInterval:    req.RepeatInterval,
+		RepeatDaysOfWeek:  req.RepeatDaysOfWeek,
+		RepeatDaysOfMonth: req.RepeatDaysOfMonth,
+		StartDate:         req.StartDate,
 	})
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})

@@ -51,17 +51,3 @@ export const PRIORITIES: PriorityInfo[] = [
 export function getPriorityInfo(value: number): PriorityInfo {
   return PRIORITIES.find(p => p.value === value) || PRIORITIES[1]
 }
-
-export const REPEAT_TYPES = [
-  { value: 'daily', label: '每天' },
-  { value: 'weekly', label: '每周' },
-  { value: 'monthly', label: '每月' },
-  { value: 'weekday', label: '工作日' },
-  { value: 'custom', label: '自定义' },
-]
-
-export function getRepeatLabel(type: string, interval?: number): string {
-  if (type === 'custom') return `每 ${interval || 1} 天`
-  const t = REPEAT_TYPES.find(r => r.value === type)
-  return t ? t.label : ''
-}

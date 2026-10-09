@@ -142,18 +142,7 @@
 
       <!-- 重复（仅新建） -->
       <div v-if="isNew">
-        <label class="block text-sm font-medium text-gray-700 mb-1">重复</label>
-        <select v-model="form.RepeatType"
-          class="w-full rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 p-2.5 text-sm">
-          <option value="none">不重复</option>
-          <option v-for="r in REPEAT_TYPES" :key="r.value" :value="r.value">{{ r.label }}</option>
-        </select>
-        <div v-if="form.RepeatType === 'custom'" class="mt-2 flex items-center gap-2">
-          <span class="text-sm text-gray-500">每隔</span>
-          <input v-model.number="form.RepeatInterval" type="number" min="1"
-            class="w-20 rounded-xl border-gray-200 p-2 text-sm text-center" />
-          <span class="text-sm text-gray-500">天</span>
-        </div>
+        <RepeatPicker v-model="repeatForm" />
       </div>
 
       <!-- 模板提示 -->
@@ -188,7 +177,9 @@ import {
   type Todo,
 } from '@/api/todo'
 import { toast } from '@/composables/useToast'
-import { PRIORITIES, REPEAT_TYPES } from '@/utils/priority'
+import { PRIORITIES } from '@/utils/priority'
+import { emptyRepeatForm, validateRepeatForm, type RepeatForm } from '@/utils/repeat'
+import RepeatPicker from '@/components/RepeatPicker.vue'
 import DatePicker from '@/components/DatePicker.vue'
 import AttachmentPanel from '@/components/AttachmentPanel.vue'
 
@@ -220,8 +211,6 @@ const form = ref({
   TagIDs: [] as number[],
   DueDate: '',
   AssigneeID: currentUserId.value,
-  RepeatType: 'none',
-  RepeatInterval: 1,
 })
 
 function initFormFromTodo(t: Todo | null) {
@@ -234,8 +223,6 @@ function initFormFromTodo(t: Todo | null) {
       TagIDs: (t.Tags || []).map(tag => tag.ID),
       DueDate: t.DueDate ? t.DueDate.slice(0, 10) : '',
       AssigneeID: t.AssigneeID,
-      RepeatType: 'none',
-      RepeatInterval: 1,
     }
   } else {
     form.value = {
@@ -246,8 +233,6 @@ function initFormFromTodo(t: Todo | null) {
       TagIDs: [],
       DueDate: '',
       AssigneeID: currentUserId.value,
-      RepeatType: 'none',
-      RepeatInterval: 1,
     }
   }
 }
@@ -282,6 +267,10 @@ function toggleTag(id: number) {
   else form.value.TagIDs.push(id)
 }
 
+// 分离出 repeatForm，方便和 RepeatPicker 双向绑定
+const repeatForm = ref<RepeatForm>(emptyRepeatForm())
+
+// 在 handleSave 中组装数据
 async function handleSave() {
   if (!form.value.Title.trim()) {
     toast.warning('请输入标题')
@@ -301,11 +290,19 @@ async function handleSave() {
   saving.value = true
   try {
     if (isNew.value) {
-      if (form.value.RepeatType !== 'none') {
+      if (repeatForm.value.RepeatType !== 'none') {
+        const err = validateRepeatForm(repeatForm.value)
+        if (err) {
+          toast.warning(err)
+          saving.value = false
+          return
+        }
         await createTemplate({
           ...baseData,
-          RepeatType: form.value.RepeatType,
-          RepeatInterval: form.value.RepeatInterval,
+          RepeatType: repeatForm.value.RepeatType,
+          RepeatInterval: repeatForm.value.RepeatInterval,
+          RepeatDaysOfWeek: repeatForm.value.RepeatDaysOfWeek,
+          RepeatDaysOfMonth: repeatForm.value.RepeatDaysOfMonth,
           StartDate: baseData.DueDate,
         })
         toast.success('重复任务已创建')
@@ -317,7 +314,6 @@ async function handleSave() {
     } else if (todo.value) {
       await updateTodo(todo.value.ID, baseData)
       toast.success('已保存')
-      // 重新加载以获取最新的关联信息
       const t = await getTodo(todo.value.ID)
       todo.value = t
       initFormFromTodo(t)

@@ -20,23 +20,20 @@
       </div>
 
       <div v-else class="space-y-2">
-        <div
-          v-for="tpl in templates"
-          :key="tpl.ID"
-          :class="[
-            'p-4 border rounded-xl transition',
-            tpl.Active ? 'border-gray-100 hover:bg-purple-50/30' : 'border-gray-100 bg-gray-50 opacity-60',
-          ]"
-        >
+        <div v-for="tpl in templates" :key="tpl.ID" :class="[
+          'p-4 border rounded-xl transition',
+          tpl.Active ? 'border-gray-100 hover:bg-purple-50/30' : 'border-gray-100 bg-gray-50 opacity-60',
+        ]">
           <div class="flex items-start gap-3">
-            <div class="w-10 h-10 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center text-lg flex-shrink-0">
+            <div
+              class="w-10 h-10 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center text-lg flex-shrink-0">
               🔁
             </div>
             <div class="flex-1 min-w-0">
               <div class="flex items-center gap-2 flex-wrap">
                 <span class="font-medium text-gray-800">{{ tpl.Title }}</span>
                 <span class="text-xs px-2 py-0.5 rounded-full bg-purple-100 text-purple-600">
-                  {{ getRepeatLabel(tpl.RepeatType, tpl.RepeatInterval) }}
+                  {{ getRepeatLabel(tpl) }}
                 </span>
                 <span v-if="!tpl.Active" class="text-xs px-2 py-0.5 rounded-full bg-gray-200 text-gray-500">
                   已暂停
@@ -45,19 +42,14 @@
               <div v-if="tpl.Description" class="text-xs text-gray-500 mt-1">{{ tpl.Description }}</div>
             </div>
             <div class="flex items-center gap-1 flex-shrink-0">
-              <button
-                @click="toggleActive(tpl)"
-                :class="[
-                  'px-2.5 py-1.5 rounded-lg text-xs font-medium transition',
-                  tpl.Active ? 'text-orange-600 bg-orange-50 hover:bg-orange-100' : 'text-green-600 bg-green-50 hover:bg-green-100',
-                ]"
-              >
+              <button @click="toggleActive(tpl)" :class="[
+                'px-2.5 py-1.5 rounded-lg text-xs font-medium transition',
+                tpl.Active ? 'text-orange-600 bg-orange-50 hover:bg-orange-100' : 'text-green-600 bg-green-50 hover:bg-green-100',
+              ]">
                 {{ tpl.Active ? '⏸️ 暂停' : '▶️ 启用' }}
               </button>
-              <button
-                @click="handleDelete(tpl)"
-                class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-red-600 bg-red-50 hover:bg-red-100 transition"
-              >
+              <button @click="handleDelete(tpl)"
+                class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-red-600 bg-red-50 hover:bg-red-100 transition">
                 🗑️
               </button>
             </div>
@@ -71,8 +63,8 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { listTemplates, updateTemplate, deleteTemplate, type TodoTemplate } from '@/api/todo'
-import { getRepeatLabel } from '@/utils/priority'
 import { toast } from '@/composables/useToast'
+import { getRepeatLabel } from '@/utils/repeat'
 
 const templates = ref<TodoTemplate[]>([])
 

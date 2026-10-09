@@ -60,6 +60,8 @@ export interface TodoTemplate {
   Priority: number
   RepeatType: string
   RepeatInterval: number
+  RepeatDaysOfWeek: string
+  RepeatDaysOfMonth: string
   TagIDsJSON: string
   Active: boolean
   CreatedAt: string
@@ -138,6 +140,8 @@ export const createTemplate = (data: {
   TagIDs?: number[]
   RepeatType: string
   RepeatInterval?: number
+  RepeatDaysOfWeek?: string
+  RepeatDaysOfMonth?: string
   StartDate?: string | null
 }) => api.post<{ Template: TodoTemplate; Todo: Todo }>('/todo-templates', data)
 

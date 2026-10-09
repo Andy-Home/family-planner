@@ -45,17 +45,19 @@ type TodoCategory struct {
 // TodoTemplate 重复任务模板
 type TodoTemplate struct {
 	gorm.Model
-	FamilyID       uint   `gorm:"index;not null"`
-	CreatorID      uint   `gorm:"index;not null"`
-	AssigneeID     uint   `gorm:"index;not null"`
-	Title          string `gorm:"type:varchar(200);not null"`
-	Description    string `gorm:"type:text"`
-	CategoryID     uint   `gorm:"index"`
-	Priority       int    `gorm:"default:1"`
-	RepeatType     string `gorm:"type:varchar(20);not null"` // daily/weekly/monthly/weekday/custom
-	RepeatInterval int    `gorm:"default:1"`                 // custom 时使用
-	TagIDsJSON     string `gorm:"type:text"`                 // 标签 ID 列表 JSON
-	Active         bool   `gorm:"default:true"`
+	FamilyID          uint   `gorm:"index;not null"`
+	CreatorID         uint   `gorm:"index;not null"`
+	AssigneeID        uint   `gorm:"index;not null"`
+	Title             string `gorm:"type:varchar(200);not null"`
+	Description       string `gorm:"type:text"`
+	CategoryID        uint   `gorm:"index"`
+	Priority          int    `gorm:"default:1"`
+	RepeatType        string `gorm:"type:varchar(20);not null"` // daily/weekly/monthly/weekday/custom
+	RepeatInterval    int    `gorm:"default:1"`                 // custom 时使用
+	RepeatDaysOfWeek  string `gorm:"type:varchar(20)"`
+	RepeatDaysOfMonth string `gorm:"type:varchar(50)"`
+	TagIDsJSON        string `gorm:"type:text"` // 标签 ID 列表 JSON
+	Active            bool   `gorm:"default:true"`
 }
 
 type TodoAttachment struct {

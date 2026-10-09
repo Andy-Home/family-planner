@@ -8,6 +8,7 @@ import (
 	"mime/multipart"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -238,15 +239,17 @@ func (s *TodoService) CompleteTodo(familyID, currentUserID, id uint, completed b
 // ============ 模板 ============
 
 type CreateTemplateReq struct {
-	Title          string
-	Description    string
-	CategoryID     uint
-	Priority       int
-	AssigneeID     uint
-	TagIDs         []uint
-	RepeatType     string
-	RepeatInterval int
-	StartDate      *time.Time // 第一个实例的截止日期
+	Title             string
+	Description       string
+	CategoryID        uint
+	Priority          int
+	AssigneeID        uint
+	TagIDs            []uint
+	RepeatType        string
+	RepeatInterval    int
+	RepeatDaysOfWeek  string
+	RepeatDaysOfMonth string
+	StartDate         *time.Time // 第一个实例的截止日期
 }
 
 func (s *TodoService) CreateTemplate(familyID, creatorID uint, req CreateTemplateReq) (*model.TodoTemplate, *model.Todo, error) {
@@ -275,17 +278,19 @@ func (s *TodoService) CreateTemplate(familyID, creatorID uint, req CreateTemplat
 
 	// 创建模板
 	tpl := &model.TodoTemplate{
-		FamilyID:       familyID,
-		CreatorID:      creatorID,
-		AssigneeID:     req.AssigneeID,
-		Title:          req.Title,
-		Description:    req.Description,
-		CategoryID:     categoryID,
-		Priority:       req.Priority,
-		RepeatType:     req.RepeatType,
-		RepeatInterval: req.RepeatInterval,
-		TagIDsJSON:     tagJSON,
-		Active:         true,
+		FamilyID:          familyID,
+		CreatorID:         creatorID,
+		AssigneeID:        req.AssigneeID,
+		Title:             req.Title,
+		Description:       req.Description,
+		CategoryID:        categoryID,
+		Priority:          req.Priority,
+		RepeatType:        req.RepeatType,
+		RepeatInterval:    req.RepeatInterval,
+		RepeatDaysOfWeek:  req.RepeatDaysOfWeek,
+		RepeatDaysOfMonth: req.RepeatDaysOfMonth,
+		TagIDsJSON:        tagJSON,
+		Active:            true,
 	}
 	if err := s.repo.CreateTemplate(tpl); err != nil {
 		return nil, nil, err
@@ -296,6 +301,19 @@ func (s *TodoService) CreateTemplate(familyID, creatorID uint, req CreateTemplat
 	if firstDue == nil {
 		now := time.Now()
 		firstDue = &now
+	}
+
+	// 如果开启了重复，按规则计算第一个匹配的日期
+	if req.RepeatType != "" && req.RepeatType != "none" {
+		if adjusted := calculateFirstDueDate(
+			*firstDue,
+			req.RepeatType,
+			req.RepeatInterval,
+			req.RepeatDaysOfWeek,
+			req.RepeatDaysOfMonth,
+		); adjusted != nil {
+			firstDue = adjusted
+		}
 	}
 	todo := &model.Todo{
 		FamilyID:    familyID,
@@ -399,7 +417,7 @@ func (s *TodoService) generateNextFromTemplate(familyID uint, currentTodo *model
 	}
 
 	// 计算下一个截止日期
-	nextDue := calculateNextDueDate(currentTodo.DueDate, tpl.RepeatType, tpl.RepeatInterval)
+	nextDue := calculateNextDueDate(currentTodo.DueDate, tpl.RepeatType, tpl.RepeatInterval, tpl.RepeatDaysOfWeek, tpl.RepeatDaysOfMonth)
 	if nextDue == nil {
 		return nil
 	}
@@ -425,34 +443,102 @@ func (s *TodoService) generateNextFromTemplate(familyID uint, currentTodo *model
 	return s.repo.CreateTodo(newTodo, tagIDs)
 }
 
-// calculateNextDueDate 根据重复类型计算下一个截止日期
-func calculateNextDueDate(current *time.Time, repeatType string, interval int) *time.Time {
+// parseDaysSet 把 "1,3,5" 解析为 map[int]bool
+func parseDaysSet(s string) map[int]bool {
+	result := make(map[int]bool)
+	if s == "" {
+		return result
+	}
+	parts := strings.Split(s, ",")
+	for _, p := range parts {
+		p = strings.TrimSpace(p)
+		if p == "" {
+			continue
+		}
+		n, err := strconv.Atoi(p)
+		if err == nil {
+			result[n] = true
+		}
+	}
+	return result
+}
+
+// calculateNextDueDate 计算下一个截止日期
+// - weekly: 根据 RepeatDaysOfWeek 找下一个匹配的星期
+// - monthly: 根据 RepeatDaysOfMonth 找下一个匹配的日期
+func calculateNextDueDate(
+	current *time.Time,
+	repeatType string,
+	interval int,
+	daysOfWeek string,
+	daysOfMonth string,
+) *time.Time {
 	base := time.Now()
 	if current != nil {
 		base = *current
 	}
-	var next time.Time
+
 	switch repeatType {
 	case "daily":
-		next = base.AddDate(0, 0, 1)
-	case "weekly":
-		next = base.AddDate(0, 0, 7)
-	case "monthly":
-		next = base.AddDate(0, 1, 0)
+		next := base.AddDate(0, 0, 1)
+		return &next
+
 	case "weekday":
-		next = base.AddDate(0, 0, 1)
+		next := base.AddDate(0, 0, 1)
 		for next.Weekday() == time.Saturday || next.Weekday() == time.Sunday {
 			next = next.AddDate(0, 0, 1)
 		}
+		return &next
+
+	case "weekly":
+		days := parseDaysSet(daysOfWeek)
+		if len(days) == 0 {
+			// 没配置周几，退化为每 7 天
+			next := base.AddDate(0, 0, 7)
+			return &next
+		}
+		// 从明天开始最多找 14 天
+		next := base.AddDate(0, 0, 1)
+		for i := 0; i < 14; i++ {
+			if days[int(next.Weekday())] {
+				return &next
+			}
+			next = next.AddDate(0, 0, 1)
+		}
+		return nil
+
+	case "monthly":
+		days := parseDaysSet(daysOfMonth)
+		if len(days) == 0 {
+			next := base.AddDate(0, 1, 0)
+			return &next
+		}
+		// 从明天开始最多找 62 天
+		next := base.AddDate(0, 0, 1)
+		for i := 0; i < 62; i++ {
+			if days[next.Day()] {
+				return &next
+			}
+			next = next.AddDate(0, 0, 1)
+		}
+		return nil
+
 	case "custom":
 		if interval <= 0 {
 			interval = 1
 		}
-		next = base.AddDate(0, 0, interval)
-	default:
-		return nil
+		next := base.AddDate(0, 0, interval)
+		return &next
 	}
-	return &next
+
+	return nil
+}
+
+// calculateFirstDueDate 计算从 start 开始（含）第一个符合重复规则的日期
+// 复用 calculateNextDueDate 的逻辑，先把起点往前挪一天
+func calculateFirstDueDate(start time.Time, repeatType string, interval int, daysOfWeek, daysOfMonth string) *time.Time {
+	prev := start.AddDate(0, 0, -1)
+	return calculateNextDueDate(&prev, repeatType, interval, daysOfWeek, daysOfMonth)
 }
 
 // ============ 附件 ============
