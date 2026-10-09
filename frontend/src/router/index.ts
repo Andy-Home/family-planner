@@ -16,6 +16,7 @@ import TodoList from '@/views/todo/TodoList.vue'
 import CategoryManage from '@/views/todo/CategoryManage.vue'
 import TagManage from '@/views/todo/TagManage.vue'
 import TemplateManage from '@/views/todo/TemplateManage.vue'
+import TodoDetail from '@/views/todo/TodoDetail.vue'
 
 const routes = [
   { path: '/login', name: 'Login', component: Login, meta: { public: true } },
@@ -32,6 +33,8 @@ const routes = [
   { path: '/settings/todo-categories', name: 'CategoryManage', component: CategoryManage, meta: { permission: 'todo:category' } },
   { path: '/settings/todo-tags', name: 'TagManage', component: TagManage, meta: { permission: 'todo:category' } },
   { path: '/todos/templates', name: 'TemplateManage', component: TemplateManage },
+  { path: '/todos/new', name: 'TodoNew', component: TodoDetail },
+  { path: '/todos/:id', name: 'TodoDetail', component: TodoDetail },
   { path: '/:pathMatch(.*)*', redirect: '/' },
 ]
 

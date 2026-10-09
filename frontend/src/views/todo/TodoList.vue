@@ -71,14 +71,9 @@
         leave-active-class="transition duration-150 ease-in absolute" leave-from-class="opacity-100"
         leave-to-class="opacity-0 -translate-x-4" move-class="transition duration-200">
         <TodoItem v-for="todo in store.todos" :key="todo.ID" :todo="todo" :current-user-id="currentUserId"
-          :family-users="familyUsers" @edit="openEdit" @toggle="handleToggle" @delete="handleDelete" />
+          :family-users="familyUsers" @edit="goDetail" @toggle="handleToggle" @delete="handleDelete" />
       </TransitionGroup>
     </div>
-
-    <!-- 弹窗 -->
-    <TodoEditModal v-model="showModal" :edit-target="editingTodo" :categories="store.categories" :tags="store.tags"
-      :family-users="familyUsers" :current-user-id="currentUserId" :current-user-role="auth.user?.Role || 'member'"
-      @save="handleSave" />
   </div>
 </template>
 
@@ -86,14 +81,12 @@
 import { ref, reactive, computed, watch, onMounted } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { useTodoStore } from '@/stores/todo'
+import { useRouter } from 'vue-router'
 import { listUsers, type User } from '@/api/auth'
 import TodoItem from '@/components/TodoItem.vue'
-import TodoEditModal from '@/components/TodoEditModal.vue'
 import TodoItemSkeleton from '@/components/TodoItemSkeleton.vue'
 import { toast } from '@/composables/useToast'
 import type { Todo } from '@/api/todo'
-import { createTemplate } from '@/api/todo'
-
 
 const auth = useAuthStore()
 const store = useTodoStore()
@@ -101,6 +94,7 @@ const store = useTodoStore()
 const familyUsers = ref<User[]>([])
 const showModal = ref(false)
 const editingTodo = ref<Todo | null>(null)
+const router = useRouter()
 
 const currentUserId = computed(() => auth.user?.ID || 0)
 
@@ -134,28 +128,8 @@ function openCreate() {
   showModal.value = true
 }
 
-function openEdit(todo: Todo) {
-  editingTodo.value = todo
-  showModal.value = true
-}
-
-async function handleSave(data: any, isTemplate?: boolean) {
-  try {
-    if (editingTodo.value) {
-      await store.updateTodo(editingTodo.value.ID, data)
-      toast.success('已更新')
-    } else if (isTemplate) {
-      await createTemplate(data)
-      toast.success('重复任务已创建')
-    } else {
-      await store.createTodo(data)
-      toast.success('已创建')
-    }
-    showModal.value = false
-    await loadList()
-  } catch (error: any) {
-    toast.error('保存失败：' + (error.message || '未知错误'))
-  }
+function goDetail(todo: Todo) {
+  router.push(`/todos/${todo.ID}`)
 }
 
 async function handleToggle(todo: Todo) {

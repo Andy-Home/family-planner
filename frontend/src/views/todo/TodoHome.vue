@@ -7,125 +7,201 @@
       <span class="text-gray-700 font-medium">📝 待办事项</span>
     </div>
 
-    <!-- 顶部统计 -->
-    <div class="grid grid-cols-3 gap-3">
-      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 text-center">
-        <div class="text-2xl font-bold text-purple-600">{{ stats.today }}</div>
-        <div class="text-xs text-gray-500 mt-0.5">今日待办</div>
-      </div>
-      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 text-center">
-        <div class="text-2xl font-bold text-orange-500">{{ stats.pending }}</div>
-        <div class="text-xs text-gray-500 mt-0.5">未完成</div>
-      </div>
-      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 text-center">
-        <div class="text-2xl font-bold text-green-500">{{ stats.completed }}</div>
-        <div class="text-xs text-gray-500 mt-0.5">已完成</div>
-      </div>
-    </div>
-
-    <!-- 快速添加 -->
+    <!-- 快速添加 + 详细添加 -->
     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4">
       <div class="flex items-center gap-2">
-        <input v-model="quickTitle" type="text" placeholder="快速添加待办..." @keyup.enter="handleQuickAdd"
+        <input v-model="quickTitle" type="text" placeholder="快速添加到收集箱..." @keyup.enter="handleQuickAdd"
           class="flex-1 rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 p-2.5 text-sm" />
-        <button @click="openCreate"
+        <button @click="router.push('/todos/new')"
           class="px-4 py-2.5 rounded-xl bg-purple-600 text-white text-sm font-medium hover:bg-purple-700 shadow-md flex items-center gap-1 flex-shrink-0">
           ➕ 详细添加
         </button>
       </div>
     </div>
 
-    <!-- 今日待办 -->
-    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4">
-      <div class="flex items-center justify-between mb-3">
-        <h2 class="text-lg font-bold flex items-center gap-2">
-          <span>📌</span> 今日待办
-        </h2>
-        <router-link to="/todos/all" class="text-sm text-purple-600 hover:underline">
-          查看全部 →
-        </router-link>
-      </div>
-
-      <div v-if="store.loading" class="space-y-2">
-        <TodoItemSkeleton v-for="i in 2" :key="i" />
-      </div>
-      <div v-else-if="todayTodos.length === 0" class="text-center py-8 text-gray-400 text-sm">
-        <div class="text-3xl mb-2">🎉</div>
-        <div>今天没有待办，享受一下吧！</div>
-      </div>
-      <TransitionGroup v-else tag="div" class="space-y-2" enter-active-class="transition duration-200 ease-out"
-        enter-from-class="opacity-0 translate-y-2" enter-to-class="opacity-100 translate-y-0"
-        leave-active-class="transition duration-150 ease-in absolute" leave-from-class="opacity-100"
-        leave-to-class="opacity-0 -translate-x-4" move-class="transition duration-200">
-        <TodoItem v-for="todo in todayTodos" :key="todo.ID" :todo="todo" :current-user-id="currentUserId"
-          :family-users="familyUsers" @edit="openEdit" @toggle="handleToggle" @delete="handleDelete"/>
-      </TransitionGroup>
+    <!-- 加载中 -->
+    <div v-if="store.loading" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <CardSkeleton v-for="i in 3" :key="i" />
     </div>
 
-    <!-- 全部未完成 -->
-    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4">
-      <h2 class="text-lg font-bold flex items-center gap-2 mb-3">
-        <span>📋</span> 全部未完成
-      </h2>
+    <!-- 三列横向布局 -->
+    <div v-else class="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
+      <!-- 今日待办 -->
+      <SectionCard title="📌 今日待办" :count="todayTodos.length" accent="orange">
+        <!-- 空状态 -->
+        <div v-if="todayTodos.length === 0" class="text-center py-8 text-gray-400 text-sm">
+          <div class="text-3xl mb-2">🎉</div>
+          <div>今天没有待办</div>
+        </div>
 
-      <div v-if="pendingTodos.length === 0" class="text-center py-6 text-gray-400 text-sm">
-        没有未完成的待办
-      </div>
-      <div v-else class="space-y-2">
-        <TodoItem v-for="todo in pendingTodos" :key="todo.ID" :todo="todo" :current-user-id="currentUserId"
-          :family-users="familyUsers" @edit="openEdit" @toggle="handleToggle" @delete="handleDelete"/>
-      </div>
+        <!-- 逾期区 -->
+        <div v-if="overdueTodos.length > 0">
+          <div class="text-xs text-red-500 font-medium mb-2 flex items-center gap-1">
+            ⚠️ 逾期（{{ overdueTodos.length }}）
+          </div>
+          <TransitionGroup tag="div" class="space-y-2" enter-active-class="transition duration-200 ease-out"
+            enter-from-class="opacity-0 translate-y-2" enter-to-class="opacity-100 translate-y-0"
+            leave-active-class="transition duration-150 ease-in absolute" leave-from-class="opacity-100"
+            leave-to-class="opacity-0 -translate-x-4" move-class="transition duration-200">
+            <TodoItem v-for="todo in overdueTodos" :key="todo.ID" :todo="todo" :current-user-id="currentUserId"
+              :family-users="familyUsers" @edit="goDetail(todo)" @toggle="handleToggle" @delete="handleDelete"
+              @postpone="handlePostpone" />
+          </TransitionGroup>
+        </div>
+
+        <!-- 分隔线（两部分都有内容时显示） -->
+        <div v-if="overdueTodos.length > 0 && todayOnlyTodos.length > 0"
+          class="border-t border-dashed border-gray-200 my-3"></div>
+
+        <!-- 今天区 -->
+        <div v-if="todayOnlyTodos.length > 0">
+          <div class="text-xs text-orange-500 font-medium mb-2 flex items-center gap-1">
+            📌 今天（{{ todayOnlyTodos.length }}）
+          </div>
+          <TransitionGroup tag="div" class="space-y-2" enter-active-class="transition duration-200 ease-out"
+            enter-from-class="opacity-0 translate-y-2" enter-to-class="opacity-100 translate-y-0"
+            leave-active-class="transition duration-150 ease-in absolute" leave-from-class="opacity-100"
+            leave-to-class="opacity-0 -translate-x-4" move-class="transition duration-200">
+            <TodoItem v-for="todo in todayOnlyTodos" :key="todo.ID" :todo="todo" :current-user-id="currentUserId"
+              :family-users="familyUsers" @edit="goDetail(todo)" @toggle="handleToggle" @delete="handleDelete"
+              @postpone="handlePostpone" />
+          </TransitionGroup>
+        </div>
+      </SectionCard>
+
+      <!-- 最近七天 -->
+      <SectionCard title="📅 最近七天" :count="weekTodos.length" accent="purple">
+        <div v-if="weekTodos.length === 0" class="text-center py-8 text-gray-400 text-sm">
+          <div class="text-3xl mb-2">☀️</div>
+          <div>未来七天暂时没有安排</div>
+        </div>
+        <TransitionGroup v-else tag="div" class="space-y-2" enter-active-class="transition duration-200 ease-out"
+          enter-from-class="opacity-0 translate-y-2" enter-to-class="opacity-100 translate-y-0"
+          leave-active-class="transition duration-150 ease-in absolute" leave-from-class="opacity-100"
+          leave-to-class="opacity-0 -translate-x-4" move-class="transition duration-200">
+          <TodoItem v-for="todo in weekTodos" :key="todo.ID" :todo="todo" :current-user-id="currentUserId"
+            :family-users="familyUsers" @edit="goDetail(todo)" @toggle="handleToggle" @delete="handleDelete" />
+        </TransitionGroup>
+      </SectionCard>
+
+      <!-- 收集箱 -->
+      <SectionCard title="📥 收集箱" :count="inboxTodos.length" accent="blue">
+        <div v-if="inboxTodos.length === 0" class="text-center py-8 text-gray-400 text-sm">
+          <div class="text-3xl mb-2">📭</div>
+          <div>收集箱是空的</div>
+        </div>
+        <TransitionGroup v-else tag="div" class="space-y-2" enter-active-class="transition duration-200 ease-out"
+          enter-from-class="opacity-0 translate-y-2" enter-to-class="opacity-100 translate-y-0"
+          leave-active-class="transition duration-150 ease-in absolute" leave-from-class="opacity-100"
+          leave-to-class="opacity-0 -translate-x-4" move-class="transition duration-200">
+          <TodoItem v-for="todo in inboxTodos" :key="todo.ID" :todo="todo" :current-user-id="currentUserId"
+            :family-users="familyUsers" @edit="goDetail(todo)" @toggle="handleToggle" @delete="handleDelete" />
+        </TransitionGroup>
+      </SectionCard>
     </div>
 
-    <!-- 弹窗 -->
-    <TodoEditModal v-model="showModal" :edit-target="editingTodo" :categories="store.categories" :tags="store.tags"
-      :family-users="familyUsers" :current-user-id="currentUserId" :current-user-role="auth.user?.Role || 'member'"
-      @save="handleSave" />
+    <!-- 底部入口 -->
+    <div class="text-center pt-2">
+      <router-link to="/todos/all" class="inline-flex items-center gap-1 text-sm text-purple-600 hover:underline">
+        📋 查看全部待办 →
+      </router-link>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useTodoStore } from '@/stores/todo'
 import { listUsers, type User } from '@/api/auth'
-import TodoItem from '@/components/TodoItem.vue'
-import TodoEditModal from '@/components/TodoEditModal.vue'
-import type { Todo } from '@/api/todo'
-import { createTemplate } from '@/api/todo'
 import { toast } from '@/composables/useToast'
+import TodoItem from '@/components/TodoItem.vue'
+import SectionCard from '@/components/SectionCard.vue'
+import CardSkeleton from '@/components/CardSkeleton.vue'
+import type { Todo } from '@/api/todo'
 
 const auth = useAuthStore()
 const store = useTodoStore()
+const router = useRouter()
 
 const familyUsers = ref<User[]>([])
-const showModal = ref(false)
-const editingTodo = ref<Todo | null>(null)
 const quickTitle = ref('')
 
 const currentUserId = computed(() => auth.user?.ID || 0)
-
 const pendingTodos = computed(() => store.todos.filter(t => !t.Completed))
 
-const todayTodos = computed(() => {
+// 逾期待办（DueDate < 今天，未完成）
+const overdueTodos = computed(() => {
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+
+  return pendingTodos.value
+    .filter(t => {
+      if (!t.DueDate) return false
+      return new Date(t.DueDate) < today
+    })
+    .sort((a, b) => {
+      const aDue = new Date(a.DueDate!).getTime()
+      const bDue = new Date(b.DueDate!).getTime()
+      if (aDue !== bDue) return aDue - bDue  // 逾期最久的在前
+      return b.Priority - a.Priority
+    })
+})
+
+// 今天到期的待办
+const todayOnlyTodos = computed(() => {
   const today = new Date()
   today.setHours(0, 0, 0, 0)
   const tomorrow = new Date(today)
   tomorrow.setDate(tomorrow.getDate() + 1)
 
-  return pendingTodos.value.filter(t => {
-    if (!t.DueDate) return false
-    const due = new Date(t.DueDate)
-    return due >= today && due < tomorrow
-  })
+  return pendingTodos.value
+    .filter(t => {
+      if (!t.DueDate) return false
+      const due = new Date(t.DueDate)
+      return due >= today && due < tomorrow
+    })
+    .sort((a, b) => b.Priority - a.Priority)
 })
 
-const stats = computed(() => {
-  const completed = store.todos.filter(t => t.Completed).length
-  const pending = store.todos.filter(t => !t.Completed).length
-  const today = todayTodos.value.length
-  return { today, pending, completed }
+// 今日待办总数（含逾期）
+const todayTodos = computed(() => [...overdueTodos.value, ...todayOnlyTodos.value])
+
+// 最近七天：今天 <= DueDate < 今天+8天（含今天）
+const weekTodos = computed(() => {
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const dayAfter7 = new Date(today)
+  dayAfter7.setDate(dayAfter7.getDate() + 8)
+
+  return pendingTodos.value
+    .filter(t => {
+      if (!t.DueDate) return false
+      const due = new Date(t.DueDate)
+      return due >= today && due < dayAfter7
+    })
+    .sort((a, b) => {
+      const aDue = new Date(a.DueDate!).getTime()
+      const bDue = new Date(b.DueDate!).getTime()
+      if (aDue !== bDue) return aDue - bDue
+      return b.Priority - a.Priority
+    })
 })
+
+// 收集箱：无 DueDate
+const inboxTodos = computed(() => {
+  return pendingTodos.value
+    .filter(t => !t.DueDate)
+    .sort((a, b) => {
+      if (a.Priority !== b.Priority) return b.Priority - a.Priority
+      return new Date(b.CreatedAt).getTime() - new Date(a.CreatedAt).getTime()
+    })
+})
+
+function goDetail(todo: Todo) {
+  router.push(`/todos/${todo.ID}`)
+}
 
 async function loadAll() {
   await Promise.all([
@@ -143,35 +219,10 @@ async function loadFamilyUsers() {
   }
 }
 
-function openCreate() {
-  editingTodo.value = null
-  showModal.value = true
-}
-
-function openEdit(todo: Todo) {
-  editingTodo.value = todo
-  showModal.value = true
-}
-
-async function handleSave(data: any, isTemplate?: boolean) {
-  try {
-    if (editingTodo.value) {
-      await store.updateTodo(editingTodo.value.ID, data)
-    } else if (isTemplate) {
-      await createTemplate(data)
-    } else {
-      await store.createTodo(data)
-    }
-    showModal.value = false
-    await loadAll()
-  } catch (error: any) {
-    toast.error('保存失败：' + (error.message || '未知错误'))
-  }
-}
-
 async function handleToggle(todo: Todo) {
   try {
     await store.toggleComplete(todo)
+    toast.success(todo.Completed ? '已取消完成' : '已完成')
     await loadAll()
   } catch (error: any) {
     toast.error('操作失败：' + (error.message || '未知错误'))
@@ -183,7 +234,6 @@ async function handleDelete(todo: Todo) {
   try {
     await store.removeTodo(todo.ID)
     toast.success('已删除')
-    // 刷新（removeTodo 已经从列表中移除，但如果需要刷新统计等，调用加载）
     await loadAll()
   } catch (error: any) {
     toast.error('删除失败：' + (error.message || '未知错误'))
@@ -196,13 +246,29 @@ async function handleQuickAdd() {
   try {
     await store.createTodo({
       Title: title,
-      Priority: 1,
+      Priority: 2,
       AssigneeID: currentUserId.value,
     })
     quickTitle.value = ''
+    toast.success('已添加到收集箱')
     await loadAll()
   } catch (error: any) {
     toast.error('添加失败：' + (error.message || '未知错误'))
+  }
+}
+
+async function handlePostpone(todo: Todo) {
+  try {
+    // 顺延到今天（本地时区中午 12 点，避免跨时区时日期偏移）
+    const today = new Date()
+    today.setHours(12, 0, 0, 0)
+    await store.updateTodo(todo.ID, {
+      DueDate: today.toISOString(),
+    })
+    toast.success('已顺延到今天')
+    await loadAll()
+  } catch (error: any) {
+    toast.error('操作失败：' + (error.message || '未知错误'))
   }
 }
 
