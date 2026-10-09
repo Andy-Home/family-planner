@@ -148,10 +148,6 @@ func (r *TodoRepo) FindTodoByID(familyID, id uint) (*model.Todo, error) {
 		return &todo, err
 	}
 
-	if err != nil {
-		return &todo, err
-	}
-
 	list := []model.Todo{todo}
 	r.fillHasAttachment(list)
 	todo = list[0]
@@ -265,6 +261,19 @@ func (r *TodoRepo) DeleteTemplate(familyID, id uint) error {
 		}
 		return tx.Where("family_id = ?", familyID).Delete(&model.TodoTemplate{}, id).Error
 	})
+}
+
+// CountPendingByTemplate 统计某模板下未完成的实例数（排除指定 ID）
+func (r *TodoRepo) CountPendingByTemplate(familyID, templateID, excludeID uint) (int64, error) {
+	var count int64
+	q := r.db.Model(&model.Todo{}).
+		Where("family_id = ? AND template_id = ? AND completed = ?",
+			familyID, templateID, false)
+	if excludeID > 0 {
+		q = q.Where("id <> ?", excludeID)
+	}
+	err := q.Count(&count).Error
+	return count, err
 }
 
 // ============ 附件 ============

@@ -33,13 +33,13 @@ export interface Todo {
   DueDate: string | null
   Completed: boolean
   CompletedAt: string | null
+  HasAttachment?: boolean
+  Template?: TodoTemplate | null 
   Category?: TodoCategory | null
   Tags?: TodoTag[] | null
-  HasAttachment?: boolean
   CreatedAt: string
   UpdatedAt: string
 }
-
 export interface TodoFilter {
   status?: 'all' | 'pending' | 'completed'
   category_id?: number

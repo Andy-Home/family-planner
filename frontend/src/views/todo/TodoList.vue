@@ -143,12 +143,15 @@ async function handleToggle(todo: Todo) {
 }
 
 async function handleDelete(todo: Todo) {
-  if (!confirm(`确定删除「${todo.Title}」吗？`)) return
+  let msg = `确定删除「${todo.Title}」吗？`
+  if (todo.TemplateID > 0 && !todo.Completed) {
+    msg = `这是重复任务的最后一次。\n删除后将不再自动生成新的任务。\n\n确定删除「${todo.Title}」吗？`
+  }
+  if (!confirm(msg)) return
   try {
     await store.removeTodo(todo.ID)
     toast.success('已删除')
-    // 刷新（removeTodo 已经从列表中移除，但如果需要刷新统计等，调用加载）
-    await loadList() 
+    await loadList()
   } catch (error: any) {
     toast.error('删除失败：' + (error.message || '未知错误'))
   }

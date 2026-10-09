@@ -219,13 +219,17 @@ func (h *TodoHandler) GetTodo(c *gin.Context) {
 }
 
 type UpdateTodoReq struct {
-	Title       *string    `json:"Title"`
-	Description *string    `json:"Description"`
-	CategoryID  *uint      `json:"CategoryID"`
-	Priority    *int       `json:"Priority"`
-	DueDate     *time.Time `json:"DueDate"`
-	AssigneeID  *uint      `json:"AssigneeID"`
-	TagIDs      []uint     `json:"TagIDs"`
+	Title             *string    `json:"Title"`
+	Description       *string    `json:"Description"`
+	CategoryID        *uint      `json:"CategoryID"`
+	Priority          *int       `json:"Priority"`
+	DueDate           *time.Time `json:"DueDate"`
+	AssigneeID        *uint      `json:"AssigneeID"`
+	TagIDs            []uint     `json:"TagIDs"`
+	RepeatType        *string    `json:"RepeatType"`
+	RepeatInterval    *int       `json:"RepeatInterval"`
+	RepeatDaysOfWeek  *string    `json:"RepeatDaysOfWeek"`
+	RepeatDaysOfMonth *string    `json:"RepeatDaysOfMonth"`
 }
 
 func (h *TodoHandler) UpdateTodo(c *gin.Context) {
@@ -242,13 +246,17 @@ func (h *TodoHandler) UpdateTodo(c *gin.Context) {
 		return
 	}
 	if err := h.svc.UpdateTodo(familyID, userID, uint(id), service.UpdateTodoReq{
-		Title:       req.Title,
-		Description: req.Description,
-		CategoryID:  req.CategoryID,
-		Priority:    req.Priority,
-		DueDate:     req.DueDate,
-		AssigneeID:  req.AssigneeID,
-		TagIDs:      req.TagIDs,
+		Title:             req.Title,
+		Description:       req.Description,
+		CategoryID:        req.CategoryID,
+		Priority:          req.Priority,
+		DueDate:           req.DueDate,
+		AssigneeID:        req.AssigneeID,
+		TagIDs:            req.TagIDs,
+		RepeatType:        req.RepeatType,
+		RepeatInterval:    req.RepeatInterval,
+		RepeatDaysOfWeek:  req.RepeatDaysOfWeek,
+		RepeatDaysOfMonth: req.RepeatDaysOfMonth,
 	}); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return

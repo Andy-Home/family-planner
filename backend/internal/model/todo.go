@@ -8,17 +8,18 @@ import (
 
 type Todo struct {
 	gorm.Model
-	FamilyID      uint       `gorm:"index;not null"`
-	TemplateID    uint       `gorm:"index;default:0"` // 0 表示非重复任务
-	CreatorID     uint       `gorm:"index;not null"`
-	AssigneeID    uint       `gorm:"index;not null"`
-	Title         string     `gorm:"type:varchar(200);not null"`
-	Description   string     `gorm:"type:text"`
-	CategoryID    uint       `gorm:"index"`
-	Priority      int        `gorm:"default:1"`
-	DueDate       *time.Time `gorm:"index"`
-	Completed     bool       `gorm:"default:false;index"`
-	HasAttachment bool       `gorm:"-" json:"HasAttachment"`
+	FamilyID      uint          `gorm:"index;not null"`
+	TemplateID    uint          `gorm:"index;default:0"` // 0 表示非重复任务
+	CreatorID     uint          `gorm:"index;not null"`
+	AssigneeID    uint          `gorm:"index;not null"`
+	Title         string        `gorm:"type:varchar(200);not null"`
+	Description   string        `gorm:"type:text"`
+	CategoryID    uint          `gorm:"index"`
+	Priority      int           `gorm:"default:1"`
+	DueDate       *time.Time    `gorm:"index"`
+	Completed     bool          `gorm:"default:false;index"`
+	HasAttachment bool          `gorm:"-" json:"HasAttachment"`
+	Template      *TodoTemplate `gorm:"-" json:"Template,omitempty"`
 	CompletedAt   *time.Time
 
 	Category *TodoCategory `gorm:"foreignKey:CategoryID"`

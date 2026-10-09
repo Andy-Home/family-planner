@@ -140,15 +140,12 @@
         </select>
       </div>
 
-      <!-- 重复（仅新建） -->
-      <div v-if="isNew">
-        <RepeatPicker v-model="repeatForm" />
-      </div>
-
-      <!-- 模板提示 -->
-      <div v-else-if="todo?.TemplateID && todo.TemplateID > 0"
-        class="p-3 bg-purple-50 rounded-xl border border-purple-100 text-xs text-purple-700">
-        🔁 这是重复任务，重复规则由模板控制
+      <!-- 重复设置 -->
+      <div>
+        <RepeatPicker v-model="repeatForm" :disabled="!canEditRepeat" />
+        <div v-if="!canEditRepeat" class="text-xs text-gray-400 mt-1">
+          💡 只有重复任务的最后一条可以修改规则
+        </div>
       </div>
 
       <!-- 附件 -->
@@ -237,10 +234,19 @@ function initFormFromTodo(t: Todo | null) {
   }
 }
 
+const canEditRepeat = computed(() => {
+  // 新建时总能编辑
+  if (isNew.value) return true
+  // 编辑时，只有未完成的重复任务实例才能改
+  if (todo.value && todo.value.TemplateID > 0 && !todo.value.Completed) return true
+  return false
+})
+
 async function loadTodo() {
   if (isNew.value) {
     todo.value = null
     initFormFromTodo(null)
+    repeatForm.value = emptyRepeatForm()
     return
   }
   const id = Number(route.params.id)
@@ -253,6 +259,17 @@ async function loadTodo() {
     const t = await getTodo(id)
     todo.value = t
     initFormFromTodo(t)
+    // 同步重复规则到 repeatForm
+    if (t.Template) {
+      repeatForm.value = {
+        RepeatType: t.Template.RepeatType,
+        RepeatInterval: t.Template.RepeatInterval,
+        RepeatDaysOfWeek: t.Template.RepeatDaysOfWeek || '',
+        RepeatDaysOfMonth: t.Template.RepeatDaysOfMonth || '',
+      }
+    } else {
+      repeatForm.value = emptyRepeatForm()
+    }
   } catch (error: any) {
     toast.error('加载失败：' + (error.message || '未知错误'))
     router.replace('/todos')
@@ -277,7 +294,7 @@ async function handleSave() {
     return
   }
 
-  const baseData = {
+  const baseData: any = {
     Title: form.value.Title.trim(),
     Description: form.value.Description.trim(),
     Priority: form.value.Priority,
@@ -287,22 +304,25 @@ async function handleSave() {
     AssigneeID: form.value.AssigneeID,
   }
 
+  // 如果允许编辑重复规则，一并提交
+  if (canEditRepeat.value && repeatForm.value.RepeatType !== 'none') {
+    const err = validateRepeatForm(repeatForm.value)
+    if (err) {
+      toast.warning(err)
+      return
+    }
+    baseData.RepeatType = repeatForm.value.RepeatType
+    baseData.RepeatInterval = repeatForm.value.RepeatInterval
+    baseData.RepeatDaysOfWeek = repeatForm.value.RepeatDaysOfWeek
+    baseData.RepeatDaysOfMonth = repeatForm.value.RepeatDaysOfMonth
+  }
+
   saving.value = true
   try {
     if (isNew.value) {
       if (repeatForm.value.RepeatType !== 'none') {
-        const err = validateRepeatForm(repeatForm.value)
-        if (err) {
-          toast.warning(err)
-          saving.value = false
-          return
-        }
         await createTemplate({
           ...baseData,
-          RepeatType: repeatForm.value.RepeatType,
-          RepeatInterval: repeatForm.value.RepeatInterval,
-          RepeatDaysOfWeek: repeatForm.value.RepeatDaysOfWeek,
-          RepeatDaysOfMonth: repeatForm.value.RepeatDaysOfMonth,
           StartDate: baseData.DueDate,
         })
         toast.success('重复任务已创建')
@@ -344,7 +364,14 @@ async function handleToggleComplete() {
 
 async function handleDelete() {
   if (!todo.value) return
-  if (!confirm(`确定删除「${todo.value.Title}」吗？`)) return
+
+  // 根据是否是重复任务显示不同的确认文案
+  let msg = `确定删除「${todo.value.Title}」吗？`
+  if (todo.value.TemplateID > 0 && !todo.value.Completed) {
+    msg = `这是重复任务的最后一次。\n删除后将不再自动生成新的任务。\n\n确定删除「${todo.value.Title}」吗？`
+  }
+
+  if (!confirm(msg)) return
   try {
     await deleteTodo(todo.value.ID)
     toast.success('已删除')

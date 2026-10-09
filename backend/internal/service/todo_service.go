@@ -151,17 +151,27 @@ func (s *TodoService) GetTodo(familyID, currentUserID, id uint) (*model.Todo, er
 	if todo.CreatorID != currentUserID && todo.AssigneeID != currentUserID {
 		return nil, errors.New("无权访问该待办")
 	}
+	// 填充模板信息
+	if todo.TemplateID > 0 {
+		if tpl, err := s.repo.FindTemplateByID(familyID, todo.TemplateID); err == nil {
+			todo.Template = tpl
+		}
+	}
 	return todo, nil
 }
 
 type UpdateTodoReq struct {
-	Title       *string
-	Description *string
-	CategoryID  *uint
-	Priority    *int
-	DueDate     *time.Time
-	AssigneeID  *uint
-	TagIDs      []uint
+	Title             *string
+	Description       *string
+	CategoryID        *uint
+	Priority          *int
+	DueDate           *time.Time
+	AssigneeID        *uint
+	TagIDs            []uint
+	RepeatType        *string
+	RepeatInterval    *int
+	RepeatDaysOfWeek  *string
+	RepeatDaysOfMonth *string
 }
 
 func (s *TodoService) UpdateTodo(familyID, currentUserID, id uint, req UpdateTodoReq) error {
@@ -172,6 +182,8 @@ func (s *TodoService) UpdateTodo(familyID, currentUserID, id uint, req UpdateTod
 	if todo.CreatorID != currentUserID && todo.AssigneeID != currentUserID {
 		return errors.New("无权编辑该待办")
 	}
+
+	// 更新实例字段（DueDate 只作用于当前实例）
 	if req.Title != nil {
 		todo.Title = *req.Title
 	}
@@ -179,7 +191,6 @@ func (s *TodoService) UpdateTodo(familyID, currentUserID, id uint, req UpdateTod
 		todo.Description = *req.Description
 	}
 	if req.CategoryID != nil {
-		// 0 归并到默认分类
 		if *req.CategoryID == 0 {
 			defCat, err := s.repo.EnsureDefaultCategory(familyID)
 			if err != nil {
@@ -203,7 +214,66 @@ func (s *TodoService) UpdateTodo(familyID, currentUserID, id uint, req UpdateTod
 		}
 		todo.AssigneeID = *req.AssigneeID
 	}
-	return s.repo.UpdateTodo(todo, req.TagIDs)
+
+	if err := s.repo.UpdateTodo(todo, req.TagIDs); err != nil {
+		return err
+	}
+
+	// 如果是重复任务实例，同步到模板（除 DueDate）
+	if todo.TemplateID > 0 {
+		if err := s.syncToTemplate(familyID, todo, req); err != nil {
+			// 同步失败不阻塞主流程，但记录日志
+			fmt.Printf("[WARN] 同步模板失败 template=%d: %v\n", todo.TemplateID, err)
+		}
+	}
+
+	return nil
+}
+
+// syncToTemplate 将实例的字段变更同步到模板（除 DueDate）
+func (s *TodoService) syncToTemplate(familyID uint, todo *model.Todo, req UpdateTodoReq) error {
+	tpl, err := s.repo.FindTemplateByID(familyID, todo.TemplateID)
+	if err != nil {
+		return err
+	}
+
+	if req.Title != nil {
+		tpl.Title = *req.Title
+	}
+	if req.Description != nil {
+		tpl.Description = *req.Description
+	}
+	if req.CategoryID != nil {
+		tpl.CategoryID = todo.CategoryID
+	}
+	if req.Priority != nil {
+		tpl.Priority = *req.Priority
+	}
+	if req.AssigneeID != nil {
+		tpl.AssigneeID = *req.AssigneeID
+	}
+	if req.TagIDs != nil {
+		if len(req.TagIDs) > 0 {
+			b, _ := json.Marshal(req.TagIDs)
+			tpl.TagIDsJSON = string(b)
+		} else {
+			tpl.TagIDsJSON = ""
+		}
+	}
+	if req.RepeatType != nil {
+		tpl.RepeatType = *req.RepeatType
+	}
+	if req.RepeatInterval != nil {
+		tpl.RepeatInterval = *req.RepeatInterval
+	}
+	if req.RepeatDaysOfWeek != nil {
+		tpl.RepeatDaysOfWeek = *req.RepeatDaysOfWeek
+	}
+	if req.RepeatDaysOfMonth != nil {
+		tpl.RepeatDaysOfMonth = *req.RepeatDaysOfMonth
+	}
+
+	return s.repo.UpdateTemplate(tpl)
 }
 
 func (s *TodoService) DeleteTodo(familyID, currentUserID, id uint) error {
@@ -214,6 +284,16 @@ func (s *TodoService) DeleteTodo(familyID, currentUserID, id uint) error {
 	if todo.CreatorID != currentUserID && todo.AssigneeID != currentUserID {
 		return errors.New("无权删除该待办")
 	}
+
+	// 如果是未完成的重复任务实例，且是最后一个（链尾），则同时删除模板
+	if todo.TemplateID > 0 && !todo.Completed {
+		remaining, err := s.repo.CountPendingByTemplate(familyID, todo.TemplateID, todo.ID)
+		if err == nil && remaining == 0 {
+			// 没有其他未完成实例，删除模板
+			_ = s.repo.DeleteTemplate(familyID, todo.TemplateID)
+		}
+	}
+
 	return s.repo.DeleteTodo(familyID, id)
 }
 

@@ -1,10 +1,23 @@
 <template>
   <div class="w-full space-y-4">
-    <!-- 面包屑 -->
-    <div class="flex items-center gap-2 text-sm text-gray-500">
-      <router-link to="/" class="hover:text-purple-600">🏠 首页</router-link>
-      <span>/</span>
-      <span class="text-gray-700 font-medium">📝 待办事项</span>
+    <!-- 面包屑 + 工具入口 -->
+    <div class="flex items-center justify-between flex-wrap gap-3">
+      <div class="flex items-center gap-2 text-sm text-gray-500">
+        <router-link to="/" class="hover:text-purple-600">🏠 首页</router-link>
+        <span>/</span>
+        <span class="text-gray-700 font-medium">📝 待办事项</span>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <router-link to="/todos/categories"
+          class="text-xs px-3 py-1.5 rounded-lg bg-white border border-gray-200 text-gray-600 hover:border-purple-300 hover:text-purple-600 transition flex items-center gap-1">
+          📚 分类
+        </router-link>
+        <router-link to="/todos/tags"
+          class="text-xs px-3 py-1.5 rounded-lg bg-white border border-gray-200 text-gray-600 hover:border-purple-300 hover:text-purple-600 transition flex items-center gap-1">
+          🏷️ 标签
+        </router-link>
+      </div>
     </div>
 
     <!-- 快速添加 + 详细添加 -->
@@ -230,7 +243,11 @@ async function handleToggle(todo: Todo) {
 }
 
 async function handleDelete(todo: Todo) {
-  if (!confirm(`确定删除「${todo.Title}」吗？`)) return
+  let msg = `确定删除「${todo.Title}」吗？`
+  if (todo.TemplateID > 0 && !todo.Completed) {
+    msg = `这是重复任务的最后一次。\n删除后将不再自动生成新的任务。\n\n确定删除「${todo.Title}」吗？`
+  }
+  if (!confirm(msg)) return
   try {
     await store.removeTodo(todo.ID)
     toast.success('已删除')

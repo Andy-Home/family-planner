@@ -38,17 +38,17 @@ var RoleDefaultPermissions = map[string][]string{
 		PermCourseRead, PermCourseWrite,
 		PermChildRead, PermChildWrite,
 		PermWorkoutReadOwn, PermWorkoutWrite,
-		PermTodoReadOwn, PermTodoWrite, PermTodoDelete, PermTodoUpload,
+		PermTodoReadOwn, PermTodoWrite, PermTodoDelete, PermTodoCategory, PermTodoUpload,
 		PermAdminExport,
 	},
 	RoleViewer: {
 		PermCourseRead, PermChildRead, PermWorkoutReadOwn,
-		PermTodoReadOwn,
+		PermTodoReadOwn, PermTodoCategory,
 	},
 	RoleChild: {
 		PermCourseRead,
 		PermWorkoutReadOwn, PermWorkoutWrite,
-		PermTodoReadOwn, PermTodoWrite, PermTodoDelete, PermTodoUpload,
+		PermTodoReadOwn, PermTodoWrite, PermTodoDelete, PermTodoCategory, PermTodoUpload,
 	},
 }
 

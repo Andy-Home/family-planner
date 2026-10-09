@@ -3,6 +3,8 @@
         <div class="flex items-center gap-2 text-sm text-gray-500">
             <router-link to="/" class="hover:text-purple-600">🏠 首页</router-link>
             <span>/</span>
+            <router-link to="/todos" class="hover:text-purple-600">📝 待办事项</router-link>
+            <span>/</span>
             <span class="text-gray-700 font-medium">📚 分类管理</span>
         </div>
 

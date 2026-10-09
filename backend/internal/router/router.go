@@ -144,15 +144,7 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 				todos.POST("/:id/attachments", middleware.RequirePermission(util.PermTodoUpload), todoHandler.UploadAttachment)
 				todos.DELETE("/:id/attachments/:aid", middleware.RequirePermission(util.PermTodoDelete), todoHandler.DeleteAttachment)
 			}
-
-			// ==== 重复任务模板 ====
-			templates := authed.Group("/todo-templates")
-			{
-				templates.GET("", todoHandler.ListTemplates)
-				templates.POST("", middleware.RequirePermission(util.PermTodoWrite), todoHandler.CreateTemplate)
-				templates.PUT("/:id", middleware.RequirePermission(util.PermTodoWrite), todoHandler.UpdateTemplate)
-				templates.DELETE("/:id", middleware.RequirePermission(util.PermTodoDelete), todoHandler.DeleteTemplate)
-			}
+			authed.POST("/todo-templates", middleware.RequirePermission(util.PermTodoWrite), todoHandler.CreateTemplate)
 
 			// ==== 附件下载 ====
 			attachments := authed.Group("/attachments")
