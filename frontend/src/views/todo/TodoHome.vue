@@ -58,7 +58,7 @@
             leave-to-class="opacity-0 -translate-x-4" move-class="transition duration-200">
             <TodoItem v-for="todo in overdueTodos" :key="todo.ID" :todo="todo" :current-user-id="currentUserId"
               :family-users="familyUsers" @edit="goDetail(todo)" @toggle="handleToggle" @delete="handleDelete"
-              @postpone="handlePostpone" />
+              @postpone="handlePostpone" @abandon="handleAbandon" @unabandon="handleUnabandon" />
           </TransitionGroup>
         </div>
 
@@ -77,8 +77,53 @@
             leave-to-class="opacity-0 -translate-x-4" move-class="transition duration-200">
             <TodoItem v-for="todo in todayOnlyTodos" :key="todo.ID" :todo="todo" :current-user-id="currentUserId"
               :family-users="familyUsers" @edit="goDetail(todo)" @toggle="handleToggle" @delete="handleDelete"
-              @postpone="handlePostpone" />
+              @abandon="handleAbandon" @unabandon="handleUnabandon" @postpone="handlePostpone" />
           </TransitionGroup>
+        </div>
+
+        <!-- 今日已完成 -->
+        <div v-if="todayCompleted.length > 0" class="border-t border-dashed border-gray-200 mt-3 pt-3">
+          <div class="text-xs text-green-600 font-medium mb-2 flex items-center gap-1">
+            ✅ 今日已完成（{{ todayCompleted.length }}）
+          </div>
+          <div class="space-y-2">
+            <div v-for="todo in todayCompleted" :key="todo.ID"
+              class="flex items-center gap-2 p-2 rounded-lg bg-green-50/30 border border-green-100/50 cursor-pointer hover:bg-green-50 transition"
+              @click="goDetail(todo)">
+              <span class="text-sm text-green-500">✓</span>
+              <span class="flex-1 text-sm text-gray-500 line-through truncate">
+                {{ todo.Title }}
+              </span>
+              <span class="text-xs text-gray-400 flex-shrink-0">
+                {{ formatTime(todo.CompletedAt!) }} 完成
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 今日已放弃 -->
+        <div v-if="todayAbandoned.length > 0" class="border-t border-dashed border-gray-200 mt-3 pt-3">
+          <div class="text-xs text-gray-500 font-medium mb-2 flex items-center gap-1">
+            🚫 今日已放弃（{{ todayAbandoned.length }}）
+          </div>
+          <div class="space-y-2">
+            <div v-for="todo in todayAbandoned" :key="todo.ID"
+              class="flex items-center gap-2 p-2 rounded-lg bg-gray-50 border border-gray-100 cursor-pointer hover:bg-gray-100 transition group"
+              @click="goDetail(todo)">
+              <span class="text-sm text-gray-400">🚫</span>
+              <span class="flex-1 text-sm text-gray-400 line-through italic truncate">
+                {{ todo.Title }}
+              </span>
+              <span class="text-xs text-gray-400 flex-shrink-0">
+                {{ formatTime(todo.AbandonedAt!) }} 放弃
+              </span>
+              <button @click.stop="handleUnabandon(todo)"
+                class="text-xs text-blue-500 hover:text-blue-600 opacity-0 group-hover:opacity-100 transition"
+                title="恢复">
+                ↩️
+              </button>
+            </div>
+          </div>
         </div>
       </SectionCard>
 
@@ -93,7 +138,8 @@
           leave-active-class="transition duration-150 ease-in absolute" leave-from-class="opacity-100"
           leave-to-class="opacity-0 -translate-x-4" move-class="transition duration-200">
           <TodoItem v-for="todo in weekTodos" :key="todo.ID" :todo="todo" :current-user-id="currentUserId"
-            :family-users="familyUsers" @edit="goDetail(todo)" @toggle="handleToggle" @delete="handleDelete" />
+            :family-users="familyUsers" @edit="goDetail(todo)" @toggle="handleToggle" @delete="handleDelete"
+            @abandon="handleAbandon" @unabandon="handleUnabandon" />
         </TransitionGroup>
       </SectionCard>
 
@@ -108,7 +154,8 @@
           leave-active-class="transition duration-150 ease-in absolute" leave-from-class="opacity-100"
           leave-to-class="opacity-0 -translate-x-4" move-class="transition duration-200">
           <TodoItem v-for="todo in inboxTodos" :key="todo.ID" :todo="todo" :current-user-id="currentUserId"
-            :family-users="familyUsers" @edit="goDetail(todo)" @toggle="handleToggle" @delete="handleDelete" />
+            :family-users="familyUsers" @edit="goDetail(todo)" @toggle="handleToggle" @delete="handleDelete"
+            @abandon="handleAbandon" @unabandon="handleUnabandon" />
         </TransitionGroup>
       </SectionCard>
     </div>
@@ -132,7 +179,12 @@ import { toast } from '@/composables/useToast'
 import TodoItem from '@/components/TodoItem.vue'
 import SectionCard from '@/components/SectionCard.vue'
 import CardSkeleton from '@/components/CardSkeleton.vue'
-import type { Todo } from '@/api/todo'
+import { abandonTodo, unabandonTodo, type Todo } from '@/api/todo'
+
+function formatTime(s: string): string {
+  const d = new Date(s)
+  return d.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
+}
 
 const auth = useAuthStore()
 const store = useTodoStore()
@@ -142,7 +194,9 @@ const familyUsers = ref<User[]>([])
 const quickTitle = ref('')
 
 const currentUserId = computed(() => auth.user?.ID || 0)
-const pendingTodos = computed(() => store.todos.filter(t => !t.Completed))
+const pendingTodos = computed(() =>
+  store.todos.filter(t => !t.Completed && !t.Abandoned)
+)
 
 // 逾期待办（DueDate < 今天，未完成）
 const overdueTodos = computed(() => {
@@ -180,6 +234,42 @@ const todayOnlyTodos = computed(() => {
 
 // 今日待办总数（含逾期）
 const todayTodos = computed(() => [...overdueTodos.value, ...todayOnlyTodos.value])
+
+// 今日已完成
+const todayCompleted = computed(() => {
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const tomorrow = new Date(today)
+  tomorrow.setDate(tomorrow.getDate() + 1)
+
+  return store.todos
+    .filter(t => {
+      if (!t.Completed || !t.CompletedAt) return false
+      const d = new Date(t.CompletedAt)
+      return d >= today && d < tomorrow
+    })
+    .sort((a, b) =>
+      new Date(b.CompletedAt!).getTime() - new Date(a.CompletedAt!).getTime()
+    )
+})
+
+// 今日已放弃
+const todayAbandoned = computed(() => {
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const tomorrow = new Date(today)
+  tomorrow.setDate(tomorrow.getDate() + 1)
+
+  return store.todos
+    .filter(t => {
+      if (!t.Abandoned || !t.AbandonedAt) return false
+      const d = new Date(t.AbandonedAt)
+      return d >= today && d < tomorrow
+    })
+    .sort((a, b) =>
+      new Date(b.AbandonedAt!).getTime() - new Date(a.AbandonedAt!).getTime()
+    )
+})
 
 // 最近七天：今天 <= DueDate < 今天+8天（含今天）
 const weekTodos = computed(() => {
@@ -283,6 +373,27 @@ async function handlePostpone(todo: Todo) {
       DueDate: today.toISOString(),
     })
     toast.success('已顺延到今天')
+    await loadAll()
+  } catch (error: any) {
+    toast.error('操作失败：' + (error.message || '未知错误'))
+  }
+}
+
+async function handleAbandon(todo: Todo) {
+  if (!confirm(`确定放弃「${todo.Title}」吗？\n放弃后不再出现在待办列表中。`)) return
+  try {
+    await abandonTodo(todo.ID)
+    toast.success('已放弃')
+    await loadAll()
+  } catch (error: any) {
+    toast.error('操作失败：' + (error.message || '未知错误'))
+  }
+}
+
+async function handleUnabandon(todo: Todo) {
+  try {
+    await unabandonTodo(todo.ID)
+    toast.success('已恢复')
     await loadAll()
   } catch (error: any) {
     toast.error('操作失败：' + (error.message || '未知错误'))

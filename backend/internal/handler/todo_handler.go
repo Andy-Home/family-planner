@@ -309,6 +309,36 @@ func (h *TodoHandler) UncompleteTodo(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"code": 0, "message": "已取消完成"})
 }
 
+func (h *TodoHandler) AbandonTodo(c *gin.Context) {
+	familyID := c.GetUint("family_id")
+	userID := c.GetUint("user_id")
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid id"})
+		return
+	}
+	if err := h.svc.AbandonTodo(familyID, userID, uint(id), true); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"code": 0, "message": "已放弃"})
+}
+
+func (h *TodoHandler) UnabandonTodo(c *gin.Context) {
+	familyID := c.GetUint("family_id")
+	userID := c.GetUint("user_id")
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid id"})
+		return
+	}
+	if err := h.svc.AbandonTodo(familyID, userID, uint(id), false); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"code": 0, "message": "已恢复"})
+}
+
 // ============ 模板 ============
 
 type CreateTemplateReq struct {

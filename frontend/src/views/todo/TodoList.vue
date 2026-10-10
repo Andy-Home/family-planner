@@ -71,7 +71,8 @@
         leave-active-class="transition duration-150 ease-in absolute" leave-from-class="opacity-100"
         leave-to-class="opacity-0 -translate-x-4" move-class="transition duration-200">
         <TodoItem v-for="todo in store.todos" :key="todo.ID" :todo="todo" :current-user-id="currentUserId"
-          :family-users="familyUsers" @edit="goDetail" @toggle="handleToggle" @delete="handleDelete" />
+          :family-users="familyUsers" @edit="goDetail" @toggle="handleToggle" @delete="handleDelete" @abandon="handleAbandon"
+  @unabandon="handleUnabandon"/>
       </TransitionGroup>
     </div>
   </div>
@@ -86,7 +87,7 @@ import { listUsers, type User } from '@/api/auth'
 import TodoItem from '@/components/TodoItem.vue'
 import TodoItemSkeleton from '@/components/TodoItemSkeleton.vue'
 import { toast } from '@/composables/useToast'
-import type { Todo } from '@/api/todo'
+import  { abandonTodo, unabandonTodo, type Todo } from '@/api/todo'
 
 const auth = useAuthStore()
 const store = useTodoStore()
@@ -102,10 +103,11 @@ const statusOptions = [
   { value: 'all', label: '全部' },
   { value: 'pending', label: '未完成' },
   { value: 'completed', label: '已完成' },
+  { value: 'abandoned', label: '已放弃' },
 ] as const
 
 const filter = reactive({
-  status: 'all' as 'all' | 'pending' | 'completed',
+  status: 'all' as 'all' | 'pending' | 'completed' | 'abandoned',
   category_id: 0,
   tag_id: 0,
   assignee_id: 0,
@@ -154,6 +156,27 @@ async function handleDelete(todo: Todo) {
     await loadList()
   } catch (error: any) {
     toast.error('删除失败：' + (error.message || '未知错误'))
+  }
+}
+
+async function handleAbandon(todo: Todo) {
+  if (!confirm(`确定放弃「${todo.Title}」吗？\n放弃后不再出现在待办列表中。`)) return
+  try {
+    await abandonTodo(todo.ID)
+    toast.success('已放弃')
+    await loadList()
+  } catch (error: any) {
+    toast.error('操作失败：' + (error.message || '未知错误'))
+  }
+}
+
+async function handleUnabandon(todo: Todo) {
+  try {
+    await unabandonTodo(todo.ID)
+    toast.success('已恢复')
+    await loadList()
+  } catch (error: any) {
+    toast.error('操作失败：' + (error.message || '未知错误'))
   }
 }
 

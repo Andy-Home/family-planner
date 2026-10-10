@@ -33,15 +33,17 @@ export interface Todo {
   DueDate: string | null
   Completed: boolean
   CompletedAt: string | null
+  Abandoned: boolean          
+  AbandonedAt: string | null 
   HasAttachment?: boolean
-  Template?: TodoTemplate | null 
+  Template?: TodoTemplate | null
   Category?: TodoCategory | null
   Tags?: TodoTag[] | null
   CreatedAt: string
   UpdatedAt: string
 }
 export interface TodoFilter {
-  status?: 'all' | 'pending' | 'completed'
+  status?: 'all' | 'pending' | 'completed'| 'abandoned'
   category_id?: number
   tag_id?: number
   assignee_id?: number
@@ -126,6 +128,10 @@ export const deleteTodo = (id: number) => api.delete(`/todos/${id}`)
 export const completeTodo = (id: number) => api.patch(`/todos/${id}/complete`)
 
 export const uncompleteTodo = (id: number) => api.patch(`/todos/${id}/uncomplete`)
+
+export const abandonTodo = (id: number) => api.patch(`/todos/${id}/abandon`)
+
+export const unabandonTodo = (id: number) => api.patch(`/todos/${id}/unabandon`)
 
 // ============ 模板 ============
 

@@ -74,26 +74,32 @@ type TodoFilter struct {
 
 func (r *TodoRepo) ListTodos(familyID, currentUserID uint, f TodoFilter) ([]model.Todo, error) {
 	var todos []model.Todo
+
 	q := r.db.Model(&model.Todo{}).
 		Preload("Category").
 		Preload("Tags").
 		Where("todos.family_id = ?", familyID)
 
-	// 可见性：我创建的 + 分配给我的
 	if f.View == "assignee" {
 		q = q.Where("todos.assignee_id = ?", currentUserID)
 	} else {
 		q = q.Where("todos.creator_id = ? OR todos.assignee_id = ?", currentUserID, currentUserID)
 	}
 
-	// 状态筛选
 	switch f.Status {
 	case "pending":
-		q = q.Where("todos.completed = ?", false)
+		q = q.Where("todos.completed = ? AND todos.abandoned = ?", false, false)
 	case "completed":
 		q = q.Where("todos.completed = ?", true)
+	case "abandoned":
+		q = q.Where("todos.abandoned = ?", true)
+	case "active":
+		// 未完成且未放弃（新增，用于首页默认列表）
+		q = q.Where("todos.completed = ? AND todos.abandoned = ?", false, false)
 	}
+	// "all" 不加额外条件
 
+	// 其他筛选不变
 	if f.CategoryID > 0 {
 		q = q.Where("todos.category_id = ?", f.CategoryID)
 	}
@@ -111,8 +117,7 @@ func (r *TodoRepo) ListTodos(familyID, currentUserID uint, f TodoFilter) ([]mode
 			Where("ttr.todo_tag_id = ?", f.TagID)
 	}
 
-	// 排序：未完成优先，优先级降序，截止日期升序（NULL 排后），创建时间降序
-	err := q.Order("todos.completed ASC, todos.priority DESC, todos.due_date IS NULL, todos.due_date ASC, todos.created_at DESC").
+	err := q.Order("todos.completed ASC, todos.abandoned ASC, todos.priority DESC, todos.due_date IS NULL, todos.due_date ASC, todos.created_at DESC").
 		Find(&todos).Error
 	if err != nil {
 		return nil, err
@@ -185,6 +190,21 @@ func (r *TodoRepo) CompleteTodo(familyID, id uint, completed bool) error {
 		updates["completed_at"] = gorm.Expr("NOW()")
 	} else {
 		updates["completed_at"] = nil
+	}
+	return r.db.Model(&model.Todo{}).
+		Where("family_id = ? AND id = ?", familyID, id).
+		Updates(updates).Error
+}
+
+func (r *TodoRepo) AbandonTodo(familyID, id uint, abandoned bool) error {
+	updates := map[string]interface{}{"abandoned": abandoned}
+	if abandoned {
+		updates["abandoned_at"] = gorm.Expr("NOW()")
+		// 放弃时同时清空完成状态（避免两个状态共存）
+		updates["completed"] = false
+		updates["completed_at"] = nil
+	} else {
+		updates["abandoned_at"] = nil
 	}
 	return r.db.Model(&model.Todo{}).
 		Where("family_id = ? AND id = ?", familyID, id).

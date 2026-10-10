@@ -29,9 +29,14 @@
           <div class="flex items-center gap-2 min-w-0">
             <span :class="[
               'text-sm font-medium truncate',
-              todo.Completed ? 'text-gray-400 line-through' : 'text-gray-800',
+              todo.Abandoned ? 'text-gray-400 line-through italic' :
+                todo.Completed ? 'text-gray-400 line-through' : 'text-gray-800',
             ]">
               {{ todo.Title }}
+            </span>
+            <span v-if="todo.Abandoned"
+              class="flex-shrink-0 text-xs font-medium text-gray-500 bg-gray-200 px-1.5 py-0.5 rounded">
+              已放弃
             </span>
             <span v-if="isOverdue"
               class="flex-shrink-0 text-xs font-medium text-red-600 bg-red-100 px-1.5 py-0.5 rounded">
@@ -102,6 +107,14 @@
                   class="w-full text-left px-3 py-1.5 hover:bg-green-50 text-gray-700 transition flex items-center gap-2">
                   {{ todo.Completed ? '↩️ 取消完成' : '✓ 标记完成' }}
                 </button>
+                <button v-if="!todo.Completed && !todo.Abandoned" @click="handleMenuClick('abandon')"
+                  class="w-full text-left px-3 py-1.5 hover:bg-orange-50 text-orange-600 transition flex items-center gap-2">
+                  🚫 放弃
+                </button>
+                <button v-if="todo.Abandoned" @click="handleMenuClick('unabandon')"
+                  class="w-full text-left px-3 py-1.5 hover:bg-blue-50 text-blue-600 transition flex items-center gap-2">
+                  ↩️ 恢复
+                </button>
                 <button @click="handleMenuClick('delete')"
                   class="w-full text-left px-3 py-1.5 hover:bg-red-50 text-red-600 transition flex items-center gap-2">
                   🗑️ 删除
@@ -133,8 +146,9 @@ const emit = defineEmits<{
   (e: 'toggle', todo: Todo): void
   (e: 'delete', todo: Todo): void
   (e: 'postpone', todo: Todo): void
+  (e: 'abandon', todo: Todo): void
+  (e: 'unabandon', todo: Todo): void
 }>()
-
 const priority = computed(() => getPriorityInfo(props.todo.Priority))
 
 const overdueDays = computed(() => {
@@ -148,7 +162,11 @@ const overdueDays = computed(() => {
 })
 
 const isOverdue = computed(() => overdueDays.value > 0)
-const barColor = computed(() => isOverdue.value ? '#ef4444' : priority.value.color)
+const barColor = computed(() => {
+  if (props.todo.Abandoned) return '#9ca3af'
+  if (isOverdue.value) return '#ef4444'
+  return priority.value.color
+})
 
 const hasTags = computed(() => props.todo.Tags && props.todo.Tags.length > 0)
 const showAssignee = computed(() => props.todo.AssigneeID !== props.currentUserId)
@@ -223,18 +241,14 @@ function toggleMenu() {
   showMenu.value = !showMenu.value
 }
 
-function handleMenuClick(action: 'edit' | 'toggle' | 'delete') {
+function handleMenuClick(action: 'edit' | 'toggle' | 'delete' | 'abandon' | 'unabandon') {
   showMenu.value = false
   switch (action) {
-    case 'edit':
-      emit('edit', props.todo)
-      break
-    case 'toggle':
-      emit('toggle', props.todo)
-      break
-    case 'delete':
-      emit('delete', props.todo)
-      break
+    case 'edit': emit('edit', props.todo); break
+    case 'toggle': emit('toggle', props.todo); break
+    case 'delete': emit('delete', props.todo); break
+    case 'abandon': emit('abandon', props.todo); break
+    case 'unabandon': emit('unabandon', props.todo); break
   }
 }
 

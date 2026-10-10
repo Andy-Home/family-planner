@@ -305,15 +305,33 @@ func (s *TodoService) CompleteTodo(familyID, currentUserID, id uint, completed b
 	if todo.CreatorID != currentUserID && todo.AssigneeID != currentUserID {
 		return errors.New("无权操作该待办")
 	}
+
+	// 完成时清空放弃状态
+	if completed {
+		_ = s.repo.AbandonTodo(familyID, id, false)
+	}
+
 	if err := s.repo.CompleteTodo(familyID, id, completed); err != nil {
 		return err
 	}
 
-	// 完成后触发链式生成
-	if completed && todo.TemplateID > 0 {
+	// 完成后触发链式生成（仅当未放弃时）
+	if completed && todo.TemplateID > 0 && !todo.Abandoned {
 		_ = s.generateNextFromTemplate(familyID, todo)
 	}
 	return nil
+}
+
+func (s *TodoService) AbandonTodo(familyID, currentUserID, id uint, abandoned bool) error {
+	todo, err := s.repo.FindTodoByID(familyID, id)
+	if err != nil {
+		return errors.New("待办不存在")
+	}
+	if todo.CreatorID != currentUserID && todo.AssigneeID != currentUserID {
+		return errors.New("无权操作该待办")
+	}
+	// 放弃链尾不终止模板（Q3-B）
+	return s.repo.AbandonTodo(familyID, id, abandoned)
 }
 
 // ============ 模板 ============

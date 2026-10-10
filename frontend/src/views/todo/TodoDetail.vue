@@ -33,6 +33,14 @@
           class="px-5 py-2 rounded-xl text-sm font-medium bg-purple-600 text-white hover:bg-purple-700 shadow-md disabled:opacity-50">
           {{ saving ? '保存中...' : '💾 保存' }}
         </button>
+        <button v-if="!isNew && todo && !todo.Abandoned && !todo.Completed" @click="handleAbandon"
+          class="px-4 py-2 rounded-xl text-sm font-medium text-orange-600 bg-orange-50 hover:bg-orange-100 transition">
+          🚫 放弃
+        </button>
+        <button v-if="!isNew && todo && todo.Abandoned" @click="handleUnabandon"
+          class="px-4 py-2 rounded-xl text-sm font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 transition">
+          ↩️ 恢复
+        </button>
       </div>
     </div>
 
@@ -54,6 +62,15 @@
         <span>此待办已完成</span>
         <span v-if="todo.CompletedAt" class="text-xs text-green-600 ml-auto">
           {{ formatDateTime(todo.CompletedAt) }}
+        </span>
+      </div>
+      <!-- 放弃态提示 -->
+      <div v-if="!isNew && todo?.Abandoned"
+        class="p-3 bg-gray-100 border border-gray-200 rounded-xl text-sm text-gray-600 flex items-center gap-2">
+        <span>🚫</span>
+        <span>此待办已放弃</span>
+        <span v-if="todo.AbandonedAt" class="text-xs text-gray-500 ml-auto">
+          {{ formatDateTime(todo.AbandonedAt) }}
         </span>
       </div>
 
@@ -171,6 +188,8 @@ import {
   completeTodo,
   uncompleteTodo,
   createTemplate,
+  abandonTodo,
+  unabandonTodo,
   type Todo,
 } from '@/api/todo'
 import { toast } from '@/composables/useToast'
@@ -378,6 +397,31 @@ async function handleDelete() {
     router.push('/todos')
   } catch (error: any) {
     toast.error('删除失败：' + (error.message || '未知错误'))
+  }
+}
+
+async function handleAbandon() {
+  if (!todo.value) return
+  if (!confirm('确定放弃此待办吗？放弃后仍可在列表底部恢复。')) return
+  try {
+    await abandonTodo(todo.value.ID)
+    toast.success('已放弃')
+    const t = await getTodo(todo.value.ID)
+    todo.value = t
+  } catch (error: any) {
+    toast.error('操作失败：' + (error.message || '未知错误'))
+  }
+}
+
+async function handleUnabandon() {
+  if (!todo.value) return
+  try {
+    await unabandonTodo(todo.value.ID)
+    toast.success('已恢复')
+    const t = await getTodo(todo.value.ID)
+    todo.value = t
+  } catch (error: any) {
+    toast.error('操作失败：' + (error.message || '未知错误'))
   }
 }
 

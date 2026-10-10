@@ -21,6 +21,8 @@ type Todo struct {
 	HasAttachment bool          `gorm:"-" json:"HasAttachment"`
 	Template      *TodoTemplate `gorm:"-" json:"Template,omitempty"`
 	CompletedAt   *time.Time
+	Abandoned     bool `gorm:"default:false;index"`
+	AbandonedAt   *time.Time
 
 	Category *TodoCategory `gorm:"foreignKey:CategoryID"`
 	Tags     []TodoTag     `gorm:"many2many:todo_tag_relations;"`
