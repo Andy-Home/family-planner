@@ -16,6 +16,7 @@ import TodoList from '@/views/todo/TodoList.vue'
 import CategoryManage from '@/views/todo/CategoryManage.vue'
 import TagManage from '@/views/todo/TagManage.vue'
 import TodoDetail from '@/views/todo/TodoDetail.vue'
+import TodoEdit from '@/views/todo/TodoEdit.vue'
 
 const routes = [
   { path: '/login', name: 'Login', component: Login, meta: { public: true } },
@@ -28,11 +29,13 @@ const routes = [
   { path: '/workouts', name: 'WorkoutHome', component: WorkoutHome },
   { path: '/settings/users', name: 'UserManage', component: UserManage, meta: { permission: 'admin:users' } },
   { path: '/todos', name: 'TodoHome', component: TodoHome },
+  { path: '/todos', name: 'TodoHome', component: TodoHome },
   { path: '/todos/all', name: 'TodoList', component: TodoList },
-  { path: '/todos/new', name: 'TodoNew', component: TodoDetail },
+  { path: '/todos/new', name: 'TodoNew', component: TodoEdit },
+  { path: '/todos/:id/edit', name: 'TodoEdit', component: TodoEdit },  // 放在 :id 之前
+  { path: '/todos/:id', name: 'TodoDetail', component: TodoDetail },
   { path: '/todos/categories', name: 'CategoryManage', component: CategoryManage },
   { path: '/todos/tags', name: 'TagManage', component: TagManage },
-  { path: '/todos/:id', name: 'TodoDetail', component: TodoDetail },
   { path: '/:pathMatch(.*)*', redirect: '/' },
 ]
 

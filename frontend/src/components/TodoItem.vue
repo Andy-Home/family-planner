@@ -25,12 +25,12 @@
     <div class="flex-1 min-w-0">
       <div class="flex items-start justify-between gap-3">
         <!-- 左侧 -->
-        <div class="flex-1 min-w-0 cursor-pointer" @click="$emit('edit', todo)">
+        <div class="flex-1 min-w-0 cursor-pointer" @click="$emit('view', todo)">
           <div class="flex items-center gap-2 min-w-0">
             <span :class="[
               'text-sm font-medium truncate',
               todo.Abandoned ? 'text-gray-400 line-through italic' :
-                todo.Completed ? 'text-gray-400 line-through' : 'text-gray-800',
+                todo.Completed ? 'text-gray-400' : 'text-gray-800',
             ]">
               {{ todo.Title }}
             </span>
@@ -142,7 +142,8 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  (e: 'edit', todo: Todo): void
+  (e: 'view', todo: Todo): void         // 进详情页
+  (e: 'edit', todo: Todo): void         // 进编辑页
   (e: 'toggle', todo: Todo): void
   (e: 'delete', todo: Todo): void
   (e: 'postpone', todo: Todo): void

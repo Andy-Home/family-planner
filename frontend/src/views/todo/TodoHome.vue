@@ -57,8 +57,8 @@
             leave-active-class="transition duration-150 ease-in absolute" leave-from-class="opacity-100"
             leave-to-class="opacity-0 -translate-x-4" move-class="transition duration-200">
             <TodoItem v-for="todo in overdueTodos" :key="todo.ID" :todo="todo" :current-user-id="currentUserId"
-              :family-users="familyUsers" @edit="goDetail(todo)" @toggle="handleToggle" @delete="handleDelete"
-              @postpone="handlePostpone" @abandon="handleAbandon" @unabandon="handleUnabandon" />
+              :family-users="familyUsers" @view="goDetail" @edit="goEdit(todo)" @toggle="handleToggle"
+              @delete="handleDelete" @postpone="handlePostpone" @abandon="handleAbandon" @unabandon="handleUnabandon" />
           </TransitionGroup>
         </div>
 
@@ -76,8 +76,8 @@
             leave-active-class="transition duration-150 ease-in absolute" leave-from-class="opacity-100"
             leave-to-class="opacity-0 -translate-x-4" move-class="transition duration-200">
             <TodoItem v-for="todo in todayOnlyTodos" :key="todo.ID" :todo="todo" :current-user-id="currentUserId"
-              :family-users="familyUsers" @edit="goDetail(todo)" @toggle="handleToggle" @delete="handleDelete"
-              @abandon="handleAbandon" @unabandon="handleUnabandon" @postpone="handlePostpone" />
+              :family-users="familyUsers" @view="goDetail" @edit="goEdit(todo)" @toggle="handleToggle"
+              @delete="handleDelete" @abandon="handleAbandon" @unabandon="handleUnabandon" @postpone="handlePostpone" />
           </TransitionGroup>
         </div>
 
@@ -91,7 +91,7 @@
               class="flex items-center gap-2 p-2 rounded-lg bg-green-50/30 border border-green-100/50 cursor-pointer hover:bg-green-50 transition"
               @click="goDetail(todo)">
               <span class="text-sm text-green-500">✓</span>
-              <span class="flex-1 text-sm text-gray-500 line-through truncate">
+              <span class="flex-1 text-sm text-gray-500 truncate">
                 {{ todo.Title }}
               </span>
               <span class="text-xs text-gray-400 flex-shrink-0">
@@ -111,7 +111,7 @@
               class="flex items-center gap-2 p-2 rounded-lg bg-gray-50 border border-gray-100 cursor-pointer hover:bg-gray-100 transition group"
               @click="goDetail(todo)">
               <span class="text-sm text-gray-400">🚫</span>
-              <span class="flex-1 text-sm text-gray-400 line-through italic truncate">
+              <span class="flex-1 text-sm text-gray-400 italic truncate">
                 {{ todo.Title }}
               </span>
               <span class="text-xs text-gray-400 flex-shrink-0">
@@ -138,8 +138,8 @@
           leave-active-class="transition duration-150 ease-in absolute" leave-from-class="opacity-100"
           leave-to-class="opacity-0 -translate-x-4" move-class="transition duration-200">
           <TodoItem v-for="todo in weekTodos" :key="todo.ID" :todo="todo" :current-user-id="currentUserId"
-            :family-users="familyUsers" @edit="goDetail(todo)" @toggle="handleToggle" @delete="handleDelete"
-            @abandon="handleAbandon" @unabandon="handleUnabandon" />
+            :family-users="familyUsers" @view="goDetail" @edit="goEdit(todo)" @toggle="handleToggle"
+            @delete="handleDelete" @abandon="handleAbandon" @unabandon="handleUnabandon" />
         </TransitionGroup>
       </SectionCard>
 
@@ -154,8 +154,8 @@
           leave-active-class="transition duration-150 ease-in absolute" leave-from-class="opacity-100"
           leave-to-class="opacity-0 -translate-x-4" move-class="transition duration-200">
           <TodoItem v-for="todo in inboxTodos" :key="todo.ID" :todo="todo" :current-user-id="currentUserId"
-            :family-users="familyUsers" @edit="goDetail(todo)" @toggle="handleToggle" @delete="handleDelete"
-            @abandon="handleAbandon" @unabandon="handleUnabandon" />
+            :family-users="familyUsers" @view="goDetail" @edit="goEdit(todo)" @toggle="handleToggle"
+            @delete="handleDelete" @abandon="handleAbandon" @unabandon="handleUnabandon" />
         </TransitionGroup>
       </SectionCard>
     </div>
@@ -304,6 +304,10 @@ const inboxTodos = computed(() => {
 
 function goDetail(todo: Todo) {
   router.push(`/todos/${todo.ID}`)
+}
+
+function goEdit(todo: Todo) {
+  router.push(`/todos/${todo.ID}/edit`)
 }
 
 async function loadAll() {

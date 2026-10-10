@@ -162,9 +162,22 @@ func (r *TodoRepo) FindTodoByID(familyID, id uint) (*model.Todo, error) {
 
 func (r *TodoRepo) UpdateTodo(todo *model.Todo, tagIDs []uint) error {
 	return r.db.Transaction(func(tx *gorm.DB) error {
-		if err := tx.Save(todo).Error; err != nil {
+		updates := map[string]interface{}{
+			"title":        todo.Title,
+			"description":  todo.Description,
+			"category_id":  todo.CategoryID,
+			"priority":     todo.Priority,
+			"due_date":     todo.DueDate,
+			"assignee_id":  todo.AssigneeID,
+			"completed":    todo.Completed,
+			"completed_at": todo.CompletedAt,
+			"abandoned":    todo.Abandoned,
+			"abandoned_at": todo.AbandonedAt,
+		}
+		if err := tx.Model(&model.Todo{}).Where("id = ?", todo.ID).Updates(updates).Error; err != nil {
 			return err
 		}
+
 		if tagIDs != nil {
 			var tags []model.TodoTag
 			if len(tagIDs) > 0 {

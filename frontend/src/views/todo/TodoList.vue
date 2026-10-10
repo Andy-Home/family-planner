@@ -71,8 +71,8 @@
         leave-active-class="transition duration-150 ease-in absolute" leave-from-class="opacity-100"
         leave-to-class="opacity-0 -translate-x-4" move-class="transition duration-200">
         <TodoItem v-for="todo in store.todos" :key="todo.ID" :todo="todo" :current-user-id="currentUserId"
-          :family-users="familyUsers" @edit="goDetail" @toggle="handleToggle" @delete="handleDelete" @abandon="handleAbandon"
-  @unabandon="handleUnabandon"/>
+          :family-users="familyUsers" @view="goDetail" @edit="goEdit(todo)" @toggle="handleToggle"
+          @delete="handleDelete" @abandon="handleAbandon" @unabandon="handleUnabandon" />
       </TransitionGroup>
     </div>
   </div>
@@ -87,7 +87,7 @@ import { listUsers, type User } from '@/api/auth'
 import TodoItem from '@/components/TodoItem.vue'
 import TodoItemSkeleton from '@/components/TodoItemSkeleton.vue'
 import { toast } from '@/composables/useToast'
-import  { abandonTodo, unabandonTodo, type Todo } from '@/api/todo'
+import { abandonTodo, unabandonTodo, type Todo } from '@/api/todo'
 
 const auth = useAuthStore()
 const store = useTodoStore()
@@ -132,6 +132,10 @@ function openCreate() {
 
 function goDetail(todo: Todo) {
   router.push(`/todos/${todo.ID}`)
+}
+
+function goEdit(todo: Todo) {
+  router.push(`/todos/${todo.ID}/edit`)
 }
 
 async function handleToggle(todo: Todo) {

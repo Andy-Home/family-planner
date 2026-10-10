@@ -179,6 +179,9 @@ func (s *TodoService) UpdateTodo(familyID, currentUserID, id uint, req UpdateTod
 	if err != nil {
 		return errors.New("待办不存在")
 	}
+
+	fmt.Printf("[DEBUG] UpdateTodo: req.CategoryID=%v, todo.CategoryID(before)=%d\n",
+		req.CategoryID, todo.CategoryID)
 	if todo.CreatorID != currentUserID && todo.AssigneeID != currentUserID {
 		return errors.New("无权编辑该待办")
 	}
@@ -191,6 +194,7 @@ func (s *TodoService) UpdateTodo(familyID, currentUserID, id uint, req UpdateTod
 		todo.Description = *req.Description
 	}
 	if req.CategoryID != nil {
+		fmt.Printf("[DEBUG] new CategoryID value = %d\n", *req.CategoryID)
 		if *req.CategoryID == 0 {
 			defCat, err := s.repo.EnsureDefaultCategory(familyID)
 			if err != nil {
@@ -200,6 +204,7 @@ func (s *TodoService) UpdateTodo(familyID, currentUserID, id uint, req UpdateTod
 		} else {
 			todo.CategoryID = *req.CategoryID
 		}
+		fmt.Printf("[DEBUG] todo.CategoryID after assign = %d\n", todo.CategoryID)
 	}
 	if req.Priority != nil {
 		todo.Priority = *req.Priority
