@@ -335,27 +335,30 @@ func (s *TodoService) CompleteTodo(familyID, currentUserID, id uint, completed b
 		_ = s.repo.AbandonTodo(familyID, id, false)
 	}
 
-	// 记录是否从"未完成"变为"完成"
-	wasPending := !todo.Completed
+	wasCompleted := todo.Completed
 
 	if err := s.repo.CompleteTodo(familyID, id, completed); err != nil {
 		return err
 	}
 
-	// 从未完成 → 完成：发放积分（幂等）
-	if completed && wasPending && !todo.PointsAwarded {
-		// 积分
+	// 从未完成 → 完成：发放积分和碎片
+	if completed && !wasCompleted {
 		_ = s.pointService.AwardPoints(familyID, todo)
-		// 碎片
 		_ = s.fragmentService.AwardFragmentsForCompletion(familyID, todo)
-		// 标记
 		_ = s.repo.MarkPointsAwarded(id)
+		// 生成下一个
+		if todo.TemplateID > 0 && !todo.Abandoned {
+			_ = s.generateNextFromTemplate(familyID, todo)
+		}
 	}
 
-	// 完成后触发链式生成
-	if completed && todo.TemplateID > 0 && !todo.Abandoned {
-		_ = s.generateNextFromTemplate(familyID, todo)
+	// 从完成 → 未完成：撤销积分和碎片
+	if !completed && wasCompleted {
+		_ = s.pointService.RevokePoints(familyID, todo)
+		_ = s.fragmentService.RevokeFragments(familyID, todo)
+		_ = s.repo.ResetPointsAwarded(id)
 	}
+
 	return nil
 }
 
@@ -546,14 +549,30 @@ func (s *TodoService) DeleteTemplate(familyID, id uint) error {
 func (s *TodoService) generateNextFromTemplate(familyID uint, currentTodo *model.Todo) error {
 	tpl, err := s.repo.FindTemplateByID(familyID, currentTodo.TemplateID)
 	if err != nil {
-		return nil // 模板已删除，忽略
+		return nil // 模板已删除
 	}
 	if !tpl.Active {
 		return nil
 	}
 
+	// 关键：检查是否已有未完成的其他实例
+	hasPending, err := s.repo.HasPendingInstance(familyID, currentTodo.TemplateID, currentTodo.ID)
+	if err != nil {
+		return err
+	}
+	if hasPending {
+		// 链已经延伸，不再生成
+		return nil
+	}
+
 	// 计算下一个截止日期
-	nextDue := calculateNextDueDate(currentTodo.DueDate, tpl.RepeatType, tpl.RepeatInterval, tpl.RepeatDaysOfWeek, tpl.RepeatDaysOfMonth)
+	nextDue := calculateNextDueDate(
+		currentTodo.DueDate,
+		tpl.RepeatType,
+		tpl.RepeatInterval,
+		tpl.RepeatDaysOfWeek,
+		tpl.RepeatDaysOfMonth,
+	)
 	if nextDue == nil {
 		return nil
 	}
@@ -565,16 +584,17 @@ func (s *TodoService) generateNextFromTemplate(familyID uint, currentTodo *model
 	}
 
 	newTodo := &model.Todo{
-		FamilyID:    familyID,
-		TemplateID:  tpl.ID,
-		CreatorID:   tpl.CreatorID,
-		AssigneeID:  tpl.AssigneeID,
-		Title:       tpl.Title,
-		Description: tpl.Description,
-		CategoryID:  tpl.CategoryID,
-		Priority:    tpl.Priority,
-		DueDate:     nextDue,
-		Completed:   false,
+		FamilyID:            familyID,
+		TemplateID:          tpl.ID,
+		CreatorID:           tpl.CreatorID,
+		AssigneeID:          tpl.AssigneeID,
+		Title:               tpl.Title,
+		Description:         tpl.Description,
+		CategoryID:          tpl.CategoryID,
+		Priority:            tpl.Priority,
+		DueDate:             nextDue,
+		Completed:           false,
+		PointsPerCompletion: tpl.PointsPerCompletion,
 	}
 	return s.repo.CreateTodo(newTodo, tagIDs)
 }

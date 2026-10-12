@@ -139,6 +139,11 @@ func (s *FragmentService) AwardFragmentsForCompletion(familyID uint, todo *model
 	return nil
 }
 
+// RevokeFragments 撤销某待办的碎片
+func (s *FragmentService) RevokeFragments(familyID uint, todo *model.Todo) error {
+	return s.repo.DeleteLogsForSource("complete", todo.ID)
+}
+
 // ============ 余额与流水 ============
 
 type FragmentBalance struct {

@@ -44,3 +44,8 @@ func (r *PointRepo) HasLogForTodo(todoID uint) (bool, error) {
 		Where("todo_id = ?", todoID).Count(&count).Error
 	return count > 0, err
 }
+
+// DeleteLogsForTodo 删除某待办的所有积分流水
+func (r *PointRepo) DeleteLogsForTodo(todoID uint) error {
+	return r.db.Where("todo_id = ?", todoID).Delete(&model.RewardPointLog{}).Error
+}

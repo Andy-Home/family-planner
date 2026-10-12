@@ -119,3 +119,9 @@ func (r *FragmentRepo) ListLogs(familyID, childUserID uint, typeID uint, limit i
 	err := q.Find(&list).Error
 	return list, err
 }
+
+// DeleteLogsForSource 删除某来源的所有碎片流水
+func (r *FragmentRepo) DeleteLogsForSource(sourceType string, sourceID uint) error {
+	return r.db.Where("source_type = ? AND source_id = ?", sourceType, sourceID).
+		Delete(&model.FragmentLog{}).Error
+}

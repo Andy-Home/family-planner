@@ -64,6 +64,11 @@ func (s *PointService) AwardPoints(familyID uint, todo *model.Todo) error {
 	return s.pointRepo.CreateLog(log)
 }
 
+// RevokePoints 撤销某待办的积分
+func (s *PointService) RevokePoints(familyID uint, todo *model.Todo) error {
+	return s.pointRepo.DeleteLogsForTodo(todo.ID)
+}
+
 // GetBalance 获取孩子的总积分
 func (s *PointService) GetBalance(familyID, childUserID uint) (int, error) {
 	return s.pointRepo.GetBalance(familyID, childUserID)

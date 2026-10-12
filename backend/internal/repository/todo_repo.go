@@ -368,3 +368,19 @@ func (r *TodoRepo) MarkPointsAwarded(id uint) error {
 	return r.db.Model(&model.Todo{}).Where("id = ?", id).
 		Update("points_awarded", true).Error
 }
+
+// HasPendingInstance 检查该模板下是否已有未完成的其他实例
+func (r *TodoRepo) HasPendingInstance(familyID, templateID, excludeID uint) (bool, error) {
+	var count int64
+	err := r.db.Model(&model.Todo{}).
+		Where("family_id = ? AND template_id = ? AND completed = ? AND abandoned = ? AND id <> ?",
+			familyID, templateID, false, false, excludeID).
+		Count(&count).Error
+	return count > 0, err
+}
+
+// ResetPointsAwarded 重置待办的积分发放标记
+func (r *TodoRepo) ResetPointsAwarded(id uint) error {
+	return r.db.Model(&model.Todo{}).Where("id = ?", id).
+		Update("points_awarded", false).Error
+}
