@@ -9,6 +9,21 @@
       <span class="text-gray-700 font-medium">⚙️ 奖励设置</span>
     </div>
 
+    <div class="grid grid-cols-3 gap-3">
+      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 text-center">
+        <div class="text-2xl font-bold text-purple-600">{{ stats.fragmentTypes }}</div>
+        <div class="text-xs text-gray-500 mt-1">碎片类型</div>
+      </div>
+      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 text-center">
+        <div class="text-2xl font-bold text-blue-600">{{ stats.fragmentRules }}</div>
+        <div class="text-xs text-gray-500 mt-1">碎片规则</div>
+      </div>
+      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 text-center">
+        <div class="text-2xl font-bold text-pink-600">{{ stats.redemptionRules }}</div>
+        <div class="text-xs text-gray-500 mt-1">兑换规则</div>
+      </div>
+    </div>
+
     <!-- 积分默认值 -->
     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
       <h2 class="text-lg font-bold mb-3">🏆 积分设置</h2>
@@ -202,7 +217,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import Modal from '@/components/Modal.vue'
 import { toast } from '@/composables/useToast'
 import {
@@ -231,6 +246,12 @@ const typeForm = ref({ Name: '', Icon: '💎', Color: '#7c3aed' })
 const showRuleModal = ref(false)
 const editingRule = ref<FragmentRule | null>(null)
 const ruleForm = ref({ TodoTemplateID: 0, FragmentTypeID: 0, AmountPerCompletion: 1 })
+
+const stats = computed(() => ({
+  fragmentTypes: fragmentTypes.value.length,
+  fragmentRules: fragmentRules.value.length,
+  redemptionRules: redemptionRules.value.length,
+}))
 
 async function loadAll() {
   try {
@@ -376,7 +397,7 @@ function openRedemptionModal(r?: RedemptionRule) {
   editingRedemption.value = r || null
   if (r) {
     let tiers: Tier[] = []
-    try { tiers = JSON.parse(r.Tiers) } catch {}
+    try { tiers = JSON.parse(r.Tiers) } catch { }
     redemptionForm.value = {
       FragmentTypeID: r.FragmentTypeID,
       RewardName: r.RewardName,

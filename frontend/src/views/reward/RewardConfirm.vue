@@ -11,7 +11,13 @@
     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
       <div class="flex items-center justify-between mb-4">
         <h2 class="text-lg font-bold">待核销的券</h2>
-        <span class="text-sm text-gray-500">{{ pendingCredits.length }} 张</span>
+        <div class="flex items-center gap-2">
+          <span class="text-sm text-gray-500">{{ pendingCredits.length }} 张</span>
+          <button v-if="pendingCredits.length > 1" @click="handleConfirmAll"
+            class="text-xs px-3 py-1.5 rounded-lg bg-green-500 text-white hover:bg-green-600 transition">
+            ✓ 全部核销
+          </button>
+        </div>
       </div>
 
       <div v-if="pendingCredits.length === 0" class="text-center py-12 text-gray-400">
@@ -19,11 +25,7 @@
         <div>没有待核销的券</div>
       </div>
       <div v-else class="space-y-3">
-        <div
-          v-for="c in pendingCredits"
-          :key="c.ID"
-          class="border border-orange-100 bg-orange-50/30 rounded-xl p-4"
-        >
+        <div v-for="c in pendingCredits" :key="c.ID" class="border border-orange-100 bg-orange-50/30 rounded-xl p-4">
           <div class="flex items-center gap-3 mb-3">
             <div class="text-2xl">🎫</div>
             <div class="flex-1">
@@ -34,16 +36,12 @@
             </div>
           </div>
           <div class="flex gap-2">
-            <button
-              @click="handleConfirm(c)"
-              class="flex-1 py-2 rounded-lg text-sm font-medium bg-green-500 text-white hover:bg-green-600 transition"
-            >
+            <button @click="handleConfirm(c)"
+              class="flex-1 py-2 rounded-lg text-sm font-medium bg-green-500 text-white hover:bg-green-600 transition">
               ✓ 确认核销
             </button>
-            <button
-              @click="handleReject(c)"
-              class="flex-1 py-2 rounded-lg text-sm font-medium bg-red-50 text-red-600 hover:bg-red-100 transition"
-            >
+            <button @click="handleReject(c)"
+              class="flex-1 py-2 rounded-lg text-sm font-medium bg-red-50 text-red-600 hover:bg-red-100 transition">
               ✗ 拒绝
             </button>
           </div>
@@ -95,6 +93,21 @@ async function handleReject(c: RewardCredit) {
   }
 }
 
+async function handleConfirmAll() {
+  if (!confirm(`确定核销全部 ${pendingCredits.value.length} 张券吗？`)) return
+  let success = 0
+  for (const c of pendingCredits.value) {
+    try {
+      await confirmCredit(c.ID)
+      success++
+    } catch (e) {
+      // 单条失败不影响其他
+    }
+  }
+  toast.success(`已核销 ${success} 张`)
+  await load()
+}
+
 function formatDateTime(s: string): string {
   const d = new Date(s)
   return d.toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
@@ -103,7 +116,7 @@ function formatDateTime(s: string): string {
 onMounted(async () => {
   await Promise.all([
     load(),
-    listUsers().then(u => { familyUsers.value = u }).catch(() => {}),
+    listUsers().then(u => { familyUsers.value = u }).catch(() => { }),
   ])
 })
 </script>

@@ -70,8 +70,11 @@ func (r *RewardCreditRepo) UpdateCredit(c *model.RewardCredit) error {
 // CountByStatus 统计某孩子某状态的券数量
 func (r *RewardCreditRepo) CountByStatus(familyID, childUserID uint, status string) (int64, error) {
 	var count int64
-	err := r.db.Model(&model.RewardCredit{}).
-		Where("family_id = ? AND child_user_id = ? AND status = ?", familyID, childUserID, status).
-		Count(&count).Error
+	q := r.db.Model(&model.RewardCredit{}).
+		Where("family_id = ? AND status = ?", familyID, status)
+	if childUserID > 0 {
+		q = q.Where("child_user_id = ?", childUserID)
+	}
+	err := q.Count(&count).Error
 	return count, err
 }

@@ -11,31 +11,22 @@
 
     <!-- 三个 Tab -->
     <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-2 flex items-center gap-2">
-      <button
-        @click="tab = 'points'"
-        :class="[
-          'flex-1 py-2.5 rounded-xl font-medium text-sm transition',
-          tab === 'points' ? 'bg-purple-600 text-white shadow' : 'text-gray-600 hover:bg-gray-100',
-        ]"
-      >
+      <button @click="tab = 'points'" :class="[
+        'flex-1 py-2.5 rounded-xl font-medium text-sm transition',
+        tab === 'points' ? 'bg-purple-600 text-white shadow' : 'text-gray-600 hover:bg-gray-100',
+      ]">
         🏆 积分
       </button>
-      <button
-        @click="tab = 'fragments'"
-        :class="[
-          'flex-1 py-2.5 rounded-xl font-medium text-sm transition',
-          tab === 'fragments' ? 'bg-purple-600 text-white shadow' : 'text-gray-600 hover:bg-gray-100',
-        ]"
-      >
+      <button @click="tab = 'fragments'" :class="[
+        'flex-1 py-2.5 rounded-xl font-medium text-sm transition',
+        tab === 'fragments' ? 'bg-purple-600 text-white shadow' : 'text-gray-600 hover:bg-gray-100',
+      ]">
         💎 碎片
       </button>
-      <button
-        @click="tab = 'credits'"
-        :class="[
-          'flex-1 py-2.5 rounded-xl font-medium text-sm transition',
-          tab === 'credits' ? 'bg-purple-600 text-white shadow' : 'text-gray-600 hover:bg-gray-100',
-        ]"
-      >
+      <button @click="tab = 'credits'" :class="[
+        'flex-1 py-2.5 rounded-xl font-medium text-sm transition',
+        tab === 'credits' ? 'bg-purple-600 text-white shadow' : 'text-gray-600 hover:bg-gray-100',
+      ]">
         🎫 券
       </button>
     </div>
@@ -49,15 +40,14 @@
 
       <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4">
         <h3 class="font-bold mb-3">积分流水</h3>
-        <div v-if="rewardStore.logs.length === 0" class="text-center py-6 text-gray-400 text-sm">
-          暂无流水
+        <div v-if="rewardStore.logs.length === 0" class="text-center py-12 text-gray-400">
+          <div class="text-5xl mb-3">🌟</div>
+          <div class="text-sm">还没有积分记录</div>
+          <div class="text-xs mt-1 text-gray-300">完成待办就能获得积分</div>
         </div>
         <div v-else class="space-y-1.5">
-          <div
-            v-for="log in rewardStore.logs"
-            :key="log.ID"
-            class="flex items-center gap-3 py-2 border-b border-gray-50 last:border-0"
-          >
+          <div v-for="log in rewardStore.logs" :key="log.ID"
+            class="flex items-center gap-3 py-2 border-b border-gray-50 last:border-0">
             <div class="flex-1 min-w-0">
               <div class="text-sm text-gray-800 truncate">{{ log.Title }}</div>
               <div class="text-xs text-gray-400">{{ formatDateTime(log.CreatedAt) }}</div>
@@ -72,19 +62,16 @@
     <div v-if="tab === 'fragments'" class="space-y-4">
       <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4">
         <h3 class="font-bold mb-3">碎片余额</h3>
-        <div v-if="rewardStore.fragmentBalances.length === 0" class="text-center py-6 text-gray-400 text-sm">
-          暂无碎片
+        <div v-if="rewardStore.fragmentBalances.length === 0" class="text-center py-12 text-gray-400">
+          <div class="text-5xl mb-3">💎</div>
+          <div class="text-sm">还没有碎片</div>
+          <div class="text-xs mt-1 text-gray-300">完成特定任务可以收集碎片</div>
         </div>
         <div v-else class="space-y-2">
-          <div
-            v-for="f in rewardStore.fragmentBalances"
-            :key="f.TypeID"
-            class="flex items-center gap-3 p-3 border border-gray-100 rounded-xl"
-          >
-            <div
-              class="w-12 h-12 rounded-full flex items-center justify-center text-2xl"
-              :style="{ backgroundColor: (f.Color || '#7c3aed') + '20' }"
-            >
+          <div v-for="f in rewardStore.fragmentBalances" :key="f.TypeID"
+            class="flex items-center gap-3 p-3 border border-gray-100 rounded-xl">
+            <div class="w-12 h-12 rounded-full flex items-center justify-center text-2xl"
+              :style="{ backgroundColor: (f.Color || '#7c3aed') + '20' }">
               {{ f.Icon || '💎' }}
             </div>
             <div class="flex-1">
@@ -99,11 +86,8 @@
       </div>
 
       <!-- 可兑换的规则 -->
-      <div
-        v-for="rule in availableRules"
-        :key="rule.ID"
-        class="bg-gradient-to-br from-purple-50 to-pink-50 rounded-2xl shadow-sm border border-purple-100 p-5"
-      >
+      <div v-for="rule in availableRules" :key="rule.ID"
+        class="bg-gradient-to-br from-purple-50 to-pink-50 rounded-2xl shadow-sm border border-purple-100 p-5">
         <div class="flex items-center justify-between mb-3">
           <div>
             <div class="font-bold text-gray-800">🎁 {{ rule.RewardName }}</div>
@@ -113,11 +97,8 @@
             </div>
           </div>
         </div>
-        <button
-          @click="handleRedeem(rule)"
-          :disabled="!canRedeem(rule)"
-          class="w-full py-2 rounded-xl font-medium transition bg-purple-600 text-white hover:bg-purple-700 shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
-        >
+        <button @click="handleRedeem(rule)" :disabled="!canRedeem(rule)"
+          class="w-full py-2 rounded-xl font-medium transition bg-purple-600 text-white hover:bg-purple-700 shadow-md disabled:opacity-50 disabled:cursor-not-allowed">
           {{ canRedeem(rule) ? '立即兑换' : '碎片不足' }}
         </button>
       </div>
@@ -142,28 +123,22 @@
 
       <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4">
         <div class="flex gap-2 mb-3">
-          <button
-            v-for="s in statusTabs"
-            :key="s.value"
-            @click="switchCreditStatus(s.value)"
-            :class="[
-              'px-3 py-1.5 rounded-lg text-sm font-medium transition',
-              creditStatus === s.value ? 'bg-purple-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200',
-            ]"
-          >
+          <button v-for="s in statusTabs" :key="s.value" @click="switchCreditStatus(s.value)" :class="[
+            'px-3 py-1.5 rounded-lg text-sm font-medium transition',
+            creditStatus === s.value ? 'bg-purple-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200',
+          ]">
             {{ s.label }}
           </button>
         </div>
 
-        <div v-if="rewardStore.credits.length === 0" class="text-center py-8 text-gray-400 text-sm">
-          暂无券
+        <div v-if="rewardStore.credits.length === 0" class="text-center py-12 text-gray-400">
+          <div class="text-5xl mb-3">🎫</div>
+          <div class="text-sm">还没有券</div>
+          <div class="text-xs mt-1 text-gray-300">收集碎片可以兑换券</div>
         </div>
         <div v-else class="space-y-2">
-          <div
-            v-for="c in rewardStore.credits"
-            :key="c.ID"
-            class="flex items-center gap-3 p-3 border border-gray-100 rounded-xl"
-          >
+          <div v-for="c in rewardStore.credits" :key="c.ID"
+            class="flex items-center gap-3 p-3 border border-gray-100 rounded-xl">
             <div class="text-2xl">🎫</div>
             <div class="flex-1">
               <div class="font-medium text-gray-800">{{ c.RewardName }}</div>
@@ -172,11 +147,8 @@
                 <span v-if="c.IssuedAt"> · {{ formatDateTime(c.IssuedAt) }}</span>
               </div>
             </div>
-            <button
-              v-if="c.Status === 'available' && isMyChild"
-              @click="handleUseCredit(c)"
-              class="px-3 py-1.5 rounded-lg text-xs font-medium bg-purple-600 text-white hover:bg-purple-700 transition"
-            >
+            <button v-if="c.Status === 'available' && isMyChild" @click="handleUseCredit(c)"
+              class="px-3 py-1.5 rounded-lg text-xs font-medium bg-purple-600 text-white hover:bg-purple-700 transition">
               使用
             </button>
           </div>

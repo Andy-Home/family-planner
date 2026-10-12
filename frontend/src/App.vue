@@ -47,8 +47,12 @@
                   👥 用户管理
                 </router-link>
                 <router-link v-if="auth.hasPermission('reward:confirm')" to="/rewards/confirm" @click="showMenu = false"
-                  class="block px-3 py-2 hover:bg-purple-50 transition">
-                  🎫 券核销
+                  class="flex items-center justify-between px-3 py-2 hover:bg-purple-50 transition">
+                  <span>🎫 券核销</span>
+                  <span v-if="pendingCreditCount > 0"
+                    class="ml-2 text-xs px-1.5 py-0.5 rounded-full bg-red-500 text-white font-semibold min-w-[20px] text-center">
+                    {{ pendingCreditCount > 99 ? '99+' : pendingCreditCount }}
+                  </span>
                 </router-link>
                 <button @click="handleLogout"
                   class="w-full text-left px-3 py-2 hover:bg-red-50 text-red-600 transition">
@@ -83,6 +87,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useAppStore } from '@/stores/app'
 import ToastContainer from '@/components/ToastContainer.vue'
+import { getCreditStatusCount } from '@/api/credit'
 
 const auth = useAuthStore()
 const appStore = useAppStore()
@@ -120,6 +125,21 @@ function handleClickOutside(e: MouseEvent) {
   }
 }
 
+const pendingCreditCount = ref(0)
+
+// 加载待核销券数量
+async function loadPendingCredits() {
+  if (!auth.hasPermission('reward:confirm')) return
+  try {
+    const counts = await getCreditStatusCount(0)
+    pendingCreditCount.value = counts.used
+  } catch (e) {
+    // 忽略错误
+  }
+}
+
+let creditTimer: number | null = null
+
 onMounted(async () => {
   document.addEventListener('mousedown', handleClickOutside)
   if (auth.token) {
@@ -128,9 +148,14 @@ onMounted(async () => {
       await appStore.loadChildUsers().catch(() => { })
     }
   }
+
+  await loadPendingCredits()
+  // 定时刷新（每 60 秒）
+  creditTimer = window.setInterval(loadPendingCredits, 60000)
 })
 
 onUnmounted(() => {
+  if (creditTimer) clearInterval(creditTimer)
   document.removeEventListener('mousedown', handleClickOutside)
 })
 </script>

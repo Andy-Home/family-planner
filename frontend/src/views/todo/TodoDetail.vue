@@ -46,6 +46,16 @@
           {{ todo.Title }}
         </h1>
 
+        <!-- 奖励预览 -->
+        <div v-if="!todo.Completed && !todo.Abandoned"
+          class="flex items-center gap-2 text-sm text-purple-600 bg-purple-50 px-3 py-2 rounded-lg">
+          <span>🎁</span>
+          <span>完成后可得</span>
+          <span class="font-semibold">+{{ todo.PointsPerCompletion }} 积分</span>
+          <span v-if="fragmentRewardDesc" class="text-purple-500">·</span>
+          <span v-if="fragmentRewardDesc">{{ fragmentRewardDesc }}</span>
+        </div>
+
         <!-- 描述 -->
         <div v-if="todo.Description" class="text-base text-gray-700 whitespace-pre-wrap leading-relaxed">
           {{ todo.Description }}
@@ -161,6 +171,7 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useTodoStore } from '@/stores/todo'
+import { useRewardStore } from '@/stores/reward'
 import { listUsers, type User } from '@/api/auth'
 import {
   getTodo,
@@ -181,6 +192,7 @@ const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 const store = useTodoStore()
+const rewardStore = useRewardStore()
 
 const loading = ref(false)
 const todo = ref<Todo | null>(null)
@@ -211,6 +223,16 @@ const assigneeName = computed(() => {
 const repeatLabel = computed(() => {
   if (!todo.value?.Template) return ''
   return getRepeatLabel(todo.value.Template)
+})
+
+const fragmentRewardDesc = computed(() => {
+  if (!todo.value?.TemplateID) return ''
+  const rules = rewardStore.fragmentRules.filter(r => r.TodoTemplateID === todo.value!.TemplateID)
+  if (rules.length === 0) return ''
+  return rules.map(r => {
+    const type = rewardStore.fragmentTypes.find(t => t.ID === r.FragmentTypeID)
+    return `+${r.AmountPerCompletion} ${type?.Icon || '💎'}${type?.Name || '碎片'}`
+  }).join(' ')
 })
 
 const canEdit = computed(() => auth.hasPermission('todo:write'))
@@ -249,13 +271,30 @@ function goEdit() {
 async function handleToggleComplete() {
   if (!todo.value) return
   try {
-    if (todo.value.Completed) {
+    const wasCompleted = todo.value.Completed
+
+    if (wasCompleted) {
       await uncompleteTodo(todo.value.ID)
       toast.success('已取消完成')
     } else {
       await completeTodo(todo.value.ID)
-      toast.success('已完成')
+
+      // 刚完成：显示积分 + 碎片
+      const points = todo.value.PointsPerCompletion ?? 1
+      const fragmentDesc = rewardStore.describeFragmentsForTemplate(todo.value.TemplateID)
+      toast.success(
+        fragmentDesc
+          ? `已完成 +${points} 积分 ${fragmentDesc}`
+          : `已完成 +${points} 积分`
+      )
+
+      // 刷新奖励池
+      await Promise.all([
+        rewardStore.loadBalance(todo.value.AssigneeID),
+        rewardStore.loadFragmentBalances(todo.value.AssigneeID),
+      ])
     }
+
     await loadTodo()
   } catch (error: any) {
     toast.error('操作失败：' + (error.message || '未知错误'))
@@ -326,6 +365,11 @@ function formatDateTime(s: string): string {
 watch(() => route.params.id, loadTodo)
 
 onMounted(async () => {
-  await Promise.all([loadTodo(), loadFamilyUsers()])
+  await Promise.all([
+    loadTodo(),
+    loadFamilyUsers(),
+    rewardStore.loadFragmentTypes(),
+    rewardStore.loadFragmentRules(),
+  ])
 })
 </script>

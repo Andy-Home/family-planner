@@ -159,19 +159,8 @@
               </div>
             </div>
 
-            <div v-if="rewardStore.creditCounts.available > 0" class="pt-2 border-t border-gray-100">
-              <div class="flex items-center justify-between text-sm">
-                <span class="flex items-center gap-1.5 text-gray-600 text-xs">
-                  🎫 待使用
-                </span>
-                <span class="font-semibold text-orange-600">
-                  {{ rewardStore.creditCounts.available }} 张
-                </span>
-              </div>
-            </div>
-
-            <!-- 碎片列表 -->
-            <div v-if="hasFragments" class="space-y-1.5 pt-2 border-t border-gray-100">
+            <!-- 碎片 -->
+            <div v-if="hasFragments" class="pt-2 border-t border-gray-100 space-y-1.5">
               <div v-for="f in rewardStore.fragmentBalances" :key="f.TypeID"
                 class="flex items-center justify-between text-sm">
                 <span class="flex items-center gap-1.5">
@@ -184,6 +173,23 @@
               </div>
             </div>
 
+            <!-- 券 -->
+            <div v-if="hasCredits" class="pt-2 border-t border-gray-100 space-y-1.5">
+              <div v-if="rewardStore.creditCounts.available > 0" class="flex items-center justify-between text-sm">
+                <span class="flex items-center gap-1.5 text-gray-600 text-xs">🎫 待使用</span>
+                <span class="font-semibold text-orange-500">
+                  {{ rewardStore.creditCounts.available }} 张
+                </span>
+              </div>
+              <div v-if="rewardStore.creditCounts.used > 0" class="flex items-center justify-between text-sm">
+                <span class="flex items-center gap-1.5 text-gray-600 text-xs">⏳ 待核销</span>
+                <span class="font-semibold text-blue-500">
+                  {{ rewardStore.creditCounts.used }} 张
+                </span>
+              </div>
+            </div>
+
+            <!-- 查看详情 -->
             <router-link to="/rewards"
               class="block text-center text-xs py-2 rounded-lg bg-purple-50 text-purple-600 hover:bg-purple-100 transition font-medium">
               查看详情 →
@@ -253,6 +259,11 @@ const pendingTodos = computed(() =>
 
 const hasFragments = computed(() =>
   rewardStore.fragmentBalances.some(f => f.Amount > 0)
+)
+
+const hasCredits = computed(() =>
+  rewardStore.creditCounts.available > 0 ||
+  rewardStore.creditCounts.used > 0
 )
 
 // 监听当前孩子变化时加载奖励池
@@ -392,8 +403,31 @@ async function loadFamilyUsers() {
 
 async function handleToggle(todo: Todo) {
   try {
+    // 记录切换前的状态
+    const wasCompleted = todo.Completed
+
     await store.toggleComplete(todo)
-    toast.success(todo.Completed ? '已取消完成' : '已完成')
+
+    if (!wasCompleted) {
+      // 刚完成：显示积分 + 碎片
+      const points = todo.PointsPerCompletion ?? 1
+      const fragmentDesc = rewardStore.describeFragmentsForTemplate(todo.TemplateID)
+      toast.success(
+        fragmentDesc
+          ? `已完成 +${points} 积分 ${fragmentDesc}`
+          : `已完成 +${points} 积分`
+      )
+      // 刷新奖励池
+      if (appStore.currentChild) {
+        await Promise.all([
+          rewardStore.loadBalance(appStore.currentChild.ID),
+          rewardStore.loadFragmentBalances(appStore.currentChild.ID),
+        ])
+      }
+    } else {
+      toast.success('已取消完成')
+    }
+
     await loadAll()
   } catch (error: any) {
     toast.error('操作失败：' + (error.message || '未知错误'))
