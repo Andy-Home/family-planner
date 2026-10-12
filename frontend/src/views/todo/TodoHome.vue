@@ -17,6 +17,10 @@
           class="text-xs px-3 py-1.5 rounded-lg bg-white border border-gray-200 text-gray-600 hover:border-purple-300 hover:text-purple-600 transition flex items-center gap-1">
           🏷️ 标签
         </router-link>
+        <router-link v-if="auth.hasPermission('reward:manage')" to="/settings/rewards"
+          class="text-xs px-3 py-1.5 rounded-lg bg-white border border-gray-200 text-gray-600 hover:border-purple-300 hover:text-purple-600 transition flex items-center gap-1">
+          ⚙️ 奖励设置
+        </router-link>
       </div>
     </div>
 
@@ -145,14 +149,30 @@
 
       <div class="space-y-4">
         <!-- 奖励池 -->
-        <SectionCard title="🏆 奖励池" :count="0" :show-count="false" accent="purple">
+        <SectionCard title="🏆 奖励池" :show-count="false" accent="purple">
           <div class="space-y-3 py-1">
+            <!-- 积分 -->
             <div class="text-center">
               <div class="text-3xl font-bold text-purple-600">{{ rewardStore.balance }}</div>
               <div class="text-xs text-gray-500 mt-1">
                 {{ appStore.currentChild?.DisplayName }} 的积分
               </div>
             </div>
+
+            <!-- 碎片列表 -->
+            <div v-if="hasFragments" class="space-y-1.5 pt-2 border-t border-gray-100">
+              <div v-for="f in rewardStore.fragmentBalances" :key="f.TypeID"
+                class="flex items-center justify-between text-sm">
+                <span class="flex items-center gap-1.5">
+                  <span>{{ f.Icon || '💎' }}</span>
+                  <span class="text-gray-600 text-xs">{{ f.Name }}</span>
+                </span>
+                <span class="font-semibold" :style="{ color: f.Color || '#7c3aed' }">
+                  {{ f.Amount }}
+                </span>
+              </div>
+            </div>
+
             <router-link to="/rewards"
               class="block text-center text-xs py-2 rounded-lg bg-purple-50 text-purple-600 hover:bg-purple-100 transition font-medium">
               查看详情 →
@@ -220,10 +240,14 @@ const pendingTodos = computed(() =>
   store.todos.filter(t => !t.Completed && !t.Abandoned)
 )
 
-// 监听当前孩子变化，加载积分
+const hasFragments = computed(() =>
+  rewardStore.fragmentBalances.some(f => f.Amount > 0)
+)
+
+// 监听当前孩子变化时加载奖励池
 watch(() => appStore.currentChild, async (child) => {
   if (child) {
-    await rewardStore.loadBalance(child.ID).catch(() => {})
+    await rewardStore.loadRewardOverview(child.ID).catch(() => { })
   }
 }, { immediate: true })
 

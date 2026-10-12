@@ -40,6 +40,7 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 	todoRepo := repository.NewTodoRepo(db)
 	settingsRepo := repository.NewFamilySettingsRepo(db)
 	pointRepo := repository.NewPointRepo(db)
+	fragmentRepo := repository.NewFragmentRepo(db)
 
 	// ==== Services ====
 	authService := service.NewAuthService(userRepo, familyRepo, settingsRepo, cfg.JWTSecret)
@@ -47,7 +48,8 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 	courseService := service.NewCourseService(courseRepo)
 	workoutService := service.NewWorkoutService(workoutRepo)
 	pointService := service.NewPointService(pointRepo, settingsRepo)
-	todoService := service.NewTodoService(todoRepo, userRepo, pointService)
+	fragmentService := service.NewFragmentService(fragmentRepo)
+	todoService := service.NewTodoService(todoRepo, userRepo, pointService, fragmentService)
 
 	// ==== Handlers ====
 	authHandler := handler.NewAuthHandler(authService)
@@ -56,6 +58,7 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 	workoutHandler := handler.NewWorkoutHandler(workoutService)
 	todoHandler := handler.NewTodoHandler(todoService, uploadDir)
 	pointHandler := handler.NewPointHandler(pointService)
+	fragmentHandler := handler.NewFragmentHandler(fragmentService)
 
 	api := r.Group("/api/v1")
 	{
@@ -150,7 +153,8 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 				todos.PATCH("/:id/abandon", middleware.RequirePermission(util.PermTodoWrite), todoHandler.AbandonTodo)
 				todos.PATCH("/:id/unabandon", middleware.RequirePermission(util.PermTodoWrite), todoHandler.UnabandonTodo)
 			}
-			authed.POST("/todo-templates", middleware.RequirePermission(util.PermTodoWrite), todoHandler.CreateTemplate)
+
+			authed.GET("/todo-templates", middleware.RequirePermission(util.PermRewardManage), todoHandler.ListTemplates)
 
 			// ==== 附件下载 ====
 			attachments := authed.Group("/attachments")
@@ -170,6 +174,31 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 			{
 				settings.GET("", middleware.RequirePermission(util.PermRewardRead), pointHandler.GetSettings)
 				settings.PUT("", middleware.RequirePermission(util.PermRewardManage), pointHandler.UpdateSettings)
+			}
+
+			// 碎片类型
+			fragTypes := authed.Group("/fragment-types")
+			{
+				fragTypes.GET("", middleware.RequirePermission(util.PermRewardRead), fragmentHandler.ListTypes)
+				fragTypes.POST("", middleware.RequirePermission(util.PermRewardManage), fragmentHandler.CreateType)
+				fragTypes.PUT("/:id", middleware.RequirePermission(util.PermRewardManage), fragmentHandler.UpdateType)
+				fragTypes.DELETE("/:id", middleware.RequirePermission(util.PermRewardManage), fragmentHandler.DeleteType)
+			}
+
+			// 碎片规则
+			fragRules := authed.Group("/fragment-rules")
+			{
+				fragRules.GET("", middleware.RequirePermission(util.PermRewardRead), fragmentHandler.ListRules)
+				fragRules.POST("", middleware.RequirePermission(util.PermRewardManage), fragmentHandler.CreateRule)
+				fragRules.PUT("/:id", middleware.RequirePermission(util.PermRewardManage), fragmentHandler.UpdateRule)
+				fragRules.DELETE("/:id", middleware.RequirePermission(util.PermRewardManage), fragmentHandler.DeleteRule)
+			}
+
+			// 碎片余额与流水
+			fragments := authed.Group("/fragments")
+			{
+				fragments.GET("/balances", middleware.RequirePermission(util.PermRewardRead), fragmentHandler.GetBalances)
+				fragments.GET("/logs", middleware.RequirePermission(util.PermRewardRead), fragmentHandler.GetLogs)
 			}
 		}
 	}

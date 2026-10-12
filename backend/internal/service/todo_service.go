@@ -17,13 +17,24 @@ import (
 )
 
 type TodoService struct {
-	repo         *repository.TodoRepo
-	userRepo     *repository.UserRepo
-	pointService *PointService
+	repo            *repository.TodoRepo
+	userRepo        *repository.UserRepo
+	pointService    *PointService
+	fragmentService *FragmentService
 }
 
-func NewTodoService(repo *repository.TodoRepo, userRepo *repository.UserRepo, pointService *PointService) *TodoService {
-	return &TodoService{repo: repo, userRepo: userRepo, pointService: pointService}
+func NewTodoService(
+	repo *repository.TodoRepo,
+	userRepo *repository.UserRepo,
+	pointService *PointService,
+	fragmentService *FragmentService,
+) *TodoService {
+	return &TodoService{
+		repo:            repo,
+		userRepo:        userRepo,
+		pointService:    pointService,
+		fragmentService: fragmentService,
+	}
 }
 
 // ============ 分类 ============
@@ -333,8 +344,11 @@ func (s *TodoService) CompleteTodo(familyID, currentUserID, id uint, completed b
 
 	// 从未完成 → 完成：发放积分（幂等）
 	if completed && wasPending && !todo.PointsAwarded {
+		// 积分
 		_ = s.pointService.AwardPoints(familyID, todo)
-		// 标记已发放
+		// 碎片
+		_ = s.fragmentService.AwardFragmentsForCompletion(familyID, todo)
+		// 标记
 		_ = s.repo.MarkPointsAwarded(id)
 	}
 

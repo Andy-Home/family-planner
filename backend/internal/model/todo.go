@@ -76,3 +76,33 @@ type TodoAttachment struct {
 	MimeType   string `gorm:"type:varchar(100)"`
 	UploadedBy uint   `gorm:"not null"`
 }
+
+// FragmentType 碎片类型
+type FragmentType struct {
+	gorm.Model
+	FamilyID uint   `gorm:"index;not null"`
+	Name     string `gorm:"type:varchar(50);not null"`
+	Icon     string `gorm:"type:varchar(20)"`
+	Color    string `gorm:"type:varchar(20)"`
+}
+
+// FragmentRule 碎片规则（模板 → 碎片绑定）
+type FragmentRule struct {
+	gorm.Model
+	FamilyID            uint `gorm:"index;not null"`
+	TodoTemplateID      uint `gorm:"index;not null"`
+	FragmentTypeID      uint `gorm:"index;not null"`
+	AmountPerCompletion int  `gorm:"default:1"`
+}
+
+// FragmentLog 碎片流水
+type FragmentLog struct {
+	gorm.Model
+	FamilyID       uint   `gorm:"index;not null"`
+	ChildUserID    uint   `gorm:"index;not null"`
+	FragmentTypeID uint   `gorm:"index;not null"`
+	Amount         int    `gorm:"not null"`         // 正为获得，负为消耗
+	SourceType     string `gorm:"type:varchar(20)"` // complete / redeem
+	SourceID       uint   `gorm:"index"`
+	Note           string `gorm:"type:varchar(255)"`
+}

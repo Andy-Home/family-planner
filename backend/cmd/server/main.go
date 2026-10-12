@@ -60,6 +60,9 @@ func main() {
 		&model.Todo{},
 		&model.TodoAttachment{},
 		&model.RewardPointLog{},
+		&model.FragmentType{},
+		&model.FragmentRule{},
+		&model.FragmentLog{},
 	); err != nil {
 		log.Fatal("AutoMigrate failed:", err)
 	}

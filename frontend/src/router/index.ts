@@ -17,6 +17,7 @@ import CategoryManage from '@/views/todo/CategoryManage.vue'
 import TagManage from '@/views/todo/TagManage.vue'
 import TodoDetail from '@/views/todo/TodoDetail.vue'
 import TodoEdit from '@/views/todo/TodoEdit.vue'
+import RewardSettings from '@/views/reward/RewardSettings.vue'
 
 const routes = [
   { path: '/login', name: 'Login', component: Login, meta: { public: true } },
@@ -36,6 +37,7 @@ const routes = [
   { path: '/todos/:id', name: 'TodoDetail', component: TodoDetail },
   { path: '/todos/categories', name: 'CategoryManage', component: CategoryManage },
   { path: '/todos/tags', name: 'TagManage', component: TagManage },
+  { path: '/settings/rewards', name: 'RewardSettings', component: RewardSettings, meta: { permission: 'reward:manage' } },
   { path: '/:pathMatch(.*)*', redirect: '/' },
 ]
 
