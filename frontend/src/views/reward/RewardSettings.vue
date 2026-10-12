@@ -236,6 +236,7 @@ const fragmentTypes = ref<FragmentType[]>([])
 const fragmentRules = ref<FragmentRule[]>([])
 const templates = ref<TodoTemplate[]>([])
 const defaultPoints = ref(1)
+const redemptionRules = ref<RedemptionRule[]>([]) 
 
 // 类型弹窗
 const showTypeModal = ref(false)
@@ -255,16 +256,18 @@ const stats = computed(() => ({
 
 async function loadAll() {
   try {
-    const [types, rules, tpls, settings] = await Promise.all([
+    const [types, rules, tpls, settings, redemptions] = await Promise.all([
       listFragmentTypes(),
       listFragmentRules(),
       listTemplates(),
       getFamilySettings(),
+      listRedemptionRules(), 
     ])
     fragmentTypes.value = types
     fragmentRules.value = rules
     templates.value = tpls
     defaultPoints.value = settings.DefaultPointsPerTodo
+    redemptionRules.value = redemptions
   } catch (e: any) {
     toast.error('加载失败：' + (e.message || '未知错误'))
   }
@@ -372,8 +375,6 @@ async function deleteRule(r: FragmentRule) {
 }
 
 // == 兑换规则相关 = =
-
-const redemptionRules = ref<RedemptionRule[]>([])
 const showRedemptionModal = ref(false)
 const editingRedemption = ref<RedemptionRule | null>(null)
 const redemptionForm = ref({
@@ -382,9 +383,6 @@ const redemptionForm = ref({
   Tiers: [{ cost: 3, amount: 1 }, { cost: 5, amount: 2 }] as Tier[],
   Active: true,
 })
-
-// 在 loadAll 里加载
-redemptionRules.value = await listRedemptionRules()
 
 function formatTiers(tiersJSON: string): string {
   try {
