@@ -361,3 +361,10 @@ func (r *TodoRepo) fillHasAttachment(todos []model.Todo) {
 		todos[i].HasAttachment = set[todos[i].ID]
 	}
 }
+
+// ============ 积分 ============
+
+func (r *TodoRepo) MarkPointsAwarded(id uint) error {
+	return r.db.Model(&model.Todo{}).Where("id = ?", id).
+		Update("points_awarded", true).Error
+}

@@ -17,12 +17,13 @@ import (
 )
 
 type TodoService struct {
-	repo     *repository.TodoRepo
-	userRepo *repository.UserRepo
+	repo         *repository.TodoRepo
+	userRepo     *repository.UserRepo
+	pointService *PointService
 }
 
-func NewTodoService(repo *repository.TodoRepo, userRepo *repository.UserRepo) *TodoService {
-	return &TodoService{repo: repo, userRepo: userRepo}
+func NewTodoService(repo *repository.TodoRepo, userRepo *repository.UserRepo, pointService *PointService) *TodoService {
+	return &TodoService{repo: repo, userRepo: userRepo, pointService: pointService}
 }
 
 // ============ 分类 ============
@@ -96,13 +97,14 @@ func (s *TodoService) DeleteTag(familyID, id uint) error {
 // ============ TODO ============
 
 type CreateTodoReq struct {
-	Title       string
-	Description string
-	CategoryID  uint
-	Priority    int
-	DueDate     *time.Time
-	AssigneeID  uint
-	TagIDs      []uint
+	Title               string
+	Description         string
+	CategoryID          uint
+	Priority            int
+	DueDate             *time.Time
+	AssigneeID          uint
+	TagIDs              []uint
+	PointsPerCompletion int
 }
 
 func (s *TodoService) CreateTodo(familyID, creatorID uint, req CreateTodoReq) (*model.Todo, error) {
@@ -122,16 +124,22 @@ func (s *TodoService) CreateTodo(familyID, creatorID uint, req CreateTodoReq) (*
 		categoryID = defCat.ID
 	}
 
+	points := req.PointsPerCompletion
+	if points <= 0 {
+		points = 1
+	}
+
 	todo := &model.Todo{
-		FamilyID:    familyID,
-		CreatorID:   creatorID,
-		AssigneeID:  req.AssigneeID,
-		Title:       req.Title,
-		Description: req.Description,
-		CategoryID:  categoryID,
-		Priority:    req.Priority,
-		DueDate:     req.DueDate,
-		Completed:   false,
+		FamilyID:            familyID,
+		CreatorID:           creatorID,
+		AssigneeID:          req.AssigneeID,
+		Title:               req.Title,
+		Description:         req.Description,
+		CategoryID:          categoryID,
+		Priority:            req.Priority,
+		PointsPerCompletion: points,
+		DueDate:             req.DueDate,
+		Completed:           false,
 	}
 	if err := s.repo.CreateTodo(todo, req.TagIDs); err != nil {
 		return nil, err
@@ -316,11 +324,21 @@ func (s *TodoService) CompleteTodo(familyID, currentUserID, id uint, completed b
 		_ = s.repo.AbandonTodo(familyID, id, false)
 	}
 
+	// 记录是否从"未完成"变为"完成"
+	wasPending := !todo.Completed
+
 	if err := s.repo.CompleteTodo(familyID, id, completed); err != nil {
 		return err
 	}
 
-	// 完成后触发链式生成（仅当未放弃时）
+	// 从未完成 → 完成：发放积分（幂等）
+	if completed && wasPending && !todo.PointsAwarded {
+		_ = s.pointService.AwardPoints(familyID, todo)
+		// 标记已发放
+		_ = s.repo.MarkPointsAwarded(id)
+	}
+
+	// 完成后触发链式生成
 	if completed && todo.TemplateID > 0 && !todo.Abandoned {
 		_ = s.generateNextFromTemplate(familyID, todo)
 	}
@@ -442,15 +460,16 @@ func (s *TodoService) ListTemplates(familyID uint) ([]model.TodoTemplate, error)
 }
 
 type UpdateTemplateReq struct {
-	Title          *string
-	Description    *string
-	CategoryID     *uint
-	Priority       *int
-	AssigneeID     *uint
-	TagIDs         []uint
-	RepeatType     *string
-	RepeatInterval *int
-	Active         *bool
+	Title               *string
+	Description         *string
+	CategoryID          *uint
+	Priority            *int
+	AssigneeID          *uint
+	TagIDs              []uint
+	RepeatType          *string
+	RepeatInterval      *int
+	Active              *bool
+	PointsPerCompletion int
 }
 
 func (s *TodoService) UpdateTemplate(familyID, id uint, req UpdateTemplateReq) error {

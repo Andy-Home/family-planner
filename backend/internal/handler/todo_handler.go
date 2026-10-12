@@ -142,13 +142,14 @@ func (h *TodoHandler) DeleteTag(c *gin.Context) {
 // ============ TODO ============
 
 type CreateTodoReq struct {
-	Title       string     `json:"Title" binding:"required"`
-	Description string     `json:"Description"`
-	CategoryID  uint       `json:"CategoryID"`
-	Priority    int        `json:"Priority"`
-	DueDate     *time.Time `json:"DueDate"`
-	AssigneeID  uint       `json:"AssigneeID" binding:"required"`
-	TagIDs      []uint     `json:"TagIDs"`
+	Title               string     `json:"Title" binding:"required"`
+	Description         string     `json:"Description"`
+	CategoryID          uint       `json:"CategoryID"`
+	Priority            int        `json:"Priority"`
+	DueDate             *time.Time `json:"DueDate"`
+	AssigneeID          uint       `json:"AssigneeID" binding:"required"`
+	TagIDs              []uint     `json:"TagIDs"`
+	PointsPerCompletion int        `json:"PointsPerCompletion"`
 }
 
 func (h *TodoHandler) CreateTodo(c *gin.Context) {

@@ -17,6 +17,10 @@ const (
 	PermTodoDelete     = "todo:delete"
 	PermTodoCategory   = "todo:category"
 	PermTodoUpload     = "todo:upload"
+	PermRewardRead     = "reward:read"
+	PermRewardRedeem   = "reward:redeem"
+	PermRewardManage   = "reward:manage"
+	PermRewardConfirm  = "reward:confirm"
 )
 
 const (
@@ -33,6 +37,7 @@ var RoleDefaultPermissions = map[string][]string{
 		PermWorkoutReadOwn, PermWorkoutReadAll, PermWorkoutWrite,
 		PermTodoReadOwn, PermTodoWrite, PermTodoDelete, PermTodoCategory, PermTodoUpload,
 		PermAdminUsers, PermAdminImport, PermAdminExport,
+		PermRewardRead, PermRewardRedeem, PermRewardManage, PermRewardConfirm,
 	},
 	RoleMember: {
 		PermCourseRead, PermCourseWrite,
@@ -40,15 +45,18 @@ var RoleDefaultPermissions = map[string][]string{
 		PermWorkoutReadOwn, PermWorkoutWrite,
 		PermTodoReadOwn, PermTodoWrite, PermTodoDelete, PermTodoCategory, PermTodoUpload,
 		PermAdminExport,
+		PermRewardRead, PermRewardRedeem,
 	},
 	RoleViewer: {
 		PermCourseRead, PermChildRead, PermWorkoutReadOwn,
 		PermTodoReadOwn, PermTodoCategory,
+		PermRewardRead,
 	},
 	RoleChild: {
 		PermCourseRead,
 		PermWorkoutReadOwn, PermWorkoutWrite,
 		PermTodoReadOwn, PermTodoWrite, PermTodoDelete, PermTodoCategory, PermTodoUpload,
+		PermRewardRead, PermRewardRedeem,
 	},
 }
 

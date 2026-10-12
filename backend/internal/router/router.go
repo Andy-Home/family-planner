@@ -38,13 +38,16 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 	courseRepo := repository.NewCourseRepo(db)
 	workoutRepo := repository.NewWorkoutRepo(db)
 	todoRepo := repository.NewTodoRepo(db)
+	settingsRepo := repository.NewFamilySettingsRepo(db)
+	pointRepo := repository.NewPointRepo(db)
 
 	// ==== Services ====
-	authService := service.NewAuthService(userRepo, familyRepo, cfg.JWTSecret)
+	authService := service.NewAuthService(userRepo, familyRepo, settingsRepo, cfg.JWTSecret)
 	userService := service.NewUserService(userRepo)
 	courseService := service.NewCourseService(courseRepo)
 	workoutService := service.NewWorkoutService(workoutRepo)
-	todoService := service.NewTodoService(todoRepo, userRepo)
+	pointService := service.NewPointService(pointRepo, settingsRepo)
+	todoService := service.NewTodoService(todoRepo, userRepo, pointService)
 
 	// ==== Handlers ====
 	authHandler := handler.NewAuthHandler(authService)
@@ -52,6 +55,7 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 	courseHandler := handler.NewCourseHandler(courseService)
 	workoutHandler := handler.NewWorkoutHandler(workoutService)
 	todoHandler := handler.NewTodoHandler(todoService, uploadDir)
+	pointHandler := handler.NewPointHandler(pointService)
 
 	api := r.Group("/api/v1")
 	{
@@ -152,6 +156,20 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 			attachments := authed.Group("/attachments")
 			{
 				attachments.GET("/:id/download", todoHandler.DownloadAttachment)
+			}
+
+			// 积分
+			points := authed.Group("/points")
+			{
+				points.GET("/balance", middleware.RequirePermission(util.PermRewardRead), pointHandler.GetBalance)
+				points.GET("/logs", middleware.RequirePermission(util.PermRewardRead), pointHandler.GetLogs)
+			}
+
+			// 家庭设置
+			settings := authed.Group("/family-settings")
+			{
+				settings.GET("", middleware.RequirePermission(util.PermRewardRead), pointHandler.GetSettings)
+				settings.PUT("", middleware.RequirePermission(util.PermRewardManage), pointHandler.UpdateSettings)
 			}
 		}
 	}

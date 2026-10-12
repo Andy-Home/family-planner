@@ -1,0 +1,75 @@
+package service
+
+import (
+	"family-planner/backend/internal/model"
+	"family-planner/backend/internal/repository"
+)
+
+type PointService struct {
+	pointRepo    *repository.PointRepo
+	settingsRepo *repository.FamilySettingsRepo
+}
+
+func NewPointService(p *repository.PointRepo, s *repository.FamilySettingsRepo) *PointService {
+	return &PointService{pointRepo: p, settingsRepo: s}
+}
+
+// GetDefaultPoints 获取家庭默认分值
+func (s *PointService) GetDefaultPoints(familyID uint) int {
+	settings, err := s.settingsRepo.Ensure(familyID)
+	if err != nil {
+		return 1
+	}
+	return settings.DefaultPointsPerTodo
+}
+
+// UpdateDefaultPoints 更新默认分值
+func (s *PointService) UpdateDefaultPoints(familyID uint, points int) error {
+	settings, err := s.settingsRepo.Ensure(familyID)
+	if err != nil {
+		return err
+	}
+	if points < 0 {
+		points = 0
+	}
+	settings.DefaultPointsPerTodo = points
+	return s.settingsRepo.Update(settings)
+}
+
+// AwardPoints 给待办发放积分（幂等）
+func (s *PointService) AwardPoints(familyID uint, todo *model.Todo) error {
+	// 已发过则跳过
+	if todo.PointsAwarded {
+		return nil
+	}
+	has, err := s.pointRepo.HasLogForTodo(todo.ID)
+	if err != nil {
+		return err
+	}
+	if has {
+		return nil
+	}
+	points := todo.PointsPerCompletion
+	if points <= 0 {
+		return nil
+	}
+	log := &model.RewardPointLog{
+		FamilyID:    familyID,
+		ChildUserID: todo.AssigneeID,
+		TodoID:      todo.ID,
+		TemplateID:  todo.TemplateID,
+		Points:      points,
+		Title:       todo.Title,
+	}
+	return s.pointRepo.CreateLog(log)
+}
+
+// GetBalance 获取孩子的总积分
+func (s *PointService) GetBalance(familyID, childUserID uint) (int, error) {
+	return s.pointRepo.GetBalance(familyID, childUserID)
+}
+
+// GetLogs 获取积分流水
+func (s *PointService) GetLogs(familyID, childUserID uint, limit int) ([]model.RewardPointLog, error) {
+	return s.pointRepo.ListLogs(familyID, childUserID, limit)
+}

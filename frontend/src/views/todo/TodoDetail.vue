@@ -102,6 +102,10 @@
           <div>创建于：{{ formatDateTime(todo.CreatedAt) }}</div>
           <div v-if="todo.CompletedAt">完成于：{{ formatDateTime(todo.CompletedAt) }}</div>
           <div v-if="todo.AbandonedAt">放弃于：{{ formatDateTime(todo.AbandonedAt) }}</div>
+          <div class="flex items-center gap-2">
+            <span class="text-gray-400 w-16 flex-shrink-0">完成积分</span>
+            <span class="text-purple-600 font-medium">+{{ todo.PointsPerCompletion }} 分</span>
+          </div>
         </div>
       </div>
 

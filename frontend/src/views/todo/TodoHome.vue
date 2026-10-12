@@ -143,21 +143,39 @@
         </TransitionGroup>
       </SectionCard>
 
-      <!-- 收集箱 -->
-      <SectionCard title="📥 收集箱" :count="inboxTodos.length" accent="blue">
-        <div v-if="inboxTodos.length === 0" class="text-center py-8 text-gray-400 text-sm">
-          <div class="text-3xl mb-2">📭</div>
-          <div>收集箱是空的</div>
-        </div>
-        <TransitionGroup v-else tag="div" class="space-y-2" enter-active-class="transition duration-200 ease-out"
-          enter-from-class="opacity-0 translate-y-2" enter-to-class="opacity-100 translate-y-0"
-          leave-active-class="transition duration-150 ease-in absolute" leave-from-class="opacity-100"
-          leave-to-class="opacity-0 -translate-x-4" move-class="transition duration-200">
-          <TodoItem v-for="todo in inboxTodos" :key="todo.ID" :todo="todo" :current-user-id="currentUserId"
-            :family-users="familyUsers" @view="goDetail" @edit="goEdit(todo)" @toggle="handleToggle"
-            @delete="handleDelete" @abandon="handleAbandon" @unabandon="handleUnabandon" />
-        </TransitionGroup>
-      </SectionCard>
+      <div class="space-y-4">
+        <!-- 奖励池 -->
+        <SectionCard title="🏆 奖励池" :count="0" :show-count="false" accent="purple">
+          <div class="space-y-3 py-1">
+            <div class="text-center">
+              <div class="text-3xl font-bold text-purple-600">{{ rewardStore.balance }}</div>
+              <div class="text-xs text-gray-500 mt-1">
+                {{ appStore.currentChild?.DisplayName }} 的积分
+              </div>
+            </div>
+            <router-link to="/rewards"
+              class="block text-center text-xs py-2 rounded-lg bg-purple-50 text-purple-600 hover:bg-purple-100 transition font-medium">
+              查看详情 →
+            </router-link>
+          </div>
+        </SectionCard>
+
+        <!-- 收集箱 -->
+        <SectionCard title="📥 收集箱" :count="inboxTodos.length" accent="blue">
+          <div v-if="inboxTodos.length === 0" class="text-center py-8 text-gray-400 text-sm">
+            <div class="text-3xl mb-2">📭</div>
+            <div>收集箱是空的</div>
+          </div>
+          <TransitionGroup v-else tag="div" class="space-y-2" enter-active-class="transition duration-200 ease-out"
+            enter-from-class="opacity-0 translate-y-2" enter-to-class="opacity-100 translate-y-0"
+            leave-active-class="transition duration-150 ease-in absolute" leave-from-class="opacity-100"
+            leave-to-class="opacity-0 -translate-x-4" move-class="transition duration-200">
+            <TodoItem v-for="todo in inboxTodos" :key="todo.ID" :todo="todo" :current-user-id="currentUserId"
+              :family-users="familyUsers" @view="goDetail" @edit="goEdit(todo)" @toggle="handleToggle"
+              @delete="handleDelete" @abandon="handleAbandon" @unabandon="handleUnabandon" />
+          </TransitionGroup>
+        </SectionCard>
+      </div>
     </div>
 
     <!-- 底部入口 -->
@@ -170,7 +188,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useTodoStore } from '@/stores/todo'
@@ -180,6 +198,8 @@ import TodoItem from '@/components/TodoItem.vue'
 import SectionCard from '@/components/SectionCard.vue'
 import CardSkeleton from '@/components/CardSkeleton.vue'
 import { abandonTodo, unabandonTodo, type Todo } from '@/api/todo'
+import { useRewardStore } from '@/stores/reward'
+import { useAppStore } from '@/stores/app'
 
 function formatTime(s: string): string {
   const d = new Date(s)
@@ -189,6 +209,8 @@ function formatTime(s: string): string {
 const auth = useAuthStore()
 const store = useTodoStore()
 const router = useRouter()
+const rewardStore = useRewardStore()
+const appStore = useAppStore()
 
 const familyUsers = ref<User[]>([])
 const quickTitle = ref('')
@@ -197,6 +219,13 @@ const currentUserId = computed(() => auth.user?.ID || 0)
 const pendingTodos = computed(() =>
   store.todos.filter(t => !t.Completed && !t.Abandoned)
 )
+
+// 监听当前孩子变化，加载积分
+watch(() => appStore.currentChild, async (child) => {
+  if (child) {
+    await rewardStore.loadBalance(child.ID).catch(() => {})
+  }
+}, { immediate: true })
 
 // 逾期待办（DueDate < 今天，未完成）
 const overdueTodos = computed(() => {

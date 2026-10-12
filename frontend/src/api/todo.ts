@@ -35,6 +35,7 @@ export interface Todo {
   CompletedAt: string | null
   Abandoned: boolean          
   AbandonedAt: string | null 
+  PointsPerCompletion: number
   HasAttachment?: boolean
   Template?: TodoTemplate | null
   Category?: TodoCategory | null

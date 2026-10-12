@@ -45,6 +45,7 @@ func main() {
 	if err := db.AutoMigrate(
 		&model.Family{},
 		&model.User{},
+		&model.FamilySettings{},
 		&model.Course{},
 		&model.CourseTransaction{},
 		&model.CourseSchedule{},
@@ -58,6 +59,7 @@ func main() {
 		&model.TodoTemplate{},
 		&model.Todo{},
 		&model.TodoAttachment{},
+		&model.RewardPointLog{},
 	); err != nil {
 		log.Fatal("AutoMigrate failed:", err)
 	}

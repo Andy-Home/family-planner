@@ -131,6 +131,18 @@
                     {{ saving ? '保存中...' : '💾 保存' }}
                 </button>
             </div>
+            <!-- 完成积分（仅 admin） -->
+            <div v-if="auth.user?.Role === 'admin'">
+                <label class="block text-sm font-medium text-gray-700 mb-1">
+                    完成积分
+                    <span class="text-xs font-normal text-gray-400">（完成此待办获得的积分）</span>
+                </label>
+                <input v-model.number="form.PointsPerCompletion" type="number" min="0"
+                    class="w-full rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 p-2.5 text-sm" />
+            </div>
+            <div v-else class="text-xs text-gray-400 p-2 bg-gray-50 rounded-lg">
+                💡 完成此待办可获得 {{ form.PointsPerCompletion }} 积分
+            </div>
         </div>
     </div>
 </template>
@@ -140,6 +152,7 @@ import { ref, computed, watch, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useTodoStore } from '@/stores/todo'
+import { useRewardStore } from '@/stores/reward'
 import { listUsers, type User } from '@/api/auth'
 import {
     getTodo,
@@ -164,6 +177,7 @@ const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 const store = useTodoStore()
+const rewardStore = useRewardStore()
 
 const isNew = computed(() => route.path === '/todos/new')
 const loading = ref(false)
@@ -199,6 +213,7 @@ const form = ref({
     TagIDs: [] as number[],
     DueDate: '',
     AssigneeID: 0,
+    PointsPerCompletion: 1,
 })
 
 const repeatForm = ref<RepeatForm>(emptyRepeatForm())
@@ -213,6 +228,7 @@ function initFormFromTodo(t: Todo | null) {
             TagIDs: (t.Tags || []).map(tag => tag.ID),
             DueDate: t.DueDate ? t.DueDate.slice(0, 10) : '',
             AssigneeID: t.AssigneeID,
+            PointsPerCompletion: rewardStore.defaultPoints,
         }
     } else {
         form.value = {
@@ -223,6 +239,7 @@ function initFormFromTodo(t: Todo | null) {
             TagIDs: [],
             DueDate: '',
             AssigneeID: currentUserId.value,
+            PointsPerCompletion: rewardStore.defaultPoints,
         }
     }
 }
@@ -292,6 +309,7 @@ async function handleSave() {
         TagIDs: form.value.TagIDs,
         DueDate: form.value.DueDate ? new Date(form.value.DueDate + 'T12:00:00').toISOString() : null,
         AssigneeID: form.value.AssigneeID,
+        PointsPerCompletion: form.value.PointsPerCompletion,
     }
 
     if (canEditRepeat.value && repeatForm.value.RepeatType !== 'none') {
@@ -341,5 +359,6 @@ onMounted(async () => {
         listUsers().then(u => { familyUsers.value = u }).catch(() => { }),
         loadTodo(),
     ])
+    await rewardStore.loadSettings()
 })
 </script>

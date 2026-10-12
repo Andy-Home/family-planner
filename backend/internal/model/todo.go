@@ -8,21 +8,23 @@ import (
 
 type Todo struct {
 	gorm.Model
-	FamilyID      uint          `gorm:"index;not null"`
-	TemplateID    uint          `gorm:"index;default:0"` // 0 表示非重复任务
-	CreatorID     uint          `gorm:"index;not null"`
-	AssigneeID    uint          `gorm:"index;not null"`
-	Title         string        `gorm:"type:varchar(200);not null"`
-	Description   string        `gorm:"type:text"`
-	CategoryID    uint          `gorm:"index"`
-	Priority      int           `gorm:"default:1"`
-	DueDate       *time.Time    `gorm:"index"`
-	Completed     bool          `gorm:"default:false;index"`
-	HasAttachment bool          `gorm:"-" json:"HasAttachment"`
-	Template      *TodoTemplate `gorm:"-" json:"Template,omitempty"`
-	CompletedAt   *time.Time
-	Abandoned     bool `gorm:"default:false;index"`
-	AbandonedAt   *time.Time
+	FamilyID            uint          `gorm:"index;not null"`
+	TemplateID          uint          `gorm:"index;default:0"` // 0 表示非重复任务
+	CreatorID           uint          `gorm:"index;not null"`
+	AssigneeID          uint          `gorm:"index;not null"`
+	Title               string        `gorm:"type:varchar(200);not null"`
+	Description         string        `gorm:"type:text"`
+	CategoryID          uint          `gorm:"index"`
+	Priority            int           `gorm:"default:1"`
+	DueDate             *time.Time    `gorm:"index"`
+	Completed           bool          `gorm:"default:false;index"`
+	PointsPerCompletion int           `gorm:"default:1"`
+	PointsAwarded       bool          `gorm:"default:false"` // 是否已发放积分，防止刷分
+	HasAttachment       bool          `gorm:"-" json:"HasAttachment"`
+	Template            *TodoTemplate `gorm:"-" json:"Template,omitempty"`
+	CompletedAt         *time.Time
+	Abandoned           bool `gorm:"default:false;index"`
+	AbandonedAt         *time.Time
 
 	Category *TodoCategory `gorm:"foreignKey:CategoryID"`
 	Tags     []TodoTag     `gorm:"many2many:todo_tag_relations;"`
@@ -48,19 +50,20 @@ type TodoCategory struct {
 // TodoTemplate 重复任务模板
 type TodoTemplate struct {
 	gorm.Model
-	FamilyID          uint   `gorm:"index;not null"`
-	CreatorID         uint   `gorm:"index;not null"`
-	AssigneeID        uint   `gorm:"index;not null"`
-	Title             string `gorm:"type:varchar(200);not null"`
-	Description       string `gorm:"type:text"`
-	CategoryID        uint   `gorm:"index"`
-	Priority          int    `gorm:"default:1"`
-	RepeatType        string `gorm:"type:varchar(20);not null"` // daily/weekly/monthly/weekday/custom
-	RepeatInterval    int    `gorm:"default:1"`                 // custom 时使用
-	RepeatDaysOfWeek  string `gorm:"type:varchar(20)"`
-	RepeatDaysOfMonth string `gorm:"type:varchar(50)"`
-	TagIDsJSON        string `gorm:"type:text"` // 标签 ID 列表 JSON
-	Active            bool   `gorm:"default:true"`
+	FamilyID            uint   `gorm:"index;not null"`
+	CreatorID           uint   `gorm:"index;not null"`
+	AssigneeID          uint   `gorm:"index;not null"`
+	Title               string `gorm:"type:varchar(200);not null"`
+	Description         string `gorm:"type:text"`
+	CategoryID          uint   `gorm:"index"`
+	Priority            int    `gorm:"default:1"`
+	RepeatType          string `gorm:"type:varchar(20);not null"` // daily/weekly/monthly/weekday/custom
+	RepeatInterval      int    `gorm:"default:1"`                 // custom 时使用
+	RepeatDaysOfWeek    string `gorm:"type:varchar(20)"`
+	RepeatDaysOfMonth   string `gorm:"type:varchar(50)"`
+	TagIDsJSON          string `gorm:"type:text"` // 标签 ID 列表 JSON
+	Active              bool   `gorm:"default:true"`
+	PointsPerCompletion int    `gorm:"default:1"`
 }
 
 type TodoAttachment struct {

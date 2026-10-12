@@ -14,13 +14,14 @@ import (
 )
 
 type AuthService struct {
-	userRepo   *repository.UserRepo
-	familyRepo *repository.FamilyRepo
-	jwtSecret  string
+	userRepo     *repository.UserRepo
+	familyRepo   *repository.FamilyRepo
+	settingsRepo *repository.FamilySettingsRepo
+	jwtSecret    string
 }
 
-func NewAuthService(ur *repository.UserRepo, fr *repository.FamilyRepo, secret string) *AuthService {
-	return &AuthService{userRepo: ur, familyRepo: fr, jwtSecret: secret}
+func NewAuthService(ur *repository.UserRepo, fr *repository.FamilyRepo, sr *repository.FamilySettingsRepo, secret string) *AuthService {
+	return &AuthService{userRepo: ur, familyRepo: fr, settingsRepo: sr, jwtSecret: secret}
 }
 
 type RegisterReq struct {
@@ -52,6 +53,11 @@ func (s *AuthService) Register(req RegisterReq) (*model.User, string, error) {
 	if err := s.userRepo.Create(user); err != nil {
 		return nil, "", err
 	}
+	// 初始化家庭设置
+	if _, err = s.settingsRepo.Ensure(family.ID); err != nil {
+		return nil, "", err
+	}
+
 	token, err := util.GenerateToken(s.jwtSecret, user.ID, user.FamilyID, user.Role, 7*24*time.Hour)
 	if err != nil {
 		return nil, "", err
