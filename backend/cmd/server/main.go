@@ -63,6 +63,8 @@ func main() {
 		&model.FragmentType{},
 		&model.FragmentRule{},
 		&model.FragmentLog{},
+		&model.RewardRedemptionRule{},
+		&model.RewardCredit{},
 	); err != nil {
 		log.Fatal("AutoMigrate failed:", err)
 	}

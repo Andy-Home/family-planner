@@ -106,3 +106,27 @@ type FragmentLog struct {
 	SourceID       uint   `gorm:"index"`
 	Note           string `gorm:"type:varchar(255)"`
 }
+
+// RewardRedemptionRule 兑换规则
+type RewardRedemptionRule struct {
+	gorm.Model
+	FamilyID       uint   `gorm:"index;not null"`
+	FragmentTypeID uint   `gorm:"index;not null"`
+	RewardName     string `gorm:"type:varchar(100);not null"`
+	Tiers          string `gorm:"type:text"` // JSON: [{"cost":3,"amount":1},{"cost":5,"amount":2}]
+	Active         bool   `gorm:"default:true"`
+}
+
+// RewardCredit 券
+type RewardCredit struct {
+	gorm.Model
+	FamilyID    uint   `gorm:"index;not null"`
+	ChildUserID uint   `gorm:"index;not null"`
+	RuleID      uint   `gorm:"index;not null"`
+	RewardName  string `gorm:"type:varchar(100);not null"`
+	Status      string `gorm:"type:varchar(20);index;default:'available'"` // available / used / confirmed
+	IssuedAt    *time.Time
+	UsedAt      *time.Time
+	ConfirmedBy uint
+	ConfirmedAt *time.Time
+}

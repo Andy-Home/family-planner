@@ -41,6 +41,7 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 	settingsRepo := repository.NewFamilySettingsRepo(db)
 	pointRepo := repository.NewPointRepo(db)
 	fragmentRepo := repository.NewFragmentRepo(db)
+	creditRepo := repository.NewRewardCreditRepo(db)
 
 	// ==== Services ====
 	authService := service.NewAuthService(userRepo, familyRepo, settingsRepo, cfg.JWTSecret)
@@ -50,6 +51,7 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 	pointService := service.NewPointService(pointRepo, settingsRepo)
 	fragmentService := service.NewFragmentService(fragmentRepo)
 	todoService := service.NewTodoService(todoRepo, userRepo, pointService, fragmentService)
+	creditService := service.NewRewardCreditService(creditRepo, fragmentRepo)
 
 	// ==== Handlers ====
 	authHandler := handler.NewAuthHandler(authService)
@@ -59,6 +61,7 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 	todoHandler := handler.NewTodoHandler(todoService, uploadDir)
 	pointHandler := handler.NewPointHandler(pointService)
 	fragmentHandler := handler.NewFragmentHandler(fragmentService)
+	creditHandler := handler.NewRewardCreditHandler(creditService)
 
 	api := r.Group("/api/v1")
 	{
@@ -199,6 +202,28 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 			{
 				fragments.GET("/balances", middleware.RequirePermission(util.PermRewardRead), fragmentHandler.GetBalances)
 				fragments.GET("/logs", middleware.RequirePermission(util.PermRewardRead), fragmentHandler.GetLogs)
+			}
+
+			// 兑换规则
+			redemptionRules := authed.Group("/reward-redemption-rules")
+			{
+				redemptionRules.GET("", middleware.RequirePermission(util.PermRewardRead), creditHandler.ListRules)
+				redemptionRules.POST("", middleware.RequirePermission(util.PermRewardManage), creditHandler.CreateRule)
+				redemptionRules.PUT("/:id", middleware.RequirePermission(util.PermRewardManage), creditHandler.UpdateRule)
+				redemptionRules.DELETE("/:id", middleware.RequirePermission(util.PermRewardManage), creditHandler.DeleteRule)
+			}
+
+			// 兑换
+			authed.POST("/rewards/redeem", middleware.RequirePermission(util.PermRewardRedeem), creditHandler.Redeem)
+
+			// 券
+			credits := authed.Group("/reward-credits")
+			{
+				credits.GET("", middleware.RequirePermission(util.PermRewardRead), creditHandler.ListCredits)
+				credits.GET("/status-count", middleware.RequirePermission(util.PermRewardRead), creditHandler.GetStatusCount)
+				credits.POST("/:id/use", middleware.RequirePermission(util.PermRewardRedeem), creditHandler.UseCredit)
+				credits.POST("/:id/confirm", middleware.RequirePermission(util.PermRewardConfirm), creditHandler.ConfirmCredit)
+				credits.POST("/:id/reject", middleware.RequirePermission(util.PermRewardConfirm), creditHandler.RejectCredit)
 			}
 		}
 	}

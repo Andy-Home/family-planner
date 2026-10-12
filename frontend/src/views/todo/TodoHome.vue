@@ -159,6 +159,17 @@
               </div>
             </div>
 
+            <div v-if="rewardStore.creditCounts.available > 0" class="pt-2 border-t border-gray-100">
+              <div class="flex items-center justify-between text-sm">
+                <span class="flex items-center gap-1.5 text-gray-600 text-xs">
+                  🎫 待使用
+                </span>
+                <span class="font-semibold text-orange-600">
+                  {{ rewardStore.creditCounts.available }} 张
+                </span>
+              </div>
+            </div>
+
             <!-- 碎片列表 -->
             <div v-if="hasFragments" class="space-y-1.5 pt-2 border-t border-gray-100">
               <div v-for="f in rewardStore.fragmentBalances" :key="f.TypeID"
