@@ -268,8 +268,14 @@ func (s *TodoService) UpdateTodo(familyID, currentUserID, id uint, req UpdateTod
 		}
 	}
 
-	// 反射自动转 map
+	// 反射转 map
 	fields := util.StructToUpdateMap(req)
+
+	// 删除只属于 TodoTemplate 的字段（todos 表没有这些列）
+	delete(fields, "repeat_type")
+	delete(fields, "repeat_interval")
+	delete(fields, "repeat_days_of_week")
+	delete(fields, "repeat_days_of_month")
 
 	// 特殊逻辑 1：CategoryID = 0 归并到默认分类
 	if req.CategoryID != nil && *req.CategoryID == 0 {
@@ -291,7 +297,7 @@ func (s *TodoService) UpdateTodo(familyID, currentUserID, id uint, req UpdateTod
 		return err
 	}
 
-	// 更新标签（特殊字段，关联表）
+	// 更新标签
 	if req.TagIDs != nil {
 		if err := s.repo.ReplaceTags(id, req.TagIDs); err != nil {
 			return err

@@ -163,7 +163,9 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 				todos.PATCH("/:id/unabandon", middleware.RequirePermission(util.PermTodoWrite), todoHandler.UnabandonTodo)
 			}
 
-			authed.GET("/todo-templates", middleware.RequirePermission(util.PermRewardManage), todoHandler.ListTemplates)
+			// ==== 待办模板（创建重复任务 + 碎片规则配置用）====
+			authed.GET("/todo-templates", middleware.RequirePermission(util.PermTodoWrite), todoHandler.ListTemplates)
+			authed.POST("/todo-templates", middleware.RequirePermission(util.PermTodoWrite), todoHandler.CreateTemplate)
 
 			// ==== 附件下载 ====
 			attachments := authed.Group("/attachments")
