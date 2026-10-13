@@ -22,6 +22,9 @@ type Todo struct {
 	PointsAwarded       bool          `gorm:"default:false"` // 是否已发放积分，防止刷分
 	HasAttachment       bool          `gorm:"-" json:"HasAttachment"`
 	Template            *TodoTemplate `gorm:"-" json:"Template,omitempty"`
+	IsCourseTask        bool          `gorm:"default:false"`
+	LinkedCourseID      uint          `gorm:"index;default:0"`
+	DefaultNote         string        `gorm:"type:varchar(255)"`
 	CompletedAt         *time.Time
 	Abandoned           bool `gorm:"default:false;index"`
 	AbandonedAt         *time.Time
@@ -64,6 +67,9 @@ type TodoTemplate struct {
 	TagIDsJSON          string `gorm:"type:text"` // 标签 ID 列表 JSON
 	Active              bool   `gorm:"default:true"`
 	PointsPerCompletion int    `gorm:"default:1"`
+	IsCourseTask        bool   `gorm:"default:false"`
+	LinkedCourseID      uint   `gorm:"index;default:0"`
+	DefaultNote         string `gorm:"type:varchar(255)"`
 }
 
 type TodoAttachment struct {
@@ -127,6 +133,21 @@ type RewardCredit struct {
 	Status      string `gorm:"type:varchar(20);index;default:'available'"` // available / used / confirmed
 	IssuedAt    *time.Time
 	UsedAt      *time.Time
+	ConfirmedBy uint
+	ConfirmedAt *time.Time
+}
+
+// 待确认
+type PendingConsumption struct {
+	gorm.Model
+	FamilyID    uint    `gorm:"index;not null"`
+	TodoID      uint    `gorm:"index;not null"`
+	CourseID    uint    `gorm:"index;not null"`
+	ChildUserID uint    `gorm:"index;not null"`
+	Amount      float64 `gorm:"default:1"`
+	Note        string  `gorm:"type:varchar(255)"`
+	Status      string  `gorm:"type:varchar(20);index;default:'pending'"` // pending / confirmed / rejected
+	CreatedBy   uint    `gorm:"not null"`
 	ConfirmedBy uint
 	ConfirmedAt *time.Time
 }

@@ -150,6 +150,9 @@ type CreateTodoReq struct {
 	AssigneeID          uint       `json:"AssigneeID" binding:"required"`
 	TagIDs              []uint     `json:"TagIDs"`
 	PointsPerCompletion int        `json:"PointsPerCompletion"`
+	IsCourseTask        bool       `json:"IsCourseTask"`
+	LinkedCourseID      uint       `json:"LinkedCourseID"`
+	DefaultNote         string     `json:"DefaultNote"`
 }
 
 func (h *TodoHandler) CreateTodo(c *gin.Context) {
@@ -161,13 +164,17 @@ func (h *TodoHandler) CreateTodo(c *gin.Context) {
 		return
 	}
 	todo, err := h.svc.CreateTodo(familyID, userID, service.CreateTodoReq{
-		Title:       req.Title,
-		Description: req.Description,
-		CategoryID:  req.CategoryID,
-		Priority:    req.Priority,
-		DueDate:     req.DueDate,
-		AssigneeID:  req.AssigneeID,
-		TagIDs:      req.TagIDs,
+		Title:               req.Title,
+		Description:         req.Description,
+		CategoryID:          req.CategoryID,
+		Priority:            req.Priority,
+		DueDate:             req.DueDate,
+		AssigneeID:          req.AssigneeID,
+		TagIDs:              req.TagIDs,
+		PointsPerCompletion: req.PointsPerCompletion,
+		IsCourseTask:        req.IsCourseTask,
+		LinkedCourseID:      req.LinkedCourseID,
+		DefaultNote:         req.DefaultNote,
 	})
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
@@ -220,17 +227,21 @@ func (h *TodoHandler) GetTodo(c *gin.Context) {
 }
 
 type UpdateTodoReq struct {
-	Title             *string    `json:"Title"`
-	Description       *string    `json:"Description"`
-	CategoryID        *uint      `json:"CategoryID"`
-	Priority          *int       `json:"Priority"`
-	DueDate           *time.Time `json:"DueDate"`
-	AssigneeID        *uint      `json:"AssigneeID"`
-	TagIDs            []uint     `json:"TagIDs"`
-	RepeatType        *string    `json:"RepeatType"`
-	RepeatInterval    *int       `json:"RepeatInterval"`
-	RepeatDaysOfWeek  *string    `json:"RepeatDaysOfWeek"`
-	RepeatDaysOfMonth *string    `json:"RepeatDaysOfMonth"`
+	Title               *string    `json:"Title"`
+	Description         *string    `json:"Description"`
+	CategoryID          *uint      `json:"CategoryID"`
+	Priority            *int       `json:"Priority"`
+	DueDate             *time.Time `json:"DueDate"`
+	AssigneeID          *uint      `json:"AssigneeID"`
+	TagIDs              []uint     `json:"TagIDs"`
+	RepeatType          *string    `json:"RepeatType"`
+	RepeatInterval      *int       `json:"RepeatInterval"`
+	RepeatDaysOfWeek    *string    `json:"RepeatDaysOfWeek"`
+	RepeatDaysOfMonth   *string    `json:"RepeatDaysOfMonth"`
+	PointsPerCompletion *int       `json:"PointsPerCompletion"`
+	IsCourseTask        *bool      `json:"IsCourseTask"`
+	LinkedCourseID      *uint      `json:"LinkedCourseID"`
+	DefaultNote         *string    `json:"DefaultNote"`
 }
 
 func (h *TodoHandler) UpdateTodo(c *gin.Context) {
@@ -247,17 +258,21 @@ func (h *TodoHandler) UpdateTodo(c *gin.Context) {
 		return
 	}
 	if err := h.svc.UpdateTodo(familyID, userID, uint(id), service.UpdateTodoReq{
-		Title:             req.Title,
-		Description:       req.Description,
-		CategoryID:        req.CategoryID,
-		Priority:          req.Priority,
-		DueDate:           req.DueDate,
-		AssigneeID:        req.AssigneeID,
-		TagIDs:            req.TagIDs,
-		RepeatType:        req.RepeatType,
-		RepeatInterval:    req.RepeatInterval,
-		RepeatDaysOfWeek:  req.RepeatDaysOfWeek,
-		RepeatDaysOfMonth: req.RepeatDaysOfMonth,
+		Title:               req.Title,
+		Description:         req.Description,
+		CategoryID:          req.CategoryID,
+		Priority:            req.Priority,
+		DueDate:             req.DueDate,
+		AssigneeID:          req.AssigneeID,
+		TagIDs:              req.TagIDs,
+		RepeatType:          req.RepeatType,
+		RepeatInterval:      req.RepeatInterval,
+		RepeatDaysOfWeek:    req.RepeatDaysOfWeek,
+		RepeatDaysOfMonth:   req.RepeatDaysOfMonth,
+		PointsPerCompletion: req.PointsPerCompletion, // 如果已有字段也补上
+		IsCourseTask:        req.IsCourseTask,        // 新增
+		LinkedCourseID:      req.LinkedCourseID,      // 新增
+		DefaultNote:         req.DefaultNote,         // 新增
 	}); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
@@ -343,17 +358,21 @@ func (h *TodoHandler) UnabandonTodo(c *gin.Context) {
 // ============ 模板 ============
 
 type CreateTemplateReq struct {
-	Title             string     `json:"Title" binding:"required"`
-	Description       string     `json:"Description"`
-	CategoryID        uint       `json:"CategoryID"`
-	Priority          int        `json:"Priority"`
-	AssigneeID        uint       `json:"AssigneeID" binding:"required"`
-	TagIDs            []uint     `json:"TagIDs"`
-	RepeatType        string     `json:"RepeatType" binding:"required"`
-	RepeatInterval    int        `json:"RepeatInterval"`
-	RepeatDaysOfWeek  string     `json:"RepeatDaysOfWeek"`
-	RepeatDaysOfMonth string     `json:"RepeatDaysOfMonth"`
-	StartDate         *time.Time `json:"StartDate"`
+	Title               string     `json:"Title" binding:"required"`
+	Description         string     `json:"Description"`
+	CategoryID          uint       `json:"CategoryID"`
+	Priority            int        `json:"Priority"`
+	AssigneeID          uint       `json:"AssigneeID" binding:"required"`
+	TagIDs              []uint     `json:"TagIDs"`
+	RepeatType          string     `json:"RepeatType" binding:"required"`
+	RepeatInterval      int        `json:"RepeatInterval"`
+	RepeatDaysOfWeek    string     `json:"RepeatDaysOfWeek"`
+	RepeatDaysOfMonth   string     `json:"RepeatDaysOfMonth"`
+	StartDate           *time.Time `json:"StartDate"`
+	PointsPerCompletion int        `json:"PointsPerCompletion"`
+	IsCourseTask        bool       `json:"IsCourseTask"`
+	LinkedCourseID      uint       `json:"LinkedCourseID"`
+	DefaultNote         string     `json:"DefaultNote"`
 }
 
 func (h *TodoHandler) CreateTemplate(c *gin.Context) {
@@ -365,17 +384,21 @@ func (h *TodoHandler) CreateTemplate(c *gin.Context) {
 		return
 	}
 	tpl, todo, err := h.svc.CreateTemplate(familyID, userID, service.CreateTemplateReq{
-		Title:             req.Title,
-		Description:       req.Description,
-		CategoryID:        req.CategoryID,
-		Priority:          req.Priority,
-		AssigneeID:        req.AssigneeID,
-		TagIDs:            req.TagIDs,
-		RepeatType:        req.RepeatType,
-		RepeatInterval:    req.RepeatInterval,
-		RepeatDaysOfWeek:  req.RepeatDaysOfWeek,
-		RepeatDaysOfMonth: req.RepeatDaysOfMonth,
-		StartDate:         req.StartDate,
+		Title:               req.Title,
+		Description:         req.Description,
+		CategoryID:          req.CategoryID,
+		Priority:            req.Priority,
+		AssigneeID:          req.AssigneeID,
+		TagIDs:              req.TagIDs,
+		RepeatType:          req.RepeatType,
+		RepeatInterval:      req.RepeatInterval,
+		RepeatDaysOfWeek:    req.RepeatDaysOfWeek,
+		RepeatDaysOfMonth:   req.RepeatDaysOfMonth,
+		StartDate:           req.StartDate,
+		PointsPerCompletion: req.PointsPerCompletion,
+		IsCourseTask:        req.IsCourseTask,
+		LinkedCourseID:      req.LinkedCourseID,
+		DefaultNote:         req.DefaultNote,
 	})
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
@@ -395,15 +418,19 @@ func (h *TodoHandler) ListTemplates(c *gin.Context) {
 }
 
 type UpdateTemplateReq struct {
-	Title          *string `json:"Title"`
-	Description    *string `json:"Description"`
-	CategoryID     *uint   `json:"CategoryID"`
-	Priority       *int    `json:"Priority"`
-	AssigneeID     *uint   `json:"AssigneeID"`
-	TagIDs         []uint  `json:"TagIDs"`
-	RepeatType     *string `json:"RepeatType"`
-	RepeatInterval *int    `json:"RepeatInterval"`
-	Active         *bool   `json:"Active"`
+	Title               *string `json:"Title"`
+	Description         *string `json:"Description"`
+	CategoryID          *uint   `json:"CategoryID"`
+	Priority            *int    `json:"Priority"`
+	AssigneeID          *uint   `json:"AssigneeID"`
+	TagIDs              []uint  `json:"TagIDs"`
+	RepeatType          *string `json:"RepeatType"`
+	RepeatInterval      *int    `json:"RepeatInterval"`
+	Active              *bool   `json:"Active"`
+	PointsPerCompletion *int    `json:"PointsPerCompletion"`
+	IsCourseTask        *bool   `json:"IsCourseTask"`
+	LinkedCourseID      *uint   `json:"LinkedCourseID"`
+	DefaultNote         *string `json:"DefaultNote"`
 }
 
 func (h *TodoHandler) UpdateTemplate(c *gin.Context) {
@@ -419,15 +446,19 @@ func (h *TodoHandler) UpdateTemplate(c *gin.Context) {
 		return
 	}
 	if err := h.svc.UpdateTemplate(familyID, uint(id), service.UpdateTemplateReq{
-		Title:          req.Title,
-		Description:    req.Description,
-		CategoryID:     req.CategoryID,
-		Priority:       req.Priority,
-		AssigneeID:     req.AssigneeID,
-		TagIDs:         req.TagIDs,
-		RepeatType:     req.RepeatType,
-		RepeatInterval: req.RepeatInterval,
-		Active:         req.Active,
+		Title:               req.Title,
+		Description:         req.Description,
+		CategoryID:          req.CategoryID,
+		Priority:            req.Priority,
+		AssigneeID:          req.AssigneeID,
+		TagIDs:              req.TagIDs,
+		RepeatType:          req.RepeatType,
+		RepeatInterval:      req.RepeatInterval,
+		Active:              req.Active,
+		IsCourseTask:        req.IsCourseTask,
+		LinkedCourseID:      req.LinkedCourseID,
+		DefaultNote:         req.DefaultNote,
+		PointsPerCompletion: req.PointsPerCompletion,
 	}); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return

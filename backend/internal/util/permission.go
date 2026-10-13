@@ -4,6 +4,7 @@ const (
 	PermCourseRead     = "course:read"
 	PermCourseWrite    = "course:write"
 	PermCourseDelete   = "course:delete"
+	PermCourseConfirm  = "course:confirm"
 	PermChildRead      = "child:read"
 	PermChildWrite     = "child:write"
 	PermWorkoutReadOwn = "workout:read_own"
@@ -32,7 +33,7 @@ const (
 
 var RoleDefaultPermissions = map[string][]string{
 	RoleAdmin: {
-		PermCourseRead, PermCourseWrite, PermCourseDelete,
+		PermCourseRead, PermCourseWrite, PermCourseDelete, PermCourseConfirm,
 		PermChildRead, PermChildWrite,
 		PermWorkoutReadOwn, PermWorkoutReadAll, PermWorkoutWrite,
 		PermTodoReadOwn, PermTodoWrite, PermTodoDelete, PermTodoCategory, PermTodoUpload,

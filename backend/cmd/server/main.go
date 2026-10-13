@@ -65,6 +65,7 @@ func main() {
 		&model.FragmentLog{},
 		&model.RewardRedemptionRule{},
 		&model.RewardCredit{},
+		&model.PendingConsumption{},
 	); err != nil {
 		log.Fatal("AutoMigrate failed:", err)
 	}

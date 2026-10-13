@@ -1,3 +1,4 @@
+import type { StringLiteralType } from 'typescript'
 import api from './index'
 
 // ============ 类型 ============
@@ -33,9 +34,12 @@ export interface Todo {
   DueDate: string | null
   Completed: boolean
   CompletedAt: string | null
-  Abandoned: boolean          
-  AbandonedAt: string | null 
+  Abandoned: boolean
+  AbandonedAt: string | null
   PointsPerCompletion: number
+  IsCourseTask: boolean
+  LinkedCourseID: number
+  DefaultNote: string
   HasAttachment?: boolean
   Template?: TodoTemplate | null
   Category?: TodoCategory | null
@@ -44,7 +48,7 @@ export interface Todo {
   UpdatedAt: string
 }
 export interface TodoFilter {
-  status?: 'all' | 'pending' | 'completed'| 'abandoned'
+  status?: 'all' | 'pending' | 'completed' | 'abandoned'
   category_id?: number
   tag_id?: number
   assignee_id?: number
@@ -65,6 +69,10 @@ export interface TodoTemplate {
   RepeatInterval: number
   RepeatDaysOfWeek: string
   RepeatDaysOfMonth: string
+  PointsPerCompletion: number
+  IsCourseTask: boolean
+  LinkedCourseID: number
+  DefaultNote: string
   TagIDsJSON: string
   Active: boolean
   CreatedAt: string
@@ -117,6 +125,10 @@ export const createTodo = (data: {
   DueDate?: string | null
   AssigneeID: number
   TagIDs?: number[]
+  PointsPerCompletion?: number
+  IsCourseTask?: boolean
+  LinkedCourseID?: number
+  DefaultNote?: string
 }) => api.post<Todo>('/todos', data)
 
 export const getTodo = (id: number) => api.get<Todo>(`/todos/${id}`)
@@ -150,6 +162,10 @@ export const createTemplate = (data: {
   RepeatDaysOfWeek?: string
   RepeatDaysOfMonth?: string
   StartDate?: string | null
+  PointsPerCompletion?: number
+  IsCourseTask?: boolean
+  LinkedCourseID?: number
+  DefaultNote?: StringLiteralType
 }) => api.post<{ Template: TodoTemplate; Todo: Todo }>('/todo-templates', data)
 
 export const updateTemplate = (id: number, data: Partial<TodoTemplate> & { TagIDs?: number[] }) =>

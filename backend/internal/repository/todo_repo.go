@@ -163,16 +163,20 @@ func (r *TodoRepo) FindTodoByID(familyID, id uint) (*model.Todo, error) {
 func (r *TodoRepo) UpdateTodo(todo *model.Todo, tagIDs []uint) error {
 	return r.db.Transaction(func(tx *gorm.DB) error {
 		updates := map[string]interface{}{
-			"title":        todo.Title,
-			"description":  todo.Description,
-			"category_id":  todo.CategoryID,
-			"priority":     todo.Priority,
-			"due_date":     todo.DueDate,
-			"assignee_id":  todo.AssigneeID,
-			"completed":    todo.Completed,
-			"completed_at": todo.CompletedAt,
-			"abandoned":    todo.Abandoned,
-			"abandoned_at": todo.AbandonedAt,
+			"title":                 todo.Title,
+			"description":           todo.Description,
+			"category_id":           todo.CategoryID,
+			"priority":              todo.Priority,
+			"due_date":              todo.DueDate,
+			"assignee_id":           todo.AssigneeID,
+			"completed":             todo.Completed,
+			"completed_at":          todo.CompletedAt,
+			"abandoned":             todo.Abandoned,
+			"abandoned_at":          todo.AbandonedAt,
+			"points_per_completion": todo.PointsPerCompletion,
+			"is_course_task":        todo.IsCourseTask,
+			"linked_course_id":      todo.LinkedCourseID,
+			"default_note":          todo.DefaultNote,
 		}
 		if err := tx.Model(&model.Todo{}).Where("id = ?", todo.ID).Updates(updates).Error; err != nil {
 			return err
@@ -307,6 +311,13 @@ func (r *TodoRepo) CountPendingByTemplate(familyID, templateID, excludeID uint) 
 	}
 	err := q.Count(&count).Error
 	return count, err
+}
+
+// DeletePendingByTemplate 删除某模板下未完成的其他实例
+func (r *TodoRepo) DeletePendingByTemplate(familyID, templateID, excludeID uint) error {
+	return r.db.Where("family_id = ? AND template_id = ? AND completed = ? AND abandoned = ? AND id <> ?",
+		familyID, templateID, false, false, excludeID).
+		Delete(&model.Todo{}).Error
 }
 
 // ============ 附件 ============

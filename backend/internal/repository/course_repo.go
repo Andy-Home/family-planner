@@ -2,6 +2,7 @@ package repository
 
 import (
 	"family-planner/backend/internal/model"
+	"time"
 
 	"gorm.io/gorm"
 )
@@ -97,4 +98,29 @@ func (r *CourseRepo) DeleteTransaction(id uint) error {
 func (r *CourseRepo) RestoreTransaction(id uint) error {
 	return r.db.Unscoped().Model(&model.CourseTransaction{}).
 		Where("id = ?", id).Update("deleted_at", nil).Error
+}
+
+// ConsumeHoursDirect 直接消耗课时（不经过 Service 的权限校验，用于 PendingConsumption 确认）
+func (r *CourseRepo) ConsumeHoursDirect(familyID, courseID uint, amount float64, note string, childUserID uint) error {
+	// 查课程
+	var course model.Course
+	if err := r.db.Where("family_id = ?", familyID).First(&course, courseID).Error; err != nil {
+		return err
+	}
+
+	// 创建消耗交易
+	tx := &model.CourseTransaction{
+		CourseID:        courseID,
+		ChangeAmount:    -amount,
+		TransactionType: "consume",
+		TransactionDate: time.Now(),
+		Note:            note,
+	}
+	if err := r.db.Create(tx).Error; err != nil {
+		return err
+	}
+
+	// 更新课程剩余课时
+	return r.db.Model(&model.Course{}).Where("id = ?", courseID).
+		Update("remaining_hours", gorm.Expr("remaining_hours - ?", amount)).Error
 }

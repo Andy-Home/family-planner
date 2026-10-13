@@ -120,17 +120,6 @@
                 💡 附件功能在保存后可上传
             </div>
 
-            <!-- 保存/取消 -->
-            <div class="pt-4 border-t border-gray-100 flex items-center justify-end gap-2">
-                <button @click="handleCancel"
-                    class="px-4 py-2 rounded-xl text-sm font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 transition">
-                    取消
-                </button>
-                <button @click="handleSave" :disabled="saving"
-                    class="px-6 py-2 rounded-xl text-sm font-medium bg-purple-600 text-white hover:bg-purple-700 shadow-md disabled:opacity-50">
-                    {{ saving ? '保存中...' : '💾 保存' }}
-                </button>
-            </div>
             <!-- 完成积分（仅 admin） -->
             <div v-if="auth.user?.Role === 'admin'">
                 <label class="block text-sm font-medium text-gray-700 mb-1">
@@ -142,6 +131,54 @@
             </div>
             <div v-else class="text-xs text-gray-400 p-2 bg-gray-50 rounded-lg">
                 💡 完成此待办可获得 {{ form.PointsPerCompletion }} 积分
+            </div>
+
+            <!-- 课程待办 -->
+            <div class="border-t border-gray-100 pt-4">
+                <label class="flex items-center gap-2 cursor-pointer">
+                    <input type="checkbox" v-model="form.IsCourseTask" class="rounded" />
+                    <span class="text-sm font-medium text-gray-700">🎓 这是课程待办</span>
+                </label>
+                <p class="text-xs text-gray-400 mt-1 ml-6">完成后会生成待确认的课时消耗记录</p>
+
+                <div v-if="form.IsCourseTask" class="mt-3 ml-6 space-y-3">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">关联课程</label>
+                        <select v-model.number="form.LinkedCourseID"
+                            :disabled="!form.AssigneeID || courses.length === 0"
+                            class="w-full rounded-xl border-gray-200 p-2.5 text-sm disabled:bg-gray-50 disabled:cursor-not-allowed">
+                            <option :value="0">
+                                {{ !form.AssigneeID ? '请先选择"分配给"' : courses.length === 0 ? '该孩子暂无课程' : '请选择' }}
+                            </option>
+                            <option v-for="c in courses" :key="c.ID" :value="c.ID">
+                                {{ c.CourseName }}（剩余 {{ c.RemainingHours }} 课时）
+                            </option>
+                        </select>
+                        <p v-if="!form.AssigneeID" class="text-xs text-gray-400 mt-1">
+                            请先在上方选择"分配给"哪个孩子
+                        </p>
+                        <p v-else-if="courses.length === 0" class="text-xs text-gray-400 mt-1">
+                            该孩子还没有任何课程，请先到课时管理中添加
+                        </p>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">默认备注</label>
+                        <input v-model="form.DefaultNote" type="text" placeholder="如：画画课"
+                            class="w-full rounded-xl border-gray-200 p-2.5 text-sm" />
+                    </div>
+                </div>
+            </div>
+
+            <!-- 保存/取消 -->
+            <div class="pt-4 border-t border-gray-100 flex items-center justify-end gap-2">
+                <button @click="handleCancel"
+                    class="px-4 py-2 rounded-xl text-sm font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 transition">
+                    取消
+                </button>
+                <button @click="handleSave" :disabled="saving"
+                    class="px-6 py-2 rounded-xl text-sm font-medium bg-purple-600 text-white hover:bg-purple-700 shadow-md disabled:opacity-50">
+                    {{ saving ? '保存中...' : '💾 保存' }}
+                </button>
             </div>
         </div>
     </div>
@@ -172,6 +209,8 @@ import {
 import DatePicker from '@/components/DatePicker.vue'
 import RepeatPicker from '@/components/RepeatPicker.vue'
 import AttachmentPanel from '@/components/AttachmentPanel.vue'
+import { getCoursesByChild } from '@/api/course'
+import type { Course } from '@/types/course'
 
 const route = useRoute()
 const router = useRouter()
@@ -179,6 +218,7 @@ const auth = useAuthStore()
 const store = useTodoStore()
 const rewardStore = useRewardStore()
 
+const courses = ref<Course[]>([])
 const isNew = computed(() => route.path === '/todos/new')
 const loading = ref(false)
 const saving = ref(false)
@@ -214,6 +254,9 @@ const form = ref({
     DueDate: '',
     AssigneeID: 0,
     PointsPerCompletion: 1,
+    IsCourseTask: false,
+    LinkedCourseID: 0,
+    DefaultNote: '',
 })
 
 const repeatForm = ref<RepeatForm>(emptyRepeatForm())
@@ -228,7 +271,10 @@ function initFormFromTodo(t: Todo | null) {
             TagIDs: (t.Tags || []).map(tag => tag.ID),
             DueDate: t.DueDate ? t.DueDate.slice(0, 10) : '',
             AssigneeID: t.AssigneeID,
-            PointsPerCompletion: rewardStore.defaultPoints,
+            PointsPerCompletion: t.PointsPerCompletion ?? 1,
+            IsCourseTask: t.IsCourseTask ?? false,
+            LinkedCourseID: t.LinkedCourseID ?? 0,
+            DefaultNote: t.DefaultNote || '',
         }
     } else {
         form.value = {
@@ -240,9 +286,36 @@ function initFormFromTodo(t: Todo | null) {
             DueDate: '',
             AssigneeID: currentUserId.value,
             PointsPerCompletion: rewardStore.defaultPoints,
+            IsCourseTask: false,
+            LinkedCourseID: 0,
+            DefaultNote: '',
         }
     }
 }
+
+async function loadCoursesForAssignee() {
+    if (!form.value.AssigneeID) {
+        courses.value = []
+        return
+    }
+    try {
+        courses.value = await getCoursesByChild(form.value.AssigneeID)
+    } catch (e) {
+        console.error('加载课程失败', e)
+        courses.value = []
+    }
+}
+
+watch(
+    () => form.value.AssigneeID,
+    async (newId, oldId) => {
+        await loadCoursesForAssignee()
+        // 如果之前关联的课程不在新列表里，清空选择
+        if (form.value.LinkedCourseID > 0 && !courses.value.find(c => c.ID === form.value.LinkedCourseID)) {
+            form.value.LinkedCourseID = 0
+        }
+    }
+)
 
 async function loadTodo() {
     if (isNew.value) {
@@ -310,6 +383,9 @@ async function handleSave() {
         DueDate: form.value.DueDate ? new Date(form.value.DueDate + 'T12:00:00').toISOString() : null,
         AssigneeID: form.value.AssigneeID,
         PointsPerCompletion: form.value.PointsPerCompletion,
+        IsCourseTask: form.value.IsCourseTask,
+        LinkedCourseID: form.value.IsCourseTask ? form.value.LinkedCourseID : 0,
+        DefaultNote: form.value.IsCourseTask ? form.value.DefaultNote : '',
     }
 
     if (canEditRepeat.value && repeatForm.value.RepeatType !== 'none') {
@@ -360,5 +436,6 @@ onMounted(async () => {
         loadTodo(),
     ])
     await rewardStore.loadSettings()
+    await loadCoursesForAssignee()
 })
 </script>

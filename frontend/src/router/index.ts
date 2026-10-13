@@ -20,6 +20,7 @@ import TodoEdit from '@/views/todo/TodoEdit.vue'
 import RewardSettings from '@/views/reward/RewardSettings.vue'
 import RewardHome from '@/views/reward/RewardHome.vue'
 import RewardConfirm from '@/views/reward/RewardConfirm.vue'
+import PendingConsumptions from '@/views/course/PendingConsumptions.vue'
 
 const routes = [
   { path: '/login', name: 'Login', component: Login, meta: { public: true } },
@@ -42,6 +43,7 @@ const routes = [
   { path: '/settings/rewards', name: 'RewardSettings', component: RewardSettings, meta: { permission: 'reward:manage' } },
   { path: '/rewards', name: 'RewardHome', component: RewardHome },
   { path: '/rewards/confirm', name: 'RewardConfirm', component: RewardConfirm, meta: { permission: 'reward:confirm' } },
+  { path: '/pending-consumptions', name: 'PendingConsumptions', component: PendingConsumptions, meta: { permission: 'course:confirm' } },
   { path: '/:pathMatch(.*)*', redirect: '/' },
 ]
 

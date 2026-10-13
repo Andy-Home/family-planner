@@ -21,6 +21,7 @@ type TodoService struct {
 	userRepo        *repository.UserRepo
 	pointService    *PointService
 	fragmentService *FragmentService
+	pendingService  *PendingConsumptionService
 }
 
 func NewTodoService(
@@ -28,12 +29,14 @@ func NewTodoService(
 	userRepo *repository.UserRepo,
 	pointService *PointService,
 	fragmentService *FragmentService,
+	pendingService *PendingConsumptionService,
 ) *TodoService {
 	return &TodoService{
 		repo:            repo,
 		userRepo:        userRepo,
 		pointService:    pointService,
 		fragmentService: fragmentService,
+		pendingService:  pendingService,
 	}
 }
 
@@ -116,6 +119,9 @@ type CreateTodoReq struct {
 	AssigneeID          uint
 	TagIDs              []uint
 	PointsPerCompletion int
+	IsCourseTask        bool
+	LinkedCourseID      uint
+	DefaultNote         string
 }
 
 func (s *TodoService) CreateTodo(familyID, creatorID uint, req CreateTodoReq) (*model.Todo, error) {
@@ -149,6 +155,9 @@ func (s *TodoService) CreateTodo(familyID, creatorID uint, req CreateTodoReq) (*
 		CategoryID:          categoryID,
 		Priority:            req.Priority,
 		PointsPerCompletion: points,
+		IsCourseTask:        req.IsCourseTask,
+		LinkedCourseID:      req.LinkedCourseID,
+		DefaultNote:         req.DefaultNote,
 		DueDate:             req.DueDate,
 		Completed:           false,
 	}
@@ -180,17 +189,21 @@ func (s *TodoService) GetTodo(familyID, currentUserID, id uint) (*model.Todo, er
 }
 
 type UpdateTodoReq struct {
-	Title             *string
-	Description       *string
-	CategoryID        *uint
-	Priority          *int
-	DueDate           *time.Time
-	AssigneeID        *uint
-	TagIDs            []uint
-	RepeatType        *string
-	RepeatInterval    *int
-	RepeatDaysOfWeek  *string
-	RepeatDaysOfMonth *string
+	Title               *string
+	Description         *string
+	CategoryID          *uint
+	Priority            *int
+	DueDate             *time.Time
+	AssigneeID          *uint
+	TagIDs              []uint
+	RepeatType          *string
+	RepeatInterval      *int
+	RepeatDaysOfWeek    *string
+	RepeatDaysOfMonth   *string
+	PointsPerCompletion *int
+	IsCourseTask        *bool
+	LinkedCourseID      *uint
+	DefaultNote         *string
 }
 
 func (s *TodoService) UpdateTodo(familyID, currentUserID, id uint, req UpdateTodoReq) error {
@@ -199,8 +212,6 @@ func (s *TodoService) UpdateTodo(familyID, currentUserID, id uint, req UpdateTod
 		return errors.New("待办不存在")
 	}
 
-	fmt.Printf("[DEBUG] UpdateTodo: req.CategoryID=%v, todo.CategoryID(before)=%d\n",
-		req.CategoryID, todo.CategoryID)
 	if todo.CreatorID != currentUserID && todo.AssigneeID != currentUserID {
 		return errors.New("无权编辑该待办")
 	}
@@ -213,7 +224,6 @@ func (s *TodoService) UpdateTodo(familyID, currentUserID, id uint, req UpdateTod
 		todo.Description = *req.Description
 	}
 	if req.CategoryID != nil {
-		fmt.Printf("[DEBUG] new CategoryID value = %d\n", *req.CategoryID)
 		if *req.CategoryID == 0 {
 			defCat, err := s.repo.EnsureDefaultCategory(familyID)
 			if err != nil {
@@ -223,7 +233,6 @@ func (s *TodoService) UpdateTodo(familyID, currentUserID, id uint, req UpdateTod
 		} else {
 			todo.CategoryID = *req.CategoryID
 		}
-		fmt.Printf("[DEBUG] todo.CategoryID after assign = %d\n", todo.CategoryID)
 	}
 	if req.Priority != nil {
 		todo.Priority = *req.Priority
@@ -237,6 +246,24 @@ func (s *TodoService) UpdateTodo(familyID, currentUserID, id uint, req UpdateTod
 			return errors.New("承担人无效")
 		}
 		todo.AssigneeID = *req.AssigneeID
+	}
+
+	if req.PointsPerCompletion != nil {
+		todo.PointsPerCompletion = *req.PointsPerCompletion
+	}
+	if req.IsCourseTask != nil {
+		todo.IsCourseTask = *req.IsCourseTask
+		// 如果取消勾选，清空关联字段
+		if !*req.IsCourseTask {
+			todo.LinkedCourseID = 0
+			todo.DefaultNote = ""
+		}
+	}
+	if req.LinkedCourseID != nil {
+		todo.LinkedCourseID = *req.LinkedCourseID
+	}
+	if req.DefaultNote != nil {
+		todo.DefaultNote = *req.DefaultNote
 	}
 
 	if err := s.repo.UpdateTodo(todo, req.TagIDs); err != nil {
@@ -297,6 +324,20 @@ func (s *TodoService) syncToTemplate(familyID uint, todo *model.Todo, req Update
 		tpl.RepeatDaysOfMonth = *req.RepeatDaysOfMonth
 	}
 
+	if req.IsCourseTask != nil {
+		tpl.IsCourseTask = *req.IsCourseTask
+		if !*req.IsCourseTask {
+			tpl.LinkedCourseID = 0
+			tpl.DefaultNote = ""
+		}
+	}
+	if req.LinkedCourseID != nil {
+		tpl.LinkedCourseID = *req.LinkedCourseID
+	}
+	if req.DefaultNote != nil {
+		tpl.DefaultNote = *req.DefaultNote
+	}
+
 	return s.repo.UpdateTemplate(tpl)
 }
 
@@ -330,7 +371,6 @@ func (s *TodoService) CompleteTodo(familyID, currentUserID, id uint, completed b
 		return errors.New("无权操作该待办")
 	}
 
-	// 完成时清空放弃状态
 	if completed {
 		_ = s.repo.AbandonTodo(familyID, id, false)
 	}
@@ -341,22 +381,33 @@ func (s *TodoService) CompleteTodo(familyID, currentUserID, id uint, completed b
 		return err
 	}
 
-	// 从未完成 → 完成：发放积分和碎片
 	if completed && !wasCompleted {
+		// 积分和碎片
 		_ = s.pointService.AwardPoints(familyID, todo)
 		_ = s.fragmentService.AwardFragmentsForCompletion(familyID, todo)
 		_ = s.repo.MarkPointsAwarded(id)
+
+		// 课程待办 → 创建待确认记录
+		if todo.IsCourseTask && todo.LinkedCourseID > 0 {
+			_ = s.pendingService.Create(familyID, currentUserID, todo)
+		}
+
 		// 生成下一个
 		if todo.TemplateID > 0 && !todo.Abandoned {
 			_ = s.generateNextFromTemplate(familyID, todo)
 		}
 	}
 
-	// 从完成 → 未完成：撤销积分和碎片
 	if !completed && wasCompleted {
+		// 撤销积分和碎片
 		_ = s.pointService.RevokePoints(familyID, todo)
 		_ = s.fragmentService.RevokeFragments(familyID, todo)
 		_ = s.repo.ResetPointsAwarded(id)
+
+		// 删除待确认记录
+		if todo.IsCourseTask {
+			_ = s.pendingService.DeleteByTodo(todo.ID)
+		}
 	}
 
 	return nil
@@ -377,17 +428,21 @@ func (s *TodoService) AbandonTodo(familyID, currentUserID, id uint, abandoned bo
 // ============ 模板 ============
 
 type CreateTemplateReq struct {
-	Title             string
-	Description       string
-	CategoryID        uint
-	Priority          int
-	AssigneeID        uint
-	TagIDs            []uint
-	RepeatType        string
-	RepeatInterval    int
-	RepeatDaysOfWeek  string
-	RepeatDaysOfMonth string
-	StartDate         *time.Time // 第一个实例的截止日期
+	Title               string
+	Description         string
+	CategoryID          uint
+	Priority            int
+	AssigneeID          uint
+	TagIDs              []uint
+	RepeatType          string
+	RepeatInterval      int
+	RepeatDaysOfWeek    string
+	RepeatDaysOfMonth   string
+	PointsPerCompletion int
+	IsCourseTask        bool
+	LinkedCourseID      uint
+	DefaultNote         string
+	StartDate           *time.Time // 第一个实例的截止日期
 }
 
 func (s *TodoService) CreateTemplate(familyID, creatorID uint, req CreateTemplateReq) (*model.TodoTemplate, *model.Todo, error) {
@@ -416,19 +471,23 @@ func (s *TodoService) CreateTemplate(familyID, creatorID uint, req CreateTemplat
 
 	// 创建模板
 	tpl := &model.TodoTemplate{
-		FamilyID:          familyID,
-		CreatorID:         creatorID,
-		AssigneeID:        req.AssigneeID,
-		Title:             req.Title,
-		Description:       req.Description,
-		CategoryID:        categoryID,
-		Priority:          req.Priority,
-		RepeatType:        req.RepeatType,
-		RepeatInterval:    req.RepeatInterval,
-		RepeatDaysOfWeek:  req.RepeatDaysOfWeek,
-		RepeatDaysOfMonth: req.RepeatDaysOfMonth,
-		TagIDsJSON:        tagJSON,
-		Active:            true,
+		FamilyID:            familyID,
+		CreatorID:           creatorID,
+		AssigneeID:          req.AssigneeID,
+		Title:               req.Title,
+		Description:         req.Description,
+		CategoryID:          categoryID,
+		Priority:            req.Priority,
+		RepeatType:          req.RepeatType,
+		RepeatInterval:      req.RepeatInterval,
+		RepeatDaysOfWeek:    req.RepeatDaysOfWeek,
+		RepeatDaysOfMonth:   req.RepeatDaysOfMonth,
+		PointsPerCompletion: req.PointsPerCompletion,
+		IsCourseTask:        req.IsCourseTask,
+		LinkedCourseID:      req.LinkedCourseID,
+		DefaultNote:         req.DefaultNote,
+		TagIDsJSON:          tagJSON,
+		Active:              true,
 	}
 	if err := s.repo.CreateTemplate(tpl); err != nil {
 		return nil, nil, err
@@ -486,7 +545,10 @@ type UpdateTemplateReq struct {
 	RepeatType          *string
 	RepeatInterval      *int
 	Active              *bool
-	PointsPerCompletion int
+	PointsPerCompletion *int
+	IsCourseTask        *bool
+	LinkedCourseID      *uint
+	DefaultNote         *string
 }
 
 func (s *TodoService) UpdateTemplate(familyID, id uint, req UpdateTemplateReq) error {
@@ -537,6 +599,23 @@ func (s *TodoService) UpdateTemplate(familyID, id uint, req UpdateTemplateReq) e
 	}
 	if req.Active != nil {
 		tpl.Active = *req.Active
+	}
+
+	if req.PointsPerCompletion != nil {
+		tpl.PointsPerCompletion = *req.PointsPerCompletion
+	}
+	if req.IsCourseTask != nil {
+		tpl.IsCourseTask = *req.IsCourseTask
+		if !*req.IsCourseTask {
+			tpl.LinkedCourseID = 0
+			tpl.DefaultNote = ""
+		}
+	}
+	if req.LinkedCourseID != nil {
+		tpl.LinkedCourseID = *req.LinkedCourseID
+	}
+	if req.DefaultNote != nil {
+		tpl.DefaultNote = *req.DefaultNote
 	}
 	return s.repo.UpdateTemplate(tpl)
 }
@@ -595,6 +674,9 @@ func (s *TodoService) generateNextFromTemplate(familyID uint, currentTodo *model
 		DueDate:             nextDue,
 		Completed:           false,
 		PointsPerCompletion: tpl.PointsPerCompletion,
+		IsCourseTask:        tpl.IsCourseTask,
+		LinkedCourseID:      tpl.LinkedCourseID,
+		DefaultNote:         tpl.DefaultNote,
 	}
 	return s.repo.CreateTodo(newTodo, tagIDs)
 }
