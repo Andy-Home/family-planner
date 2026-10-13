@@ -13,6 +13,10 @@ export interface PendingConsumption {
   ConfirmedBy: number
   ConfirmedAt: string | null
   CreatedAt: string
+  // 后端非持久字段
+  TodoTitle: string
+  CourseName: string
+  ChildName: string
 }
 
 export const listPending = (status = 'pending') =>

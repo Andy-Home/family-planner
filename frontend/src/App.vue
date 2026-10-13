@@ -9,20 +9,6 @@
         </router-link>
 
         <div class="flex items-center gap-3">
-          <!-- 孩子选择器 -->
-          <template v-if="auth.user && auth.user.Role !== 'child'">
-            <select v-if="appStore.childUsers.length > 0" :value="appStore.currentChild?.ID || ''"
-              @change="onChildChange"
-              class="bg-white/20 border border-white/30 rounded-full px-3 py-1.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-white/50">
-              <option v-for="child in appStore.childUsers" :key="child.ID" :value="child.ID"
-                class="text-gray-800 bg-white">
-                {{ child.DisplayName }}
-              </option>
-            </select>
-            <span v-else class="text-xs bg-white/20 border border-white/30 rounded-full px-3 py-1.5 text-white/80">
-              暂无孩子
-            </span>
-          </template>
 
           <!-- 用户菜单 -->
           <div class="relative" ref="menuWrapperRef">
@@ -46,12 +32,12 @@
                   class="block px-3 py-2 hover:bg-purple-50 transition">
                   👥 用户管理
                 </router-link>
-                <router-link v-if="auth.hasPermission('reward:confirm')" to="/rewards/confirm" @click="showMenu = false"
+                <router-link v-if="auth.hasPermission('course:confirm')" to="/approvals" @click="showMenu = false"
                   class="flex items-center justify-between px-3 py-2 hover:bg-purple-50 transition">
-                  <span>🎫 券核销</span>
-                  <span v-if="pendingCreditCount > 0"
+                  <span>📋 审批中心</span>
+                  <span v-if="approvalCount > 0"
                     class="ml-2 text-xs px-1.5 py-0.5 rounded-full bg-red-500 text-white font-semibold min-w-[20px] text-center">
-                    {{ pendingCreditCount > 99 ? '99+' : pendingCreditCount }}
+                    {{ approvalCount > 99 ? '99+' : approvalCount }}
                   </span>
                 </router-link>
                 <button @click="handleLogout"
@@ -85,15 +71,15 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
-import { useAppStore } from '@/stores/app'
 import ToastContainer from '@/components/ToastContainer.vue'
 import { getCreditStatusCount } from '@/api/credit'
+import { getApprovalCount } from '@/api/approval'
 
 const auth = useAuthStore()
-const appStore = useAppStore()
 const route = useRoute()
 const router = useRouter()
 const showMenu = ref(false)
+const approvalCount = ref(0)
 const menuWrapperRef = ref<HTMLElement>()
 
 const isAuthPage = computed(() => ['/login', '/register'].includes(route.path))
@@ -107,16 +93,20 @@ const roleLabel = computed(() => {
   return map[auth.user?.Role || ''] || auth.user?.Role || ''
 })
 
+async function loadApprovalCount() {
+  if (!auth.hasPermission('course:confirm')) return
+  try {
+    const res = await getApprovalCount()
+    approvalCount.value = res.PendingConsumptions + res.PendingCredits
+  } catch {
+    // ignore
+  }
+}
+
 function handleLogout() {
   auth.logout()
   showMenu.value = false
   router.push('/login')
-}
-
-function onChildChange(e: Event) {
-  const target = e.target as HTMLSelectElement
-  const child = appStore.childUsers.find(u => u.ID === Number(target.value))
-  if (child) appStore.setCurrentChild(child)
 }
 
 function handleClickOutside(e: MouseEvent) {
@@ -139,23 +129,24 @@ async function loadPendingCredits() {
 }
 
 let creditTimer: number | null = null
+let approvalTimer: number | null = null
 
 onMounted(async () => {
   document.addEventListener('mousedown', handleClickOutside)
   if (auth.token) {
     if (!auth.user) await auth.fetchMe().catch(() => { })
-    if (auth.user?.Role !== 'child') {
-      await appStore.loadChildUsers().catch(() => { })
-    }
   }
 
   await loadPendingCredits()
   // 定时刷新（每 60 秒）
   creditTimer = window.setInterval(loadPendingCredits, 60000)
+  await loadApprovalCount()
+  approvalTimer = window.setInterval(loadApprovalCount, 60000)
 })
 
 onUnmounted(() => {
   if (creditTimer) clearInterval(creditTimer)
+  if (approvalTimer) clearInterval(approvalTimer)
   document.removeEventListener('mousedown', handleClickOutside)
 })
 </script>

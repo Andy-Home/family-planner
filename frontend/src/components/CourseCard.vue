@@ -1,64 +1,107 @@
 <template>
-  <div @click="$emit('click')" class="border-2 border-gray-100 rounded-2xl p-4 hover:border-purple-300 hover:shadow-xl transition cursor-pointer bg-white relative group">
-    <div class="flex justify-between items-start">
-      <h3 class="text-lg font-bold text-gray-800">{{ course.CourseName }}</h3>
-      <span :class="badgeClass" class="text-xs font-semibold px-3 py-1 rounded-full">
+  <div @click="$emit('click')"
+    class="group border border-gray-100 rounded-2xl p-4 hover:border-purple-300 hover:shadow-md transition cursor-pointer bg-white relative">
+    <!-- 顶部：孩子色点 + 课程名 + 状态 -->
+    <div class="flex items-center justify-between mb-3">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="flex-shrink-0 w-2.5 h-2.5 rounded-full" :style="{ backgroundColor: childColor }"></span>
+        <h3 class="text-base font-semibold text-gray-800 truncate">
+          {{ course.CourseName }}
+        </h3>
+        <span class="text-xs text-gray-400 flex-shrink-0">· {{ course.ChildName }}</span>
+      </div>
+      <span :class="badgeClass" class="text-xs font-medium px-2 py-0.5 rounded-full flex-shrink-0">
         {{ badgeText }}
       </span>
     </div>
-    <div v-if="course.Teacher" class="text-sm text-gray-500 mt-1">👩‍🏫 {{ course.Teacher }}</div>
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3 text-sm text-gray-600">
-      <span>✅ 剩余 <strong class="text-gray-800" :style="{ color: remainingColor }">{{ remaining }}</strong> 节</span>
-      <span>📥 已购 <strong class="text-gray-800">{{ purchased }}</strong> 节</span>
-      <span>📝 已消 <strong class="text-gray-800">{{ consumed }}</strong> 节</span>
-      <span>💰 花费 <strong class="text-gray-800">{{ formatPrice(spent) }}</strong></span>
-    </div>
-    <!-- 进度条 -->
-    <div class="mt-3 flex items-center gap-2">
-      <div class="flex-1 h-2.5 bg-gray-100 rounded-full overflow-hidden">
-        <div class="h-full rounded-full transition-all" :style="{ width: percent + '%', background: percentColor }"></div>
+
+    <!-- 四项数据 -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm mb-3">
+      <div class="flex items-center gap-1.5">
+        <span>✅</span>
+        <span class="text-gray-500 text-xs">剩余</span>
+        <span class="font-semibold" :style="{ color: remainingColor }">{{ remaining }}</span>
+        <span class="text-gray-400 text-xs">节</span>
       </div>
-      <span class="text-xs text-gray-500 font-medium">{{ percent }}%</span>
+      <div class="flex items-center gap-1.5">
+        <span>📥</span>
+        <span class="text-gray-500 text-xs">已购</span>
+        <span class="font-semibold text-gray-800">{{ purchased }}</span>
+        <span class="text-gray-400 text-xs">节</span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <span>📝</span>
+        <span class="text-gray-500 text-xs">已消</span>
+        <span class="font-semibold text-gray-800">{{ consumed }}</span>
+        <span class="text-gray-400 text-xs">节</span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <span>💰</span>
+        <span class="text-gray-500 text-xs">花费</span>
+        <span class="font-semibold text-gray-800">¥{{ spent }}</span>
+      </div>
     </div>
-    <button @click.stop="$emit('delete')" class="absolute top-3 right-3 text-gray-300 hover:text-red-500 transition text-sm opacity-0 group-hover:opacity-100">🗑️</button>
+
+    <!-- 进度条 -->
+    <div class="flex items-center gap-2">
+      <div class="flex-1 h-2 bg-gray-100 rounded-full overflow-hidden">
+        <div class="h-full rounded-full transition-all"
+          :style="{ width: percent + '%', backgroundColor: progressColor }"></div>
+      </div>
+      <span class="text-xs text-gray-500 font-medium min-w-[36px] text-right">{{ percent }}%</span>
+    </div>
+
+    <!-- 删除按钮 -->
+    <button @click.stop="$emit('delete')"
+      class="absolute top-3 right-3 text-gray-300 hover:text-red-500 transition text-sm opacity-0 group-hover:opacity-100">
+      🗑️
+    </button>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { Course } from '@/types/course'
+import { getChildColor } from '@/utils/childColor'
 
 const props = defineProps<{ course: Course }>()
-const emit = defineEmits<{ (e: 'click'): void; (e: 'delete'): void }>()
+defineEmits<{ (e: 'click'): void; (e: 'delete'): void }>()
 
 const remaining = computed(() => props.course.RemainingHours || 0)
 const purchased = computed(() => props.course.TotalHours || 0)
-const consumed = computed(() => (props.course.TotalHours || 0) - (props.course.RemainingHours || 0))
+const consumed = computed(
+  () => (props.course.TotalHours || 0) - (props.course.RemainingHours || 0)
+)
 const spent = computed(() => props.course.TotalPrice || 0)
+
 const percent = computed(() => {
   if (purchased.value === 0) return 0
-  return Math.max(0, Math.round((remaining.value / purchased.value) * 100))
-})
-const percentColor = computed(() => {
-  if (percent.value >= 50) return '#00b894'
-  if (percent.value >= 20) return '#fdcb6e'
-  return '#e17055'
-})
-const remainingColor = computed(() => {
-  if (remaining.value <= 0) return '#e17055'
-  if (remaining.value <= 5) return '#fdcb6e'
-  return '#2d3436'
-})
-const badgeClass = computed(() => {
-  if (remaining.value <= 0) return 'bg-red-100 text-red-700'
-  if (remaining.value <= 5) return 'bg-yellow-100 text-yellow-700'
-  return 'bg-green-100 text-green-700'
-})
-const badgeText = computed(() => {
-  if (remaining.value <= 0) return '已用完'
-  if (remaining.value <= 5) return '剩余不多'
-  return '正常'
+  return Math.max(0, Math.min(100, Math.round((remaining.value / purchased.value) * 100)))
 })
 
-const formatPrice = (val: number) => '¥' + (val || 0).toFixed(0)
+const childColor = computed(() => getChildColor(props.course.ChildUserID))
+
+const progressColor = computed(() => {
+  if (remaining.value <= 0) return '#ef4444'
+  if (remaining.value <= 3) return '#f59e0b'
+  return '#10b981'
+})
+
+const remainingColor = computed(() => {
+  if (remaining.value <= 0) return '#ef4444'
+  if (remaining.value <= 3) return '#f59e0b'
+  return '#10b981'
+})
+
+const badgeClass = computed(() => {
+  if (remaining.value <= 0) return 'bg-red-100 text-red-600'
+  if (remaining.value <= 3) return 'bg-orange-100 text-orange-600'
+  return 'bg-green-100 text-green-600'
+})
+
+const badgeText = computed(() => {
+  if (remaining.value <= 0) return '已用完'
+  if (remaining.value <= 3) return '剩余不足'
+  return '正常'
+})
 </script>

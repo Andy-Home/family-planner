@@ -50,20 +50,29 @@ func (h *CourseHandler) Create(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"code": 0, "data": course})
 }
 
-// ListByChildUser 按孩子账号查询课程
-func (h *CourseHandler) ListByChildUser(c *gin.Context) {
+func (h *CourseHandler) List(c *gin.Context) {
 	familyID := c.GetUint("family_id")
-	childUserIDStr := c.Query("child_user_id")
-	if childUserIDStr == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "child_user_id is required"})
-		return
+
+	var childUserID uint
+	if s := c.Query("child_user_id"); s != "" {
+		if id, err := strconv.Atoi(s); err == nil {
+			childUserID = uint(id)
+		}
 	}
-	childUserID, err := strconv.Atoi(childUserIDStr)
+	remainingFilter := c.Query("remaining")
+
+	courses, err := h.svc.ListWithFilter(familyID, childUserID, remainingFilter)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid child_user_id"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-	courses, err := h.svc.GetByChildUser(familyID, uint(childUserID))
+	c.JSON(http.StatusOK, gin.H{"code": 0, "data": courses})
+}
+
+// ListByFamily 全部课程（待确认页用）
+func (h *CourseHandler) ListByFamily(c *gin.Context) {
+	familyID := c.GetUint("family_id")
+	courses, err := h.svc.ListByFamily(familyID)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -295,3 +304,36 @@ var errInvalidDate = &dateError{}
 type dateError struct{}
 
 func (e *dateError) Error() string { return "invalid date" }
+
+type BatchCreateCourseReq struct {
+	ChildUserIDs []uint  `json:"ChildUserIDs" binding:"required,min=1"`
+	CourseName   string  `json:"CourseName" binding:"required"`
+	TotalHours   float64 `json:"TotalHours" binding:"required"`
+	TotalPrice   float64 `json:"TotalPrice"`
+	PricePerHour float64 `json:"PricePerHour"`
+	Teacher      string  `json:"Teacher"`
+	Location     string  `json:"Location"`
+}
+
+func (h *CourseHandler) BatchCreate(c *gin.Context) {
+	familyID := c.GetUint("family_id")
+	var req BatchCreateCourseReq
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	courses, err := h.svc.BatchCreate(familyID, service.BatchCreateReq{
+		ChildUserIDs: req.ChildUserIDs,
+		CourseName:   req.CourseName,
+		TotalHours:   req.TotalHours,
+		TotalPrice:   req.TotalPrice,
+		PricePerHour: req.PricePerHour,
+		Teacher:      req.Teacher,
+		Location:     req.Location,
+	})
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"code": 0, "data": courses})
+}

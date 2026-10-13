@@ -150,4 +150,9 @@ type PendingConsumption struct {
 	CreatedBy   uint    `gorm:"not null"`
 	ConfirmedBy uint
 	ConfirmedAt *time.Time
+
+	// 非持久字段
+	TodoTitle  string `gorm:"-" json:"TodoTitle"`
+	CourseName string `gorm:"-" json:"CourseName"`
+	ChildName  string `gorm:"-" json:"ChildName"`
 }

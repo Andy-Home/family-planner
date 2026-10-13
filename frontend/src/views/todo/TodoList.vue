@@ -83,7 +83,6 @@ import { ref, reactive, computed, watch, onMounted } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { useTodoStore } from '@/stores/todo'
 import { useRewardStore } from '@/stores/reward'
-import { useAppStore } from '@/stores/app'
 import { useRouter } from 'vue-router'
 import { listUsers, type User } from '@/api/auth'
 import TodoItem from '@/components/TodoItem.vue'
@@ -94,7 +93,6 @@ import { abandonTodo, unabandonTodo, type Todo } from '@/api/todo'
 const auth = useAuthStore()
 const store = useTodoStore()
 const rewardStore = useRewardStore()
-const appStore = useAppStore()
 
 const familyUsers = ref<User[]>([])
 const showModal = ref(false)
@@ -159,10 +157,10 @@ async function handleToggle(todo: Todo) {
           : `已完成 +${points} 积分`
       )
       // 刷新奖励池
-      if (appStore.currentChild) {
+      if (auth.user?.ID) {
         await Promise.all([
-          rewardStore.loadBalance(appStore.currentChild.ID),
-          rewardStore.loadFragmentBalances(appStore.currentChild.ID),
+          rewardStore.loadBalance(auth.user.ID),
+          rewardStore.loadFragmentBalances(auth.user.ID),
         ])
       }
     } else {

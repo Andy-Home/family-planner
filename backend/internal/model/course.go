@@ -18,6 +18,8 @@ type Course struct {
 	TotalPrice     float64 `gorm:"default:0"`
 	Teacher        string  `gorm:"type:varchar(100)"`
 	Location       string  `gorm:"type:varchar(200)"`
+
+	ChildName string `gorm:"-" json:"ChildName"`
 }
 
 // CourseTransaction 课时变动记录

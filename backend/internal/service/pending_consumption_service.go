@@ -12,14 +12,21 @@ type PendingConsumptionService struct {
 	repo       *repository.PendingConsumptionRepo
 	courseRepo *repository.CourseRepo
 	todoRepo   *repository.TodoRepo
+	userRepo   *repository.UserRepo
 }
 
 func NewPendingConsumptionService(
 	repo *repository.PendingConsumptionRepo,
 	courseRepo *repository.CourseRepo,
 	todoRepo *repository.TodoRepo,
+	userRepo *repository.UserRepo,
 ) *PendingConsumptionService {
-	return &PendingConsumptionService{repo: repo, courseRepo: courseRepo, todoRepo: todoRepo}
+	return &PendingConsumptionService{
+		repo:       repo,
+		courseRepo: courseRepo,
+		todoRepo:   todoRepo,
+		userRepo:   userRepo,
+	}
 }
 
 // Create 孩子完成课程待办时创建待确认记录
@@ -53,7 +60,23 @@ func (s *PendingConsumptionService) DeleteByTodo(todoID uint) error {
 
 // List 查询待确认记录
 func (s *PendingConsumptionService) List(familyID uint, status string) ([]model.PendingConsumption, error) {
-	return s.repo.ListByStatus(familyID, status)
+	list, err := s.repo.ListByStatus(familyID, status)
+	if err != nil {
+		return nil, err
+	}
+	// 填充 TodoTitle / CourseName / ChildName
+	for i := range list {
+		if todo, err := s.todoRepo.FindTodoByID(familyID, list[i].TodoID); err == nil {
+			list[i].TodoTitle = todo.Title
+		}
+		if course, err := s.courseRepo.FindByID(familyID, list[i].CourseID); err == nil {
+			list[i].CourseName = course.CourseName
+		}
+		if u, err := s.userRepo.FindByID(list[i].ChildUserID); err == nil {
+			list[i].ChildName = u.DisplayName
+		}
+	}
+	return list, nil
 }
 
 // CountPending 统计待确认数量

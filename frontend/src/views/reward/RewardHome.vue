@@ -147,7 +147,7 @@
                 <span v-if="c.IssuedAt"> · {{ formatDateTime(c.IssuedAt) }}</span>
               </div>
             </div>
-            <button v-if="c.Status === 'available' && isMyChild" @click="handleUseCredit(c)"
+            <button v-if="c.Status === 'available' && canUseCredit" @click="handleUseCredit(c)"
               class="px-3 py-1.5 rounded-lg text-xs font-medium bg-purple-600 text-white hover:bg-purple-700 transition">
               使用
             </button>
@@ -159,15 +159,13 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useAuthStore } from '@/stores/auth'
-import { useAppStore } from '@/stores/app'
 import { useRewardStore } from '@/stores/reward'
 import { redeem, useCredit, type RedemptionRule } from '@/api/credit'
 import { toast } from '@/composables/useToast'
 
 const auth = useAuthStore()
-const appStore = useAppStore()
 const rewardStore = useRewardStore()
 
 const tab = ref<'points' | 'fragments' | 'credits'>('points')
@@ -180,11 +178,8 @@ const statusTabs = [
   { value: 'confirmed', label: '已核销' },
 ]
 
-const currentChildId = computed(() => appStore.currentChild?.ID || 0)
-const isMyChild = computed(() => {
-  // 如果是 child 角色，或者当前选中的是当前用户，则允许使用券
-  return auth.user?.Role === 'child' && auth.user?.ID === currentChildId.value
-})
+const currentUserId = computed(() => auth.user?.ID || 0)
+const canUseCredit = computed(() => auth.hasPermission('reward:redeem'))
 
 const availableRules = computed(() => {
   return rewardStore.redemptionRules.filter(r => r.Active)
@@ -220,11 +215,11 @@ function canRedeem(rule: RedemptionRule): boolean {
 }
 
 async function handleRedeem(rule: RedemptionRule) {
-  if (!currentChildId.value) return
+  if (!currentUserId.value) return
   try {
-    const result = await redeem(rule.ID, currentChildId.value)
+    const result = await redeem(rule.ID, currentUserId.value)
     toast.success(`已兑换 ${result.Credits.length} 张${rule.RewardName}`)
-    await rewardStore.loadRewardOverview(currentChildId.value)
+    await rewardStore.loadRewardOverview(currentUserId.value)
   } catch (e: any) {
     toast.error('兑换失败：' + (e.message || '未知错误'))
   }
@@ -234,8 +229,8 @@ async function handleUseCredit(c: any) {
   try {
     await useCredit(c.ID)
     toast.success('已使用，等待家长核销')
-    await rewardStore.loadCredits(currentChildId.value, creditStatus.value)
-    await rewardStore.loadCreditCounts(currentChildId.value)
+    await rewardStore.loadCredits(currentUserId.value, creditStatus.value)
+    await rewardStore.loadCreditCounts(currentUserId.value)
   } catch (e: any) {
     toast.error('操作失败：' + (e.message || '未知错误'))
   }
@@ -243,7 +238,7 @@ async function handleUseCredit(c: any) {
 
 async function switchCreditStatus(status: any) {
   creditStatus.value = status
-  await rewardStore.loadCredits(currentChildId.value, status)
+  await rewardStore.loadCredits(currentUserId.value, status)
 }
 
 function formatDateTime(s: string): string {
@@ -253,16 +248,9 @@ function formatDateTime(s: string): string {
 
 // 初始化
 onMounted(async () => {
-  if (currentChildId.value) {
-    await rewardStore.loadRewardOverview(currentChildId.value)
-    await rewardStore.loadLogs(currentChildId.value)
-  }
-})
-
-watch(currentChildId, async (id) => {
-  if (id) {
-    await rewardStore.loadRewardOverview(id)
-    await rewardStore.loadLogs(id)
+  if (currentUserId.value) {
+    await rewardStore.loadRewardOverview(currentUserId.value)
+    await rewardStore.loadLogs(currentUserId.value)
   }
 })
 </script>

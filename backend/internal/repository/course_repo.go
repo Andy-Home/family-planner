@@ -11,6 +11,10 @@ type CourseRepo struct{ db *gorm.DB }
 
 func NewCourseRepo(db *gorm.DB) *CourseRepo { return &CourseRepo{db: db} }
 
+func (r *CourseRepo) GetDB() *gorm.DB {
+	return r.db
+}
+
 func (r *CourseRepo) Create(course *model.Course) error {
 	return r.db.Create(course).Error
 }
@@ -123,4 +127,31 @@ func (r *CourseRepo) ConsumeHoursDirect(familyID, courseID uint, amount float64,
 	// 更新课程剩余课时
 	return r.db.Model(&model.Course{}).Where("id = ?", courseID).
 		Update("remaining_hours", gorm.Expr("remaining_hours - ?", amount)).Error
+}
+
+// ListByFamily 查询家庭全部课程（供待确认页使用）
+func (r *CourseRepo) ListByFamily(familyID uint) ([]model.Course, error) {
+	var courses []model.Course
+	err := r.db.Where("family_id = ?", familyID).
+		Order("id ASC").Find(&courses).Error
+	return courses, err
+}
+
+// ListWithFilter 按孩子和剩余课时状态过滤，按剩余课时升序
+func (r *CourseRepo) ListWithFilter(familyID, childUserID uint, remainingFilter string) ([]model.Course, error) {
+	var courses []model.Course
+	q := r.db.Where("family_id = ?", familyID)
+	if childUserID > 0 {
+		q = q.Where("child_user_id = ?", childUserID)
+	}
+	switch remainingFilter {
+	case "sufficient":
+		q = q.Where("remaining_hours > 3")
+	case "low":
+		q = q.Where("remaining_hours > 0 AND remaining_hours <= 3")
+	case "empty":
+		q = q.Where("remaining_hours <= 0")
+	}
+	err := q.Order("remaining_hours ASC, id ASC").Find(&courses).Error
+	return courses, err
 }

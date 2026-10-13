@@ -9,36 +9,29 @@
       <span class="text-gray-700 font-medium">添加课程</span>
     </div>
 
-    <!-- 主卡片 -->
     <div class="bg-white rounded-2xl shadow-lg border border-gray-100 p-6">
       <h1 class="text-xl font-bold mb-6 flex items-center gap-2">
         <span class="text-2xl">➕</span> 添加课程
-        <span class="text-sm font-normal text-gray-400 ml-1">— {{ appStore.currentChild?.DisplayName || '未选择孩子' }}</span>
       </h1>
-
-      <!-- 没有孩子时的提示 -->
-      <div v-if="!appStore.currentChild" class="mb-4 p-3 bg-yellow-50 border border-yellow-200 rounded-xl text-sm text-yellow-700">
-        ⚠️ 还没有选择孩子，请先返回课时管理页面添加或选择孩子。
-      </div>
 
       <form @submit.prevent="handleSubmit" class="space-y-4">
         <!-- 课程名称 -->
         <div class="flex items-center gap-4">
-          <label class="w-24 sm:w-28 text-right text-sm font-medium text-gray-700 flex-shrink-0">
+          <label class="w-24 text-right text-sm font-medium text-gray-700 flex-shrink-0">
             课程名称 <span class="text-red-500">*</span>
           </label>
           <input
             v-model="form.CourseName"
             type="text"
-            class="flex-1 rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 transition p-2.5 text-sm"
-            placeholder="例如：数学思维、钢琴"
+            placeholder="例如：英语、击剑"
+            class="flex-1 rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 p-2.5 text-sm"
             required
           />
         </div>
 
         <!-- 总课时 -->
         <div class="flex items-center gap-4">
-          <label class="w-24 sm:w-28 text-right text-sm font-medium text-gray-700 flex-shrink-0">
+          <label class="w-24 text-right text-sm font-medium text-gray-700 flex-shrink-0">
             总课时 <span class="text-red-500">*</span>
           </label>
           <input
@@ -46,72 +39,97 @@
             type="number"
             step="0.5"
             min="0.5"
-            class="flex-1 rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 transition p-2.5 text-sm"
-            placeholder="请输入总课时"
+            class="flex-1 rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 p-2.5 text-sm"
             required
           />
         </div>
 
         <!-- 总价 -->
         <div class="flex items-center gap-4">
-          <label class="w-24 sm:w-28 text-right text-sm font-medium text-gray-700 flex-shrink-0">
+          <label class="w-24 text-right text-sm font-medium text-gray-700 flex-shrink-0">
             总价 (¥) <span class="text-red-500">*</span>
           </label>
           <input
-            v-model.number="totalPrice"
+            v-model.number="form.TotalPrice"
             type="number"
             step="0.01"
-            min="0.01"
-            class="flex-1 rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 transition p-2.5 text-sm"
-            placeholder="请输入总价"
+            min="0"
+            class="flex-1 rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 p-2.5 text-sm"
             required
           />
         </div>
 
-        <!-- 自动计算单价 -->
-        <div v-if="form.TotalHours && totalPrice" class="flex items-center gap-4">
-          <div class="w-24 sm:w-28 flex-shrink-0"></div>
+        <div v-if="form.TotalHours && form.TotalPrice" class="flex items-center gap-4">
+          <div class="w-24"></div>
           <div class="flex-1 text-sm text-gray-500 bg-gray-50 p-2.5 rounded-xl">
-            单价：<span class="font-semibold text-purple-600">¥{{ (totalPrice / form.TotalHours).toFixed(2) }}</span> / 节
+            单价：¥{{ (form.TotalPrice / form.TotalHours).toFixed(2) }} / 节
           </div>
         </div>
 
-        <!-- 老师 / 机构 -->
+        <!-- 孩子多选 -->
+        <div class="flex items-start gap-4">
+          <label class="w-24 text-right text-sm font-medium text-gray-700 flex-shrink-0 pt-2">
+            分配给 <span class="text-red-500">*</span>
+          </label>
+          <div class="flex-1">
+            <div v-if="childUsers.length === 0" class="text-sm text-gray-400 bg-yellow-50 p-3 rounded-xl">
+              还没有孩子账号，请先到用户管理中添加
+            </div>
+            <div v-else class="flex flex-wrap gap-2">
+              <button
+                v-for="c in childUsers"
+                :key="c.ID"
+                type="button"
+                @click="toggleChild(c.ID)"
+                :class="[
+                  'px-4 py-2 rounded-xl text-sm font-medium border transition',
+                  form.ChildUserIDs.includes(c.ID)
+                    ? 'bg-purple-600 text-white border-purple-600 shadow-sm'
+                    : 'bg-white text-gray-600 border-gray-200 hover:border-purple-300',
+                ]"
+              >
+                {{ c.DisplayName }}
+              </button>
+            </div>
+            <p class="text-xs text-gray-400 mt-2">
+              已选 {{ form.ChildUserIDs.length }} 个孩子，将为每个孩子创建独立课程
+            </p>
+          </div>
+        </div>
+
+        <!-- 老师 -->
         <div class="flex items-center gap-4">
-          <label class="w-24 sm:w-28 text-right text-sm font-medium text-gray-700 flex-shrink-0">
+          <label class="w-24 text-right text-sm font-medium text-gray-700 flex-shrink-0">
             老师 / 机构
           </label>
           <input
             v-model="form.Teacher"
             type="text"
-            class="flex-1 rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 transition p-2.5 text-sm"
-            placeholder="例如：王老师、新东方"
+            class="flex-1 rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 p-2.5 text-sm"
           />
         </div>
 
-        <!-- 上课地点 -->
+        <!-- 地点 -->
         <div class="flex items-center gap-4">
-          <label class="w-24 sm:w-28 text-right text-sm font-medium text-gray-700 flex-shrink-0">
+          <label class="w-24 text-right text-sm font-medium text-gray-700 flex-shrink-0">
             上课地点
           </label>
           <input
             v-model="form.Location"
             type="text"
-            class="flex-1 rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 transition p-2.5 text-sm"
-            placeholder="例如：向光跑、线上"
+            class="flex-1 rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 p-2.5 text-sm"
           />
         </div>
 
-        <!-- 提交按钮 -->
+        <!-- 提交 -->
         <div class="flex items-center gap-4 pt-2">
-          <div class="w-24 sm:w-28 flex-shrink-0"></div>
+          <div class="w-24"></div>
           <button
             type="submit"
-            class="flex-1 py-2.5 px-4 rounded-xl font-medium transition flex items-center justify-center gap-2 bg-purple-600 text-white hover:bg-purple-700 shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
-            :disabled="isSubmitting || !appStore.currentChild"
+            :disabled="submitting || form.ChildUserIDs.length === 0"
+            class="flex-1 py-2.5 px-4 rounded-xl font-medium transition flex items-center justify-center gap-2 bg-purple-600 text-white hover:bg-purple-700 shadow-md disabled:opacity-50"
           >
-            <span v-if="isSubmitting">提交中...</span>
-            <span v-else>创建课程</span>
+            {{ submitting ? '创建中...' : '创建课程' }}
           </button>
         </div>
       </form>
@@ -120,68 +138,76 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, ref, onMounted, computed } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { useAppStore } from '@/stores/app'
-import { createCourse } from '@/api/course'
 import { toast } from '@/composables/useToast'
+import { batchCreateCourse } from '@/api/course'
+import { listUsers, type User } from '@/api/auth'
 
 const router = useRouter()
-const appStore = useAppStore()
-const totalPrice = ref(0)
-const isSubmitting = ref(false)
-const childUserID = computed(() => appStore.currentChild?.ID || 0)
 
-const form = reactive({
-  ChildUserID: 0,
+const childUsers = ref<User[]>([])
+const submitting = ref(false)
+
+const form = ref({
   CourseName: '',
   TotalHours: 0,
-  PricePerHour: 0,
   TotalPrice: 0,
+  ChildUserIDs: [] as number[],
   Teacher: '',
   Location: '',
 })
 
-// 初始化时从全局状态取当前孩子
-onMounted(async () => {
-  await appStore.loadChildUsers()
-})
+function toggleChild(id: number) {
+  const i = form.value.ChildUserIDs.indexOf(id)
+  if (i >= 0) form.value.ChildUserIDs.splice(i, 1)
+  else form.value.ChildUserIDs.push(id)
+}
 
-const handleSubmit = async () => {
-  // 校验
-  if (!appStore.currentChild) {
-    toast.error('请先选择孩子')
-    return
-  }
-  if (!form.CourseName?.trim()) {
-    toast.error('请输入课程名称')
-    return
-  }
-  if (!form.TotalHours || form.TotalHours <= 0) {
-    toast.error('请输入有效的总课时')
-    return
-  }
-  if (!totalPrice.value || totalPrice.value <= 0) {
-    toast.error('请输入有效的总价')
-    return
-  }
-
-  // 确保 ChildName 是最新的当前孩子
-  form.ChildUserID = childUserID.value
-
-  // 计算单价并保存总价
-  form.PricePerHour = totalPrice.value / form.TotalHours
-  form.TotalPrice = totalPrice.value
-
-  isSubmitting.value = true
+async function loadChildUsers() {
   try {
-    await createCourse(form)
-    // 成功后跳转到课时管理页
-    router.push('/courses')
-  } catch (error: any) {
-    toast.error('创建失败：' + (error.message || '未知错误'))
-  } finally {
-    isSubmitting.value = false
+    childUsers.value = await listUsers('child')
+  } catch (e) {
+    console.error(e)
   }
 }
+
+async function handleSubmit() {
+  if (form.value.ChildUserIDs.length === 0) {
+    toast.warning('请至少选择一个孩子')
+    return
+  }
+  if (!form.value.CourseName.trim()) {
+    toast.warning('请输入课程名称')
+    return
+  }
+  if (form.value.TotalHours <= 0) {
+    toast.warning('请输入有效的总课时')
+    return
+  }
+
+  const pricePerHour =
+    form.value.TotalHours > 0 ? form.value.TotalPrice / form.value.TotalHours : 0
+
+  submitting.value = true
+  try {
+    await batchCreateCourse({
+      ChildUserIDs: form.value.ChildUserIDs,
+      CourseName: form.value.CourseName.trim(),
+      TotalHours: form.value.TotalHours,
+      TotalPrice: form.value.TotalPrice,
+      PricePerHour: pricePerHour,
+      Teacher: form.value.Teacher,
+      Location: form.value.Location,
+    })
+    toast.success(`已为 ${form.value.ChildUserIDs.length} 个孩子创建课程`)
+    router.push('/courses')
+  } catch (e: any) {
+    toast.error('创建失败：' + (e.message || '未知错误'))
+  } finally {
+    submitting.value = false
+  }
+}
+
+onMounted(loadChildUsers)
 </script>

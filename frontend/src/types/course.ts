@@ -4,6 +4,7 @@ export interface Course {
   UpdatedAt: string
   DeletedAt: string | null
   ChildUserID: number
+  ChildName: string
   CourseName: string
   TotalHours: number
   RemainingHours: number

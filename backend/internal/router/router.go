@@ -47,11 +47,11 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 	// ==== Services ====
 	authService := service.NewAuthService(userRepo, familyRepo, settingsRepo, cfg.JWTSecret)
 	userService := service.NewUserService(userRepo)
-	courseService := service.NewCourseService(courseRepo)
+	courseService := service.NewCourseService(courseRepo, userRepo)
 	workoutService := service.NewWorkoutService(workoutRepo)
 	pointService := service.NewPointService(pointRepo, settingsRepo)
 	fragmentService := service.NewFragmentService(fragmentRepo)
-	pendingService := service.NewPendingConsumptionService(pendingRepo, courseRepo, todoRepo)
+	pendingService := service.NewPendingConsumptionService(pendingRepo, courseRepo, todoRepo, userRepo)
 	todoService := service.NewTodoService(todoRepo, userRepo, pointService, fragmentService, pendingService)
 	creditService := service.NewRewardCreditService(creditRepo, fragmentRepo)
 
@@ -65,6 +65,7 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 	fragmentHandler := handler.NewFragmentHandler(fragmentService)
 	creditHandler := handler.NewRewardCreditHandler(creditService)
 	pendingHandler := handler.NewPendingConsumptionHandler(pendingService)
+	approvalHandler := handler.NewApprovalHandler(pendingService, creditService)
 
 	api := r.Group("/api/v1")
 	{
@@ -100,7 +101,9 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 			courses := authed.Group("/courses")
 			{
 				courses.POST("", courseHandler.Create)
-				courses.GET("", courseHandler.ListByChildUser)
+				courses.POST("/batch", courseHandler.BatchCreate)
+				courses.GET("/all", courseHandler.ListByFamily)
+				courses.GET("", courseHandler.List)
 				courses.GET("/:id", courseHandler.Get)
 				courses.PUT("/:id", courseHandler.Update)
 				courses.DELETE("/:id", courseHandler.Delete)
@@ -237,6 +240,8 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 				pendings.POST("/:id/confirm", middleware.RequirePermission(util.PermCourseConfirm), pendingHandler.Confirm)
 				pendings.POST("/:id/reject", middleware.RequirePermission(util.PermCourseConfirm), pendingHandler.Reject)
 			}
+
+			authed.GET("/approvals/count", middleware.RequirePermission(util.PermCourseConfirm), approvalHandler.GetCount)
 		}
 	}
 

@@ -154,9 +154,7 @@
             <!-- 积分 -->
             <div class="text-center">
               <div class="text-3xl font-bold text-purple-600">{{ rewardStore.balance }}</div>
-              <div class="text-xs text-gray-500 mt-1">
-                {{ appStore.currentChild?.DisplayName }} 的积分
-              </div>
+              <div class="text-xs text-gray-500 mt-1">我的积分</div>
             </div>
 
             <!-- 碎片 -->
@@ -225,7 +223,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useTodoStore } from '@/stores/todo'
@@ -236,7 +234,6 @@ import SectionCard from '@/components/SectionCard.vue'
 import CardSkeleton from '@/components/CardSkeleton.vue'
 import { abandonTodo, unabandonTodo, type Todo } from '@/api/todo'
 import { useRewardStore } from '@/stores/reward'
-import { useAppStore } from '@/stores/app'
 
 function formatTime(s: string): string {
   const d = new Date(s)
@@ -247,7 +244,6 @@ const auth = useAuthStore()
 const store = useTodoStore()
 const router = useRouter()
 const rewardStore = useRewardStore()
-const appStore = useAppStore()
 
 const familyUsers = ref<User[]>([])
 const quickTitle = ref('')
@@ -266,12 +262,13 @@ const hasCredits = computed(() =>
   rewardStore.creditCounts.used > 0
 )
 
-// 监听当前孩子变化时加载奖励池
-watch(() => appStore.currentChild, async (child) => {
-  if (child) {
-    await rewardStore.loadRewardOverview(child.ID).catch(() => { })
-  }
-}, { immediate: true })
+// 加载自己的奖励池
+async function loadMyReward() {
+  const uid = auth.user?.ID
+  if (!uid) return
+  await rewardStore.loadRewardOverview(uid).catch(() => { })
+}
+
 
 // 逾期待办（DueDate < 今天，未完成）
 const overdueTodos = computed(() => {
@@ -418,10 +415,10 @@ async function handleToggle(todo: Todo) {
           : `已完成 +${points} 积分`
       )
       // 刷新奖励池
-      if (appStore.currentChild) {
+      if (auth.user?.ID) {
         await Promise.all([
-          rewardStore.loadBalance(appStore.currentChild.ID),
-          rewardStore.loadFragmentBalances(appStore.currentChild.ID),
+          rewardStore.loadBalance(auth.user.ID),
+          rewardStore.loadFragmentBalances(auth.user.ID),
         ])
       }
     } else {
@@ -504,5 +501,6 @@ async function handleUnabandon(todo: Todo) {
 
 onMounted(async () => {
   await Promise.all([loadAll(), loadFamilyUsers()])
+  await loadMyReward()
 })
 </script>

@@ -32,6 +32,29 @@ export const restoreCourse = (id: number) => api.post(`/courses/${id}/restore`)
 // 永久删除
 export const forceDeleteCourse = (id: number) => api.delete(`/courses/${id}/force`)
 
+// 列表（带过滤）
+export const getCourses = (childUserId?: number, remaining?: string) =>
+  api.get<Course[]>('/courses', {
+    params: {
+      child_user_id: childUserId || undefined,
+      remaining: remaining || undefined,
+    },
+  })
+
+// 全部课程（供待确认页用）
+export const listAllCourses = () => api.get<Course[]>('/courses/all')
+
+// 批量创建
+export const batchCreateCourse = (data: {
+  ChildUserIDs: number[]
+  CourseName: string
+  TotalHours: number
+  TotalPrice: number
+  PricePerHour: number
+  Teacher?: string
+  Location?: string
+}) => api.post<Course[]>('/courses/batch', data)
+
 export const addHours = (
   id: number,
   addAmount: number,
