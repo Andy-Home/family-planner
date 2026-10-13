@@ -12,15 +12,28 @@
 
       <!-- 过滤器和视图切换 -->
       <div class="flex flex-wrap items-center gap-3 mb-4">
+        <!-- 孩子过滤 -->
+        <select
+          v-model.number="filterChildId"
+          class="rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 transition p-2 text-sm"
+        >
+          <option :value="0">全部孩子</option>
+          <option v-for="u in childUsers" :key="u.ID" :value="u.ID">
+            {{ u.DisplayName }}
+          </option>
+        </select>
+
+        <!-- 课程过滤 -->
         <select
           v-model="filterCourse"
           class="w-48 rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 transition p-2 text-sm"
         >
           <option value="all">全部课程</option>
-          <option v-for="c in store.courses" :key="c.ID" :value="String(c.ID)">
+          <option v-for="c in filteredCourses" :key="c.ID" :value="String(c.ID)">
             {{ c.CourseName }}
           </option>
         </select>
+
         <div class="flex gap-1 bg-gray-100 rounded-xl p-1">
           <button
             @click="viewMode = 'list'"
@@ -43,8 +56,11 @@
         </div>
       </div>
 
+      <!-- 加载中 -->
+      <div v-if="loading" class="text-center py-8 text-gray-400">加载中...</div>
+
       <!-- 列表视图 -->
-      <div v-if="viewMode === 'list'">
+      <div v-else-if="viewMode === 'list'">
         <div v-if="filteredRecords.length === 0" class="text-center py-8 text-gray-400">
           没有符合条件的记录
         </div>
@@ -189,15 +205,9 @@
         >
           📤 导出数据
         </button>
-        <button
-          @click="clearAll"
-          class="py-2 px-4 rounded-xl font-medium transition flex items-center justify-center gap-2 bg-red-500 text-white hover:bg-red-600 shadow-md"
-        >
-          🗑️ 清空全部
-        </button>
       </div>
 
-      <!-- 编辑交易弹窗（抽取组件） -->
+      <!-- 编辑交易弹窗 -->
       <TransactionEditModal
         v-model="showEditTxModal"
         :transaction="editingTx"
@@ -210,21 +220,29 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue'
-import { useCourseStore } from '@/stores/course'
-import { getTransactions, deleteTransaction } from '@/api/course'
+import { listAllCourses, getTransactions, deleteTransaction } from '@/api/course'
+import { listUsers, type User } from '@/api/auth'
 import TransactionEditModal from '@/components/TransactionEditModal.vue'
 import {
   getTransactionTypeLabel,
   getTransactionTypeColor,
   getTransactionTypeIcon,
 } from '@/utils/transaction'
-import type { CourseTransaction } from '@/types/course'
+import type { Course, CourseTransaction } from '@/types/course'
 import { toast } from '@/composables/useToast'
 
-const store = useCourseStore()
-const filterCourse = ref('all')
-const viewMode = ref<'list' | 'calendar'>('list')
+// ============ 状态 ============
+
+const courses = ref<Course[]>([])
+const childUsers = ref<User[]>([])
 const allRecords = ref<CourseTransaction[]>([])
+const loading = ref(false)
+
+// 过滤
+const filterChildId = ref(0)
+const filterCourse = ref('all')
+
+const viewMode = ref<'list' | 'calendar'>('list')
 
 // 日历状态
 const currentYear = ref(new Date().getFullYear())
@@ -233,8 +251,10 @@ const selectedDate = ref<Date | null>(null)
 
 const weekDays = ['日', '一', '二', '三', '四', '五', '六']
 
+// ============ 工具函数 ============
+
 const getCourseName = (id: number) => {
-  const c = store.courses.find((c) => c.ID === id)
+  const c = courses.value.find((c) => c.ID === id)
   return c ? c.CourseName : '未知'
 }
 
@@ -247,10 +267,31 @@ const formatDate = (dateStr: string) => {
   )
 }
 
-// 过滤记录
+// ============ 过滤 ============
+
+// 当前过滤下可选的课程列表（跟随孩子过滤）
+const filteredCourses = computed(() => {
+  if (filterChildId.value === 0) return courses.value
+  return courses.value.filter(c => c.ChildUserID === filterChildId.value)
+})
+
 const filteredRecords = computed(() => {
-  if (filterCourse.value === 'all') return allRecords.value
-  return allRecords.value.filter((r) => r.CourseID === Number(filterCourse.value))
+  let records = allRecords.value
+
+  // 按孩子过滤
+  if (filterChildId.value > 0) {
+    const courseIds = courses.value
+      .filter(c => c.ChildUserID === filterChildId.value)
+      .map(c => c.ID)
+    records = records.filter(r => courseIds.includes(r.CourseID))
+  }
+
+  // 按课程过滤
+  if (filterCourse.value !== 'all') {
+    records = records.filter(r => r.CourseID === Number(filterCourse.value))
+  }
+
+  return records
 })
 
 // 分组
@@ -273,7 +314,8 @@ const groupedRecords = computed(() => {
   })
 })
 
-// ---------- 日历逻辑 ----------
+// ============ 日历逻辑 ============
+
 const calendarDays = computed(() => {
   const year = currentYear.value
   const month = currentMonth.value
@@ -423,7 +465,8 @@ const selectDate = (date: Date) => {
   selectedDate.value = date
 }
 
-// ---------- 编辑交易 ----------
+// ============ 编辑交易 ============
+
 const showEditTxModal = ref(false)
 const editingTx = ref<CourseTransaction | null>(null)
 
@@ -446,24 +489,52 @@ const confirmDeleteTx = async (tx: CourseTransaction) => {
   }
 }
 
-// ---------- 数据加载 ----------
-const loadAllRecords = async () => {
-  const all: CourseTransaction[] = []
-  for (const c of store.courses) {
-    const res = await getTransactions(c.ID).catch(() => [])
-    if (res && res.length) {
-      all.push(...res)
-    }
+// ============ 数据加载 ============
+
+const loadCourses = async () => {
+  try {
+    courses.value = await listAllCourses()
+  } catch (e: any) {
+    toast.error('加载课程失败：' + (e.message || '未知错误'))
   }
-  all.sort((a, b) => new Date(b.TransactionDate).getTime() - new Date(a.TransactionDate).getTime())
-  allRecords.value = all
 }
 
-watch(filterCourse, () => {
+const loadAllRecords = async () => {
+  loading.value = true
+  try {
+    // 先加载所有课程
+    await loadCourses()
+
+    // 再逐个拉取交易记录
+    const all: CourseTransaction[] = []
+    for (const c of courses.value) {
+      const res = await getTransactions(c.ID).catch(() => [])
+      if (res && res.length) {
+        all.push(...res)
+      }
+    }
+    all.sort((a, b) => new Date(b.TransactionDate).getTime() - new Date(a.TransactionDate).getTime())
+    allRecords.value = all
+  } finally {
+    loading.value = false
+  }
+}
+
+const loadChildUsers = async () => {
+  try {
+    childUsers.value = await listUsers('child')
+  } catch (e) {
+    console.error('加载孩子列表失败', e)
+  }
+}
+
+// 过滤变化时重置选中日期
+watch([filterCourse, filterChildId], () => {
   selectedDate.value = null
 })
 
-// ---------- 导出与清空 ----------
+// ============ 导出 ============
+
 const exportData = () => {
   const data = JSON.stringify(allRecords.value, null, 2)
   const blob = new Blob([data], { type: 'application/json' })
@@ -475,13 +546,9 @@ const exportData = () => {
   URL.revokeObjectURL(url)
 }
 
-const clearAll = () => {
-  if (confirm('确定清空所有记录吗？')) {
-    toast.error('清空功能需后端实现')
-  }
-}
+// ============ 初始化 ============
 
 onMounted(async () => {
-  await loadAllRecords()
+  await Promise.all([loadChildUsers(), loadAllRecords()])
 })
 </script>

@@ -170,7 +170,6 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
-import { useTodoStore } from '@/stores/todo'
 import { useRewardStore } from '@/stores/reward'
 import { listUsers, type User } from '@/api/auth'
 import {
@@ -191,7 +190,6 @@ import AttachmentPanel from '@/components/AttachmentPanel.vue'
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
-const store = useTodoStore()
 const rewardStore = useRewardStore()
 
 const loading = ref(false)
@@ -237,7 +235,6 @@ const fragmentRewardDesc = computed(() => {
 
 const canEdit = computed(() => auth.hasPermission('todo:write'))
 const canDelete = computed(() => auth.hasPermission('todo:delete'))
-const canUpload = computed(() => auth.hasPermission('todo:upload'))
 
 async function loadTodo() {
   const id = Number(route.params.id)

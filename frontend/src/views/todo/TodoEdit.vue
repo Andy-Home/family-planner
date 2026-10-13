@@ -308,7 +308,7 @@ async function loadCoursesForAssignee() {
 
 watch(
     () => form.value.AssigneeID,
-    async (newId, oldId) => {
+    async (_newId, _oldId) => {
         await loadCoursesForAssignee()
         // 如果之前关联的课程不在新列表里，清空选择
         if (form.value.LinkedCourseID > 0 && !courses.value.find(c => c.ID === form.value.LinkedCourseID)) {
