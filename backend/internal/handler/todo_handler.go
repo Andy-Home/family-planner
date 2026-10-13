@@ -2,12 +2,8 @@ package handler
 
 import (
 	"net/http"
-	"os"
-	"path/filepath"
 	"strconv"
-	"time"
 
-	"family-planner/backend/internal/repository"
 	"family-planner/backend/internal/service"
 
 	"github.com/gin-gonic/gin"
@@ -24,23 +20,14 @@ func NewTodoHandler(svc *service.TodoService, uploadDir string) *TodoHandler {
 
 // ============ 分类 ============
 
-type CategoryReq struct {
-	Name      string `json:"Name" binding:"required"`
-	Color     string `json:"Color"`
-	Icon      string `json:"Icon"`
-	SortOrder int    `json:"SortOrder"`
-}
-
 func (h *TodoHandler) CreateCategory(c *gin.Context) {
 	familyID := c.GetUint("family_id")
-	var req CategoryReq
+	var req service.CategoryReq
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	cat, err := h.svc.CreateCategory(familyID, service.CategoryReq{
-		Name: req.Name, Color: req.Color, Icon: req.Icon, SortOrder: req.SortOrder,
-	})
+	cat, err := h.svc.CreateCategory(familyID, req)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -65,14 +52,12 @@ func (h *TodoHandler) UpdateCategory(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid id"})
 		return
 	}
-	var req CategoryReq
+	var req service.CategoryReq
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	if err := h.svc.UpdateCategory(familyID, uint(id), service.CategoryReq{
-		Name: req.Name, Color: req.Color, Icon: req.Icon, SortOrder: req.SortOrder,
-	}); err != nil {
+	if err := h.svc.UpdateCategory(familyID, uint(id), req); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
@@ -95,14 +80,9 @@ func (h *TodoHandler) DeleteCategory(c *gin.Context) {
 
 // ============ 标签 ============
 
-type TagReq struct {
-	Name  string `json:"Name" binding:"required"`
-	Color string `json:"Color"`
-}
-
 func (h *TodoHandler) CreateTag(c *gin.Context) {
 	familyID := c.GetUint("family_id")
-	var req TagReq
+	var req service.TagReq
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
@@ -141,41 +121,15 @@ func (h *TodoHandler) DeleteTag(c *gin.Context) {
 
 // ============ TODO ============
 
-type CreateTodoReq struct {
-	Title               string     `json:"Title" binding:"required"`
-	Description         string     `json:"Description"`
-	CategoryID          uint       `json:"CategoryID"`
-	Priority            int        `json:"Priority"`
-	DueDate             *time.Time `json:"DueDate"`
-	AssigneeID          uint       `json:"AssigneeID" binding:"required"`
-	TagIDs              []uint     `json:"TagIDs"`
-	PointsPerCompletion int        `json:"PointsPerCompletion"`
-	IsCourseTask        bool       `json:"IsCourseTask"`
-	LinkedCourseID      uint       `json:"LinkedCourseID"`
-	DefaultNote         string     `json:"DefaultNote"`
-}
-
 func (h *TodoHandler) CreateTodo(c *gin.Context) {
 	familyID := c.GetUint("family_id")
 	userID := c.GetUint("user_id")
-	var req CreateTodoReq
+	var req service.CreateTodoReq
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	todo, err := h.svc.CreateTodo(familyID, userID, service.CreateTodoReq{
-		Title:               req.Title,
-		Description:         req.Description,
-		CategoryID:          req.CategoryID,
-		Priority:            req.Priority,
-		DueDate:             req.DueDate,
-		AssigneeID:          req.AssigneeID,
-		TagIDs:              req.TagIDs,
-		PointsPerCompletion: req.PointsPerCompletion,
-		IsCourseTask:        req.IsCourseTask,
-		LinkedCourseID:      req.LinkedCourseID,
-		DefaultNote:         req.DefaultNote,
-	})
+	todo, err := h.svc.CreateTodo(familyID, userID, req)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
@@ -193,21 +147,15 @@ func (h *TodoHandler) ListTodos(c *gin.Context) {
 	tagID, _ := strconv.Atoi(c.Query("tag_id"))
 	assigneeID, _ := strconv.Atoi(c.Query("assignee_id"))
 
-	filter := repository.TodoFilter{
-		Status:     status,
-		View:       view,
-		CategoryID: uint(categoryID),
-		TagID:      uint(tagID),
-		AssigneeID: uint(assigneeID),
-		StartDate:  c.Query("start_date"),
-		EndDate:    c.Query("end_date"),
-	}
-	todos, err := h.svc.ListTodos(familyID, userID, filter)
+	list, err := h.svc.ListTodos(familyID, userID, TodoFilterFromQuery(
+		status, view, uint(categoryID), uint(tagID), uint(assigneeID),
+		c.Query("start_date"), c.Query("end_date"),
+	))
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"code": 0, "data": todos})
+	c.JSON(http.StatusOK, gin.H{"code": 0, "data": list})
 }
 
 func (h *TodoHandler) GetTodo(c *gin.Context) {
@@ -226,24 +174,6 @@ func (h *TodoHandler) GetTodo(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"code": 0, "data": todo})
 }
 
-type UpdateTodoReq struct {
-	Title               *string    `json:"Title"`
-	Description         *string    `json:"Description"`
-	CategoryID          *uint      `json:"CategoryID"`
-	Priority            *int       `json:"Priority"`
-	DueDate             *time.Time `json:"DueDate"`
-	AssigneeID          *uint      `json:"AssigneeID"`
-	TagIDs              []uint     `json:"TagIDs"`
-	RepeatType          *string    `json:"RepeatType"`
-	RepeatInterval      *int       `json:"RepeatInterval"`
-	RepeatDaysOfWeek    *string    `json:"RepeatDaysOfWeek"`
-	RepeatDaysOfMonth   *string    `json:"RepeatDaysOfMonth"`
-	PointsPerCompletion *int       `json:"PointsPerCompletion"`
-	IsCourseTask        *bool      `json:"IsCourseTask"`
-	LinkedCourseID      *uint      `json:"LinkedCourseID"`
-	DefaultNote         *string    `json:"DefaultNote"`
-}
-
 func (h *TodoHandler) UpdateTodo(c *gin.Context) {
 	familyID := c.GetUint("family_id")
 	userID := c.GetUint("user_id")
@@ -252,28 +182,12 @@ func (h *TodoHandler) UpdateTodo(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid id"})
 		return
 	}
-	var req UpdateTodoReq
+	var req service.UpdateTodoReq
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	if err := h.svc.UpdateTodo(familyID, userID, uint(id), service.UpdateTodoReq{
-		Title:               req.Title,
-		Description:         req.Description,
-		CategoryID:          req.CategoryID,
-		Priority:            req.Priority,
-		DueDate:             req.DueDate,
-		AssigneeID:          req.AssigneeID,
-		TagIDs:              req.TagIDs,
-		RepeatType:          req.RepeatType,
-		RepeatInterval:      req.RepeatInterval,
-		RepeatDaysOfWeek:    req.RepeatDaysOfWeek,
-		RepeatDaysOfMonth:   req.RepeatDaysOfMonth,
-		PointsPerCompletion: req.PointsPerCompletion, // 如果已有字段也补上
-		IsCourseTask:        req.IsCourseTask,        // 新增
-		LinkedCourseID:      req.LinkedCourseID,      // 新增
-		DefaultNote:         req.DefaultNote,         // 新增
-	}); err != nil {
+	if err := h.svc.UpdateTodo(familyID, userID, uint(id), req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
@@ -357,49 +271,15 @@ func (h *TodoHandler) UnabandonTodo(c *gin.Context) {
 
 // ============ 模板 ============
 
-type CreateTemplateReq struct {
-	Title               string     `json:"Title" binding:"required"`
-	Description         string     `json:"Description"`
-	CategoryID          uint       `json:"CategoryID"`
-	Priority            int        `json:"Priority"`
-	AssigneeID          uint       `json:"AssigneeID" binding:"required"`
-	TagIDs              []uint     `json:"TagIDs"`
-	RepeatType          string     `json:"RepeatType" binding:"required"`
-	RepeatInterval      int        `json:"RepeatInterval"`
-	RepeatDaysOfWeek    string     `json:"RepeatDaysOfWeek"`
-	RepeatDaysOfMonth   string     `json:"RepeatDaysOfMonth"`
-	StartDate           *time.Time `json:"StartDate"`
-	PointsPerCompletion int        `json:"PointsPerCompletion"`
-	IsCourseTask        bool       `json:"IsCourseTask"`
-	LinkedCourseID      uint       `json:"LinkedCourseID"`
-	DefaultNote         string     `json:"DefaultNote"`
-}
-
 func (h *TodoHandler) CreateTemplate(c *gin.Context) {
 	familyID := c.GetUint("family_id")
 	userID := c.GetUint("user_id")
-	var req CreateTemplateReq
+	var req service.CreateTemplateReq
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	tpl, todo, err := h.svc.CreateTemplate(familyID, userID, service.CreateTemplateReq{
-		Title:               req.Title,
-		Description:         req.Description,
-		CategoryID:          req.CategoryID,
-		Priority:            req.Priority,
-		AssigneeID:          req.AssigneeID,
-		TagIDs:              req.TagIDs,
-		RepeatType:          req.RepeatType,
-		RepeatInterval:      req.RepeatInterval,
-		RepeatDaysOfWeek:    req.RepeatDaysOfWeek,
-		RepeatDaysOfMonth:   req.RepeatDaysOfMonth,
-		StartDate:           req.StartDate,
-		PointsPerCompletion: req.PointsPerCompletion,
-		IsCourseTask:        req.IsCourseTask,
-		LinkedCourseID:      req.LinkedCourseID,
-		DefaultNote:         req.DefaultNote,
-	})
+	tpl, todo, err := h.svc.CreateTemplate(familyID, userID, req)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
@@ -417,22 +297,6 @@ func (h *TodoHandler) ListTemplates(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"code": 0, "data": list})
 }
 
-type UpdateTemplateReq struct {
-	Title               *string `json:"Title"`
-	Description         *string `json:"Description"`
-	CategoryID          *uint   `json:"CategoryID"`
-	Priority            *int    `json:"Priority"`
-	AssigneeID          *uint   `json:"AssigneeID"`
-	TagIDs              []uint  `json:"TagIDs"`
-	RepeatType          *string `json:"RepeatType"`
-	RepeatInterval      *int    `json:"RepeatInterval"`
-	Active              *bool   `json:"Active"`
-	PointsPerCompletion *int    `json:"PointsPerCompletion"`
-	IsCourseTask        *bool   `json:"IsCourseTask"`
-	LinkedCourseID      *uint   `json:"LinkedCourseID"`
-	DefaultNote         *string `json:"DefaultNote"`
-}
-
 func (h *TodoHandler) UpdateTemplate(c *gin.Context) {
 	familyID := c.GetUint("family_id")
 	id, err := strconv.Atoi(c.Param("id"))
@@ -440,26 +304,12 @@ func (h *TodoHandler) UpdateTemplate(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid id"})
 		return
 	}
-	var req UpdateTemplateReq
+	var req service.UpdateTemplateReq
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	if err := h.svc.UpdateTemplate(familyID, uint(id), service.UpdateTemplateReq{
-		Title:               req.Title,
-		Description:         req.Description,
-		CategoryID:          req.CategoryID,
-		Priority:            req.Priority,
-		AssigneeID:          req.AssigneeID,
-		TagIDs:              req.TagIDs,
-		RepeatType:          req.RepeatType,
-		RepeatInterval:      req.RepeatInterval,
-		Active:              req.Active,
-		IsCourseTask:        req.IsCourseTask,
-		LinkedCourseID:      req.LinkedCourseID,
-		DefaultNote:         req.DefaultNote,
-		PointsPerCompletion: req.PointsPerCompletion,
-	}); err != nil {
+	if err := h.svc.UpdateTemplate(familyID, uint(id), req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
@@ -531,12 +381,7 @@ func (h *TodoHandler) DownloadAttachment(c *gin.Context) {
 		c.JSON(http.StatusNotFound, gin.H{"error": "附件不存在"})
 		return
 	}
-	absPath := filepath.Join(h.uploadDir, att.FilePath)
-	if _, err := os.Stat(absPath); os.IsNotExist(err) {
-		c.JSON(http.StatusNotFound, gin.H{"error": "文件已丢失"})
-		return
-	}
-	c.Header("Content-Type", att.MimeType)
+	absPath := h.uploadDir + "/" + att.FilePath
 	c.FileAttachment(absPath, att.FileName)
 }
 
@@ -553,4 +398,16 @@ func (h *TodoHandler) DeleteAttachment(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"code": 0, "message": "删除成功"})
+}
+
+func TodoFilterFromQuery(status, view string, categoryID, tagID, assigneeID uint, startDate, endDate string) service.TodoFilter {
+	return service.TodoFilter{
+		Status:     status,
+		View:       view,
+		CategoryID: categoryID,
+		TagID:      tagID,
+		AssigneeID: assigneeID,
+		StartDate:  startDate,
+		EndDate:    endDate,
+	}
 }
