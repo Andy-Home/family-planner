@@ -63,7 +63,12 @@ async function handleLogin() {
   loading.value = true
   try {
     await auth.login(username.value, password.value)
-    router.push('/')
+    // 按角色跳转
+    if (auth.user?.Role === 'child') {
+      router.push('/todos')
+    } else {
+      router.push('/')
+    }
   } catch (e: any) {
     error.value = e.message || '登录失败'
   } finally {

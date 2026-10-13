@@ -9,15 +9,15 @@
       </div>
 
       <div class="flex items-center gap-1.5">
-        <router-link to="/todos/categories"
+        <router-link v-if="auth.user?.Role !== 'child'" to="/todos/categories"
           class="text-xs px-3 py-1.5 rounded-lg bg-white border border-gray-200 text-gray-600 hover:border-purple-300 hover:text-purple-600 transition flex items-center gap-1">
           📚 分类
         </router-link>
-        <router-link to="/todos/tags"
+        <router-link v-if="auth.user?.Role !== 'child'" to="/todos/tags"
           class="text-xs px-3 py-1.5 rounded-lg bg-white border border-gray-200 text-gray-600 hover:border-purple-300 hover:text-purple-600 transition flex items-center gap-1">
           🏷️ 标签
         </router-link>
-        <router-link v-if="auth.hasPermission('reward:manage')" to="/settings/rewards"
+        <router-link v-if="auth.hasPermission('reward:manage') && auth.user?.Role !== 'child'" to="/settings/rewards"
           class="text-xs px-3 py-1.5 rounded-lg bg-white border border-gray-200 text-gray-600 hover:border-purple-300 hover:text-purple-600 transition flex items-center gap-1">
           ⚙️ 奖励设置
         </router-link>

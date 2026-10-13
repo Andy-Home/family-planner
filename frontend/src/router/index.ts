@@ -1,6 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
-import { toast } from '@/composables/useToast'
 
 import Home from '@/views/home/Home.vue'
 import Login from '@/views/auth/Login.vue'
@@ -72,9 +71,31 @@ router.beforeEach(async (to) => {
     }
   }
 
+  // ===== 新增：child 角色限制 =====
+  const CHILD_ALLOWED = [
+    '/todos',           // 待办首页
+    '/todos/all',       // 全部待办
+    '/todos/new',       // 新建
+    '/todos/categories',
+    '/todos/tags',
+    '/rewards',         // 奖励池
+  ]
+  const isChild = auth.user?.Role === 'child'
+  if (isChild) {
+    const allowed = CHILD_ALLOWED.some(p => 
+      to.path === p || to.path.startsWith(p + '/')
+    )
+    // 特例：/todos/:id 和 /todos/:id/edit
+    const isTodoDetail = /^\/todos\/[^/]+(\/edit)?$/.test(to.path)
+    if (!allowed && !isTodoDetail) {
+      return '/todos'
+    }
+  }
+  // ===== 结束新增 =====
+
   if (to.meta.permission && !auth.hasPermission(to.meta.permission as string)) {
-    toast.error('无权限访问该页面')
-    return '/'
+    alert('无权限访问该页面')
+    return isChild ? '/todos' : '/'
   }
 
   return true
