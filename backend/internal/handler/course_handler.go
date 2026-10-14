@@ -60,8 +60,9 @@ func (h *CourseHandler) List(c *gin.Context) {
 		}
 	}
 	remainingFilter := c.Query("remaining")
+	courseType := c.Query("type") // hourly / period / all
 
-	courses, err := h.svc.ListWithFilter(familyID, childUserID, remainingFilter)
+	courses, err := h.svc.ListWithFilter(familyID, childUserID, remainingFilter, courseType)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -306,13 +307,16 @@ type dateError struct{}
 func (e *dateError) Error() string { return "invalid date" }
 
 type BatchCreateCourseReq struct {
-	ChildUserIDs []uint  `json:"ChildUserIDs" binding:"required,min=1"`
-	CourseName   string  `json:"CourseName" binding:"required"`
-	TotalHours   float64 `json:"TotalHours" binding:"required"`
-	TotalPrice   float64 `json:"TotalPrice"`
-	PricePerHour float64 `json:"PricePerHour"`
-	Teacher      string  `json:"Teacher"`
-	Location     string  `json:"Location"`
+	ChildUserIDs []uint     `json:"ChildUserIDs" binding:"required,min=1"`
+	CourseName   string     `json:"CourseName" binding:"required"`
+	CourseType   string     `json:"CourseType" binding:"required"` // 新增
+	TotalHours   float64    `json:"TotalHours"`                    // 去掉 required（周期卡不需要）
+	TotalPrice   float64    `json:"TotalPrice"`
+	PricePerHour float64    `json:"PricePerHour"`
+	PeriodStart  *time.Time `json:"PeriodStart"` // 新增
+	PeriodEnd    *time.Time `json:"PeriodEnd"`   // 新增
+	Teacher      string     `json:"Teacher"`
+	Location     string     `json:"Location"`
 }
 
 func (h *CourseHandler) BatchCreate(c *gin.Context) {
@@ -325,9 +329,12 @@ func (h *CourseHandler) BatchCreate(c *gin.Context) {
 	courses, err := h.svc.BatchCreate(familyID, service.BatchCreateReq{
 		ChildUserIDs: req.ChildUserIDs,
 		CourseName:   req.CourseName,
+		CourseType:   req.CourseType, // 新增
 		TotalHours:   req.TotalHours,
 		TotalPrice:   req.TotalPrice,
 		PricePerHour: req.PricePerHour,
+		PeriodStart:  req.PeriodStart, // 新增
+		PeriodEnd:    req.PeriodEnd,   // 新增
 		Teacher:      req.Teacher,
 		Location:     req.Location,
 	})
@@ -336,4 +343,85 @@ func (h *CourseHandler) BatchCreate(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"code": 0, "data": courses})
+}
+
+// ============ 周期卡打卡 ============
+
+type CheckInReq struct {
+	VisitDate *time.Time `json:"VisitDate"` // 为空表示今天
+	Note      string     `json:"Note"`
+}
+
+func (h *CourseHandler) CheckIn(c *gin.Context) {
+	familyID := c.GetUint("family_id")
+	userID := c.GetUint("user_id")
+	courseID, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid id"})
+		return
+	}
+	var req CheckInReq
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	visitDate := time.Now()
+	if req.VisitDate != nil {
+		visitDate = *req.VisitDate
+	}
+	visit, err := h.svc.CheckIn(familyID, userID, uint(courseID), service.CheckInReq{
+		VisitDate: visitDate,
+		Note:      req.Note,
+	})
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"code": 0, "data": visit})
+}
+
+func (h *CourseHandler) ListVisits(c *gin.Context) {
+	familyID := c.GetUint("family_id")
+	courseID, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid id"})
+		return
+	}
+	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "100"))
+	list, err := h.svc.ListVisits(familyID, uint(courseID), limit)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"code": 0, "data": list})
+}
+
+func (h *CourseHandler) DeleteVisit(c *gin.Context) {
+	familyID := c.GetUint("family_id")
+	courseID, err1 := strconv.Atoi(c.Param("id"))
+	visitID, err2 := strconv.Atoi(c.Param("visitId"))
+	if err1 != nil || err2 != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid id"})
+		return
+	}
+	if err := h.svc.DeleteVisit(familyID, uint(courseID), uint(visitID)); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"code": 0, "message": "已取消打卡"})
+}
+
+func (h *CourseHandler) GetVisitStats(c *gin.Context) {
+	familyID := c.GetUint("family_id")
+	courseID, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid id"})
+		return
+	}
+	stats, err := h.svc.GetVisitStats(familyID, uint(courseID))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"code": 0, "data": stats})
 }

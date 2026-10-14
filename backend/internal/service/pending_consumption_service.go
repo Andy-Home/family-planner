@@ -119,9 +119,40 @@ func (s *PendingConsumptionService) Confirm(familyID, adminID, id uint) error {
 		return errors.New("该记录已处理")
 	}
 
-	// 消耗课时
-	if err := s.courseRepo.ConsumeHoursDirect(familyID, p.CourseID, p.Amount, p.Note, p.ChildUserID); err != nil {
-		return err
+	// 查课程类型
+	course, err := s.courseRepo.FindByID(familyID, p.CourseID)
+	if err != nil {
+		return errors.New("课程不存在")
+	}
+
+	if course.CourseType == "period" {
+		// 周期卡：创建打卡记录
+		visitDate := time.Now()
+		// 归一化到当天 0 点
+		visitDate = time.Date(visitDate.Year(), visitDate.Month(), visitDate.Day(), 0, 0, 0, 0, visitDate.Location())
+
+		// 检查是否已打卡（一天一次）
+		has, _ := s.courseRepo.HasVisitOnDate(course.ID, visitDate)
+		if !has {
+			visit := &model.CourseVisit{
+				FamilyID:    familyID,
+				CourseID:    course.ID,
+				ChildUserID: p.ChildUserID,
+				VisitDate:   visitDate,
+				Note:        p.Note,
+				RecordedBy:  adminID,
+				SourceType:  "todo",
+				SourceID:    p.TodoID,
+			}
+			if err := s.courseRepo.CreateVisit(visit); err != nil {
+				return err
+			}
+		}
+	} else {
+		// 课时卡：消耗课时（原逻辑）
+		if err := s.courseRepo.ConsumeHoursDirect(familyID, p.CourseID, p.Amount, p.Note, p.ChildUserID); err != nil {
+			return err
+		}
 	}
 
 	now := time.Now()

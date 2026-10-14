@@ -1,5 +1,51 @@
 import api from './index'
-import type { Course, CourseTransaction } from '@/types/course'
+
+export interface Course {
+  ID: number
+  ChildUserID: number
+  ChildName: string
+  CourseName: string
+  CourseType: 'hourly' | 'period'   // 新增
+  TotalHours: number
+  RemainingHours: number
+  PricePerHour: number
+  PeriodStart: string | null         // 新增
+  PeriodEnd: string | null           // 新增
+  TotalPrice: number
+  Teacher: string
+  Location: string
+  CreatedAt: string
+  UpdatedAt: string
+}
+
+export interface CourseTransaction {
+  ID: number
+  CourseID: number
+  ChangeAmount: number        // 正为增加，负为消耗
+  TransactionType: string     // 'add', 'gift', 'consume'
+  TransactionDate: string
+  Note: string
+  PaidAmount: number
+  CreatedAt: string
+}
+
+export interface CourseVisit {
+  ID: number
+  CourseID: number
+  ChildUserID: number
+  VisitDate: string
+  Note: string
+  SourceType: string
+  SourceID: number
+  CreatedAt: string
+}
+
+export interface VisitStats {
+  TotalVisits: number
+  TotalDays: number
+  RemainingDays: number
+  ProgressPct: number
+}
 
 export const getCoursesByChild = (childUserId: number) => {
   return api.get<Course[]>('/courses', {
@@ -33,14 +79,14 @@ export const restoreCourse = (id: number) => api.post(`/courses/${id}/restore`)
 export const forceDeleteCourse = (id: number) => api.delete(`/courses/${id}/force`)
 
 // 列表（带过滤）
-export const getCourses = (childUserId?: number, remaining?: string) =>
+export const getCourses = (childUserId?: number, remaining?: string, type?: string) =>
   api.get<Course[]>('/courses', {
     params: {
       child_user_id: childUserId || undefined,
       remaining: remaining || undefined,
+      type: type || undefined,
     },
   })
-
 // 全部课程（供待确认页用）
 export const listAllCourses = () => api.get<Course[]>('/courses/all')
 
@@ -78,25 +124,38 @@ export const getTransactions = (id: number) => {
 
 // 更新交易记录
 export const updateTransaction = (
-    courseId: number,
-    txId: number,
-    data: {
-        ChangeAmount: number
-        TransactionType: string
-        TransactionDate: string
-        Note: string
-        PaidAmount: number
-    }
+  courseId: number,
+  txId: number,
+  data: {
+    ChangeAmount: number
+    TransactionType: string
+    TransactionDate: string
+    Note: string
+    PaidAmount: number
+  }
 ) => {
-    return api.put(`/courses/${courseId}/transactions/${txId}`, data)
+  return api.put(`/courses/${courseId}/transactions/${txId}`, data)
 }
 
 // 删除交易记录（软删除）
 export const deleteTransaction = (courseId: number, txId: number) => {
-    return api.delete(`/courses/${courseId}/transactions/${txId}`)
+  return api.delete(`/courses/${courseId}/transactions/${txId}`)
 }
 
 // 恢复交易记录
 export const restoreTransaction = (courseId: number, txId: number) => {
-    return api.post(`/courses/${courseId}/transactions/${txId}/restore`)
+  return api.post(`/courses/${courseId}/transactions/${txId}/restore`)
 }
+
+// 打卡相关 API
+export const checkIn = (courseId: number, data: { VisitDate?: string; Note?: string }) =>
+  api.post<CourseVisit>(`/courses/${courseId}/check-in`, data)
+
+export const listVisits = (courseId: number, limit = 100) =>
+  api.get<CourseVisit[]>(`/courses/${courseId}/visits`, { params: { limit } })
+
+export const deleteVisit = (courseId: number, visitId: number) =>
+  api.delete(`/courses/${courseId}/visits/${visitId}`)
+
+export const getVisitStats = (courseId: number) =>
+  api.get<VisitStats>(`/courses/${courseId}/visits/stats`)

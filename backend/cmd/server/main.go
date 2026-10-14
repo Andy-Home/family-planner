@@ -49,6 +49,7 @@ func main() {
 		&model.Course{},
 		&model.CourseTransaction{},
 		&model.CourseSchedule{},
+		&model.CourseVisit{},
 		&model.WorkoutSession{},
 		&model.WorkoutSet{},
 		&model.TodoCategory{},

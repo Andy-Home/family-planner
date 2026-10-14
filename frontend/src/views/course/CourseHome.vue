@@ -30,6 +30,13 @@
               <option value="low">剩余不足</option>
               <option value="empty">已用完</option>
             </select>
+
+            <select v-model="filterType"
+              class="rounded-xl border-gray-200 text-sm p-2 focus:border-purple-400 focus:ring-2 focus:ring-purple-200">
+              <option value="all">全部类型</option>
+              <option value="hourly">课时卡</option>
+              <option value="period">周期卡</option>
+            </select>
           </div>
 
           <!-- 加载中 -->
@@ -178,7 +185,7 @@ import { listUsers, type User } from '@/api/auth'
 import CourseCard from '@/components/CourseCard.vue'
 import Modal from '@/components/Modal.vue'
 import DatePicker from '@/components/DatePicker.vue'
-import type { Course, CourseTransaction } from '@/types/course'
+import type { Course, CourseTransaction } from '@/api/course'
 
 const router = useRouter()
 
@@ -189,6 +196,7 @@ const loading = ref(false)
 
 const filterChildId = ref(0)
 const filterRemaining = ref('all')
+const filterType = ref('all') 
 
 // ============ 加载 ============
 
@@ -197,7 +205,8 @@ async function loadCourses() {
   try {
     courses.value = await getCourses(
       filterChildId.value || undefined,
-      filterRemaining.value
+      filterRemaining.value,
+      filterType.value,
     )
   } catch (e: any) {
     toast.error('加载失败：' + (e.message || '未知错误'))
@@ -233,7 +242,7 @@ async function loadRecentRecords() {
 
 // ============ 过滤变化 ============
 
-watch([filterChildId, filterRemaining], () => {
+watch([filterChildId, filterRemaining, filterType], () => {
   loadCourses()
 })
 

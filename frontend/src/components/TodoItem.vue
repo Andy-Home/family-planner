@@ -201,16 +201,6 @@ function formatDueDate(dateStr: string): string {
 
 const isCourseTask = computed(() => props.todo.IsCourseTask || false)
 
-// 完成按钮文案
-const completeLabel = computed(() =>
-  isCourseTask.value ? '已上课' : '完成'
-)
-
-// 放弃按钮文案
-const abandonLabel = computed(() =>
-  isCourseTask.value ? '未上课' : '放弃'
-)
-
 // 三点菜单"标记完成"项的文案
 const toggleMenuLabel = computed(() => {
   if (props.todo.Completed) {

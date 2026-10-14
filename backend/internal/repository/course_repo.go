@@ -138,20 +138,71 @@ func (r *CourseRepo) ListByFamily(familyID uint) ([]model.Course, error) {
 }
 
 // ListWithFilter 按孩子和剩余课时状态过滤，按剩余课时升序
-func (r *CourseRepo) ListWithFilter(familyID, childUserID uint, remainingFilter string) ([]model.Course, error) {
+func (r *CourseRepo) ListWithFilter(familyID, childUserID uint, remainingFilter, courseType string) ([]model.Course, error) {
 	var courses []model.Course
 	q := r.db.Where("family_id = ?", familyID)
 	if childUserID > 0 {
 		q = q.Where("child_user_id = ?", childUserID)
 	}
+	if courseType != "" && courseType != "all" {
+		q = q.Where("course_type = ?", courseType)
+	}
 	switch remainingFilter {
 	case "sufficient":
-		q = q.Where("remaining_hours > 3")
+		q = q.Where("course_type = 'period' OR remaining_hours > 3")
 	case "low":
-		q = q.Where("remaining_hours > 0 AND remaining_hours <= 3")
+		q = q.Where("course_type = 'hourly' AND remaining_hours > 0 AND remaining_hours <= 3")
 	case "empty":
-		q = q.Where("remaining_hours <= 0")
+		q = q.Where("course_type = 'hourly' AND remaining_hours <= 0")
 	}
-	err := q.Order("remaining_hours ASC, id ASC").Find(&courses).Error
+	err := q.Order("course_type ASC, remaining_hours ASC, id ASC").Find(&courses).Error
 	return courses, err
+}
+
+// ============ 周期卡打卡 ============
+
+// HasVisitOnDate 检查某天是否已打卡（用于一天一次的限制）
+func (r *CourseRepo) HasVisitOnDate(courseID uint, date time.Time) (bool, error) {
+	start := time.Date(date.Year(), date.Month(), date.Day(), 0, 0, 0, 0, date.Location())
+	end := start.AddDate(0, 0, 1)
+	var count int64
+	err := r.db.Model(&model.CourseVisit{}).
+		Where("course_id = ? AND visit_date >= ? AND visit_date < ?", courseID, start, end).
+		Count(&count).Error
+	return count > 0, err
+}
+
+// CreateVisit 创建打卡记录
+func (r *CourseRepo) CreateVisit(visit *model.CourseVisit) error {
+	return r.db.Create(visit).Error
+}
+
+// FindVisitByID 查打卡记录
+func (r *CourseRepo) FindVisitByID(familyID, id uint) (*model.CourseVisit, error) {
+	var v model.CourseVisit
+	err := r.db.Where("family_id = ?", familyID).First(&v, id).Error
+	return &v, err
+}
+
+// ListVisits 查课程的打卡记录
+func (r *CourseRepo) ListVisits(courseID uint, limit int) ([]model.CourseVisit, error) {
+	var list []model.CourseVisit
+	q := r.db.Where("course_id = ?", courseID).Order("visit_date DESC")
+	if limit > 0 {
+		q = q.Limit(limit)
+	}
+	err := q.Find(&list).Error
+	return list, err
+}
+
+// CountVisits 统计打卡次数
+func (r *CourseRepo) CountVisits(courseID uint) (int64, error) {
+	var count int64
+	err := r.db.Model(&model.CourseVisit{}).Where("course_id = ?", courseID).Count(&count).Error
+	return count, err
+}
+
+// DeleteVisit 删除打卡记录
+func (r *CourseRepo) DeleteVisit(familyID, id uint) error {
+	return r.db.Where("family_id = ?", familyID).Delete(&model.CourseVisit{}, id).Error
 }

@@ -15,6 +15,39 @@
       </h1>
 
       <form @submit.prevent="handleSubmit" class="space-y-4">
+        <!-- 课程类型 -->
+        <div class="flex items-start gap-4">
+          <label class="w-24 text-right text-sm font-medium text-gray-700 flex-shrink-0 pt-3">
+            课程类型 <span class="text-red-500">*</span>
+          </label>
+          <div class="flex-1 flex gap-2">
+            <button
+              type="button"
+              @click="form.CourseType = 'hourly'"
+              :class="[
+                'flex-1 py-3 rounded-xl text-sm font-medium border-2 transition',
+                form.CourseType === 'hourly'
+                  ? 'bg-purple-600 text-white border-purple-600 shadow'
+                  : 'bg-white text-gray-600 border-gray-200 hover:border-purple-300',
+              ]"
+            >
+              📚 课时卡（按次）
+            </button>
+            <button
+              type="button"
+              @click="form.CourseType = 'period'"
+              :class="[
+                'flex-1 py-3 rounded-xl text-sm font-medium border-2 transition',
+                form.CourseType === 'period'
+                  ? 'bg-purple-600 text-white border-purple-600 shadow'
+                  : 'bg-white text-gray-600 border-gray-200 hover:border-purple-300',
+              ]"
+            >
+              📅 周期卡（按时间）
+            </button>
+          </div>
+        </div>
+
         <!-- 课程名称 -->
         <div class="flex items-center gap-4">
           <label class="w-24 text-right text-sm font-medium text-gray-700 flex-shrink-0">
@@ -23,14 +56,14 @@
           <input
             v-model="form.CourseName"
             type="text"
-            placeholder="例如：英语、击剑"
+            placeholder="例如：英语、击剑、游泳卡"
             class="flex-1 rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 p-2.5 text-sm"
             required
           />
         </div>
 
-        <!-- 总课时 -->
-        <div class="flex items-center gap-4">
+        <!-- 课时卡：总课时 -->
+        <div v-if="form.CourseType === 'hourly'" class="flex items-center gap-4">
           <label class="w-24 text-right text-sm font-medium text-gray-700 flex-shrink-0">
             总课时 <span class="text-red-500">*</span>
           </label>
@@ -43,6 +76,26 @@
             required
           />
         </div>
+
+        <!-- 周期卡：开始/结束日期 -->
+        <template v-if="form.CourseType === 'period'">
+          <div class="flex items-center gap-4">
+            <label class="w-24 text-right text-sm font-medium text-gray-700 flex-shrink-0">
+              开始日期 <span class="text-red-500">*</span>
+            </label>
+            <div class="flex-1">
+              <DatePicker v-model="form.PeriodStart" />
+            </div>
+          </div>
+          <div class="flex items-center gap-4">
+            <label class="w-24 text-right text-sm font-medium text-gray-700 flex-shrink-0">
+              结束日期 <span class="text-red-500">*</span>
+            </label>
+            <div class="flex-1">
+              <DatePicker v-model="form.PeriodEnd" />
+            </div>
+          </div>
+        </template>
 
         <!-- 总价 -->
         <div class="flex items-center gap-4">
@@ -59,14 +112,18 @@
           />
         </div>
 
-        <div v-if="form.TotalHours && form.TotalPrice" class="flex items-center gap-4">
+        <!-- 课时卡：自动显示单价 -->
+        <div
+          v-if="form.CourseType === 'hourly' && form.TotalHours && form.TotalPrice"
+          class="flex items-center gap-4"
+        >
           <div class="w-24"></div>
           <div class="flex-1 text-sm text-gray-500 bg-gray-50 p-2.5 rounded-xl">
             单价：¥{{ (form.TotalPrice / form.TotalHours).toFixed(2) }} / 节
           </div>
         </div>
 
-        <!-- 孩子多选 -->
+        <!-- 分配孩子 -->
         <div class="flex items-start gap-4">
           <label class="w-24 text-right text-sm font-medium text-gray-700 flex-shrink-0 pt-2">
             分配给 <span class="text-red-500">*</span>
@@ -143,6 +200,7 @@ import { useRouter } from 'vue-router'
 import { toast } from '@/composables/useToast'
 import { batchCreateCourse } from '@/api/course'
 import { listUsers, type User } from '@/api/auth'
+import DatePicker from '@/components/DatePicker.vue'
 
 const router = useRouter()
 
@@ -150,9 +208,12 @@ const childUsers = ref<User[]>([])
 const submitting = ref(false)
 
 const form = ref({
+  CourseType: 'hourly' as 'hourly' | 'period',
   CourseName: '',
   TotalHours: 0,
   TotalPrice: 0,
+  PeriodStart: '',
+  PeriodEnd: '',
   ChildUserIDs: [] as number[],
   Teacher: '',
   Location: '',
@@ -181,25 +242,39 @@ async function handleSubmit() {
     toast.warning('请输入课程名称')
     return
   }
-  if (form.value.TotalHours <= 0) {
-    toast.warning('请输入有效的总课时')
-    return
+
+  const data: any = {
+    ChildUserIDs: form.value.ChildUserIDs,
+    CourseName: form.value.CourseName.trim(),
+    CourseType: form.value.CourseType,
+    TotalPrice: form.value.TotalPrice,
+    Teacher: form.value.Teacher,
+    Location: form.value.Location,
   }
 
-  const pricePerHour =
-    form.value.TotalHours > 0 ? form.value.TotalPrice / form.value.TotalHours : 0
+  if (form.value.CourseType === 'hourly') {
+    if (form.value.TotalHours <= 0) {
+      toast.warning('请输入有效的总课时')
+      return
+    }
+    data.TotalHours = form.value.TotalHours
+    data.PricePerHour = form.value.TotalPrice / form.value.TotalHours
+  } else {
+    if (!form.value.PeriodStart || !form.value.PeriodEnd) {
+      toast.warning('请选择周期开始和结束日期')
+      return
+    }
+    if (new Date(form.value.PeriodEnd) < new Date(form.value.PeriodStart)) {
+      toast.warning('结束日期不能早于开始日期')
+      return
+    }
+    data.PeriodStart = new Date(form.value.PeriodStart + 'T00:00:00').toISOString()
+    data.PeriodEnd = new Date(form.value.PeriodEnd + 'T00:00:00').toISOString()
+  }
 
   submitting.value = true
   try {
-    await batchCreateCourse({
-      ChildUserIDs: form.value.ChildUserIDs,
-      CourseName: form.value.CourseName.trim(),
-      TotalHours: form.value.TotalHours,
-      TotalPrice: form.value.TotalPrice,
-      PricePerHour: pricePerHour,
-      Teacher: form.value.Teacher,
-      Location: form.value.Location,
-    })
+    await batchCreateCourse(data)
     toast.success(`已为 ${form.value.ChildUserIDs.length} 个孩子创建课程`)
     router.push('/courses')
   } catch (e: any) {

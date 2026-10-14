@@ -115,6 +115,12 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 				courses.PUT("/:id/transactions/:txId", courseHandler.UpdateTransaction)
 				courses.DELETE("/:id/transactions/:txId", courseHandler.DeleteTransaction)
 				courses.POST("/:id/transactions/:txId/restore", courseHandler.RestoreTransaction)
+
+				// 周期卡打卡
+				courses.POST("/:id/check-in", courseHandler.CheckIn)
+				courses.GET("/:id/visits", courseHandler.ListVisits)
+				courses.GET("/:id/visits/stats", courseHandler.GetVisitStats)
+				courses.DELETE("/:id/visits/:visitId", courseHandler.DeleteVisit)
 			}
 
 			// 运动路由
