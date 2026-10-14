@@ -59,8 +59,8 @@
             </div>
             <div class="space-y-2">
               <TodoItem v-for="todo in todayBucket.myOverdue" :key="todo.ID" :todo="todo"
-                :current-user-id="currentUserId" :family-users="familyUsers" @edit="goDetail" @toggle="handleToggle"
-                @delete="handleDelete" @postpone="handlePostpone" @abandon="handleAbandon" />
+                :current-user-id="currentUserId" :family-users="familyUsers" @view="goDetail" @edit="goEdit"
+                @toggle="handleToggle" @delete="handleDelete" @postpone="handlePostpone" @abandon="handleAbandon" />
             </div>
           </div>
 
@@ -72,22 +72,22 @@
             </div>
             <div class="space-y-2">
               <TodoItem v-for="todo in todayBucket.myToday" :key="todo.ID" :todo="todo" :current-user-id="currentUserId"
-                :family-users="familyUsers" @edit="goDetail" @toggle="handleToggle" @delete="handleDelete"
-                @postpone="handlePostpone" @abandon="handleAbandon" />
+                :family-users="familyUsers" @view="goDetail" @edit="goEdit" @toggle="handleToggle"
+                @delete="handleDelete" @postpone="handlePostpone" @abandon="handleAbandon" />
             </div>
           </div>
 
           <!-- 分配出去的逾期 -->
           <AssignedOutSection v-if="todayBucket.assignedOutOverdueCount > 0" title="分配出去的逾期"
             :groups="todayBucket.assignedOutOverdue" :total-count="todayBucket.assignedOutOverdueCount"
-            :current-user-id="currentUserId" :family-users="familyUsers" @edit="goDetail" @toggle="handleToggle"
-            @delete="handleDelete" @postpone="handlePostpone" @abandon="handleAbandon" />
+            :current-user-id="currentUserId" :family-users="familyUsers" @view="goDetail" @edit="goEdit"
+            @toggle="handleToggle" @delete="handleDelete" @postpone="handlePostpone" @abandon="handleAbandon" />
 
           <!-- 分配出去的今天 -->
           <AssignedOutSection v-if="todayBucket.assignedOutTodayCount > 0" title="分配出去的今天"
             :groups="todayBucket.assignedOutToday" :total-count="todayBucket.assignedOutTodayCount"
-            :current-user-id="currentUserId" :family-users="familyUsers" @edit="goDetail" @toggle="handleToggle"
-            @delete="handleDelete" @postpone="handlePostpone" @abandon="handleAbandon" />
+            :current-user-id="currentUserId" :family-users="familyUsers" @view="goDetail" @edit="goEdit"
+            @toggle="handleToggle" @delete="handleDelete" @postpone="handlePostpone" @abandon="handleAbandon" />
         </template>
       </SectionCard>
 
@@ -102,14 +102,14 @@
           <!-- 我的任务 -->
           <div v-if="weekBucket.mine.length > 0" class="space-y-2">
             <TodoItem v-for="todo in weekBucket.mine" :key="todo.ID" :todo="todo" :current-user-id="currentUserId"
-              :family-users="familyUsers" @edit="goDetail" @toggle="handleToggle" @delete="handleDelete"
+              :family-users="familyUsers" @view="goDetail" @edit="goEdit" @toggle="handleToggle" @delete="handleDelete"
               @postpone="handlePostpone" @abandon="handleAbandon" />
           </div>
 
           <!-- 分配出去的 -->
           <AssignedOutSection v-if="weekBucket.assignedOutCount > 0" title="分配出去的" :groups="weekBucket.assignedOut"
             :total-count="weekBucket.assignedOutCount" :current-user-id="currentUserId" :family-users="familyUsers"
-            @edit="goDetail" @toggle="handleToggle" @delete="handleDelete" @postpone="handlePostpone"
+            @view="goDetail" @edit="goEdit" @toggle="handleToggle" @delete="handleDelete" @postpone="handlePostpone"
             @abandon="handleAbandon" />
         </template>
       </SectionCard>
@@ -165,13 +165,13 @@
           <template v-else>
             <div v-if="inboxBucket.mine.length > 0" class="space-y-2">
               <TodoItem v-for="todo in inboxBucket.mine" :key="todo.ID" :todo="todo" :current-user-id="currentUserId"
-                :family-users="familyUsers" @edit="goDetail" @toggle="handleToggle" @delete="handleDelete"
-                @postpone="handlePostpone" @abandon="handleAbandon" />
+                :family-users="familyUsers" @view="goDetail" @edit="goEdit" @toggle="handleToggle"
+                @delete="handleDelete" @postpone="handlePostpone" @abandon="handleAbandon" />
             </div>
 
             <AssignedOutSection v-if="inboxBucket.assignedOutCount > 0" title="分配出去的" :groups="inboxBucket.assignedOut"
               :total-count="inboxBucket.assignedOutCount" :current-user-id="currentUserId" :family-users="familyUsers"
-              @edit="goDetail" @toggle="handleToggle" @delete="handleDelete" @postpone="handlePostpone"
+              @view="goDetail" @edit="goEdit" @toggle="handleToggle" @delete="handleDelete" @postpone="handlePostpone"
               @abandon="handleAbandon" />
           </template>
         </SectionCard>
@@ -370,6 +370,9 @@ function goDetail(todo: Todo) {
   router.push(`/todos/${todo.ID}`)
 }
 
+function goEdit(todo: Todo) {
+  router.push(`/todos/${todo.ID}/edit`)
+}
 async function handleToggle(todo: Todo) {
   try {
     const wasCompleted = todo.Completed

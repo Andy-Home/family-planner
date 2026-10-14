@@ -21,8 +21,8 @@
                 </div>
                 <div class="space-y-1.5 ml-3">
                     <TodoItem v-for="todo in group.todos" :key="todo.ID" :todo="todo" :current-user-id="currentUserId"
-                        :family-users="familyUsers" :hide-assignee="true" @edit="$emit('edit', todo)"
-                        @toggle="$emit('toggle', todo)" @delete="$emit('delete', todo)"
+                        :family-users="familyUsers" :hide-assignee="true" @view="$emit('view', todo)"
+                        @edit="$emit('edit', todo)" @toggle="$emit('toggle', todo)" @delete="$emit('delete', todo)"
                         @postpone="$emit('postpone', todo)" @abandon="$emit('abandon', todo)" />
                 </div>
             </div>
@@ -52,6 +52,7 @@ defineProps<{
 }>()
 
 defineEmits<{
+    (e: 'view', todo: Todo): void
     (e: 'edit', todo: Todo): void
     (e: 'toggle', todo: Todo): void
     (e: 'delete', todo: Todo): void

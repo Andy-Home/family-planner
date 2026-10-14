@@ -86,8 +86,7 @@ import {
   updatePending,
   type PendingConsumption,
 } from '@/api/pending'
-import { listAllCourses } from '@/api/course'
-import type { Course } from '@/types/course'
+import { listAllCourses, type Course } from '@/api/course'
 import { toast } from '@/composables/useToast'
 
 const emit = defineEmits<{ (e: 'updated'): void }>()

@@ -209,8 +209,7 @@ import {
 import DatePicker from '@/components/DatePicker.vue'
 import RepeatPicker from '@/components/RepeatPicker.vue'
 import AttachmentPanel from '@/components/AttachmentPanel.vue'
-import { getCoursesByChild } from '@/api/course'
-import type { Course } from '@/types/course'
+import { getCoursesByChild, type Course } from '@/api/course'
 
 const route = useRoute()
 const router = useRouter()

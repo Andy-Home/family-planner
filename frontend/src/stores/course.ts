@@ -1,7 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import type { Course } from '@/types/course'
-import { getCoursesByChild, getCourseDetail } from '@/api/course'
+import { getCoursesByChild, getCourseDetail, type Course } from '@/api/course'
 
 export const useCourseStore = defineStore('course', () => {
   const courses = ref<Course[]>([])

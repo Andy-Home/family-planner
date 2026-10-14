@@ -64,8 +64,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import Modal from './Modal.vue'
-import type { CourseTransaction } from '@/types/course'
-import { updateTransaction } from '@/api/course'
+import { updateTransaction, type CourseTransaction} from '@/api/course'
 import DatePicker from '@/components/DatePicker.vue'
 import { toast } from '@/composables/useToast'
 
