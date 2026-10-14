@@ -54,15 +54,9 @@ const router = createRouter({
 router.beforeEach(async (to) => {
   const auth = useAuthStore()
 
-  if (to.meta.public) {
-    return true
-  }
+  if (to.meta.public) return true
+  if (!auth.token) return '/login'
 
-  if (!auth.token) {
-    return '/login'
-  }
-
-  // 首次进入时拉取用户信息
   if (!auth.user) {
     try {
       await auth.fetchMe()
@@ -71,27 +65,33 @@ router.beforeEach(async (to) => {
     }
   }
 
-  // ===== 新增：child 角色限制 =====
+  const isChild = auth.user?.Role === 'child'
+
+  // ===== 新增：/rewards 只给 child =====
+  const isRewardsRoute = to.path === '/rewards'
+  if (isRewardsRoute && !isChild) {
+    return '/'
+  }
+  // ===== 结束新增 =====
+
+  // child 路由限制（原有）
   const CHILD_ALLOWED = [
-    '/todos',           // 待办首页
-    '/todos/all',       // 全部待办
-    '/todos/new',       // 新建
+    '/todos',
+    '/todos/all',
+    '/todos/new',
     '/todos/categories',
     '/todos/tags',
-    '/rewards',         // 奖励池
+    '/rewards',
   ]
-  const isChild = auth.user?.Role === 'child'
   if (isChild) {
-    const allowed = CHILD_ALLOWED.some(p => 
+    const allowed = CHILD_ALLOWED.some(p =>
       to.path === p || to.path.startsWith(p + '/')
     )
-    // 特例：/todos/:id 和 /todos/:id/edit
     const isTodoDetail = /^\/todos\/[^/]+(\/edit)?$/.test(to.path)
     if (!allowed && !isTodoDetail) {
       return '/todos'
     }
   }
-  // ===== 结束新增 =====
 
   if (to.meta.permission && !auth.hasPermission(to.meta.permission as string)) {
     alert('无权限访问该页面')

@@ -135,11 +135,14 @@ import type { Todo } from '@/api/todo'
 import type { User } from '@/api/auth'
 import { getPriorityInfo } from '@/utils/priority'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   todo: Todo
   currentUserId: number
   familyUsers?: User[]
-}>()
+  hideAssignee?: boolean
+}>(), {
+  hideAssignee: false,
+})
 
 const emit = defineEmits<{
   (e: 'view', todo: Todo): void         // 进详情页
@@ -170,7 +173,10 @@ const barColor = computed(() => {
 })
 
 const hasTags = computed(() => props.todo.Tags && props.todo.Tags.length > 0)
-const showAssignee = computed(() => props.todo.AssigneeID !== props.currentUserId)
+const showAssignee = computed(() => {
+  if (props.hideAssignee) return false
+  return props.todo.AssigneeID !== props.currentUserId
+})
 
 const assigneeName = computed(() => {
   const u = props.familyUsers?.find(u => u.ID === props.todo.AssigneeID)
