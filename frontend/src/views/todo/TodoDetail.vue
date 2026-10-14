@@ -25,7 +25,7 @@
         <!-- 状态标记 -->
         <div class="flex items-center gap-2 flex-wrap">
           <span v-if="todo.Abandoned" class="text-xs font-medium text-gray-600 bg-gray-100 px-2 py-0.5 rounded">
-            🚫 已放弃
+            {{ isCourseTask ? '未上课' : '🚫 已放弃' }}
           </span>
           <span v-else-if="todo.Completed" class="text-xs font-medium text-green-600 bg-green-50 px-2 py-0.5 rounded">
             ✅ 已完成
@@ -134,7 +134,7 @@
             ? 'bg-gray-100 text-gray-600 hover:bg-gray-200'
             : 'bg-green-500 text-white hover:bg-green-600 shadow-md',
         ]">
-          {{ todo.Completed ? '↩️ 取消完成' : '✓ 标记完成' }}
+          {{ completeLabel }}
         </button>
 
         <!-- 放弃 / 恢复 -->
@@ -144,7 +144,7 @@
             ? 'bg-blue-50 text-blue-600 hover:bg-blue-100'
             : 'bg-orange-50 text-orange-600 hover:bg-orange-100',
         ]">
-          {{ todo.Abandoned ? '↩️ 恢复' : '🚫 放弃' }}
+          {{ abandonLabel }}
         </button>
 
         <!-- 编辑 -->
@@ -236,6 +236,24 @@ const fragmentRewardDesc = computed(() => {
 const canEdit = computed(() => auth.hasPermission('todo:write'))
 const canDelete = computed(() => auth.hasPermission('todo:delete'))
 
+const isCourseTask = computed(() => todo.value?.IsCourseTask || false)
+
+const completeLabel = computed(() => {
+  if (!todo.value) return '完成'
+  if (todo.value.Completed) {
+    return isCourseTask.value ? '↩️ 撤销已上课' : '↩️ 取消完成'
+  }
+  return isCourseTask.value ? '✓ 标记已上课' : '✓ 标记完成'
+})
+
+const abandonLabel = computed(() => {
+  if (!todo.value) return '放弃'
+  if (todo.value.Abandoned) {
+    return isCourseTask.value ? '↩️ 撤销未上课' : '↩️ 恢复'
+  }
+  return isCourseTask.value ? '🚫 未上课' : '🚫 放弃'
+})
+
 async function loadTodo() {
   const id = Number(route.params.id)
   if (!id) {
@@ -300,20 +318,28 @@ async function handleToggleComplete() {
 
 async function handleToggleAbandon() {
   if (!todo.value) return
+
   if (todo.value.Abandoned) {
+    // 恢复
     try {
       await unabandonTodo(todo.value.ID)
-      toast.success('已恢复')
+      toast.success(isCourseTask.value ? '已撤销未上课' : '已恢复')
       await loadTodo()
     } catch (error: any) {
       toast.error('操作失败：' + (error.message || '未知错误'))
     }
     return
   }
-  if (!confirm('确定放弃此待办吗？放弃后仍可恢复。')) return
+
+  // 放弃
+  const confirmMsg = isCourseTask.value
+    ? '确定标记为「未上课」吗？\n这不会消耗课时。'
+    : '确定放弃此待办吗？放弃后仍可恢复。'
+  if (!confirm(confirmMsg)) return
+
   try {
     await abandonTodo(todo.value.ID)
-    toast.success('已放弃')
+    toast.success(isCourseTask.value ? '已标记未上课' : '已放弃')
     await loadTodo()
   } catch (error: any) {
     toast.error('操作失败：' + (error.message || '未知错误'))

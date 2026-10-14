@@ -86,6 +86,10 @@ func (r *TodoRepo) FindTagByID(familyID, id uint) (*model.TodoTag, error) {
 	return &tag, err
 }
 
+func (r *TodoRepo) UpdateTag(tag *model.TodoTag) error {
+	return r.db.Save(tag).Error
+}
+
 func (r *TodoRepo) DeleteTag(familyID, id uint) error {
 	return r.db.Where("family_id = ?", familyID).Delete(&model.TodoTag{}, id).Error
 }

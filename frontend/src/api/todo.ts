@@ -110,6 +110,9 @@ export const listTags = () => api.get<TodoTag[]>('/todo-tags')
 export const createTag = (data: { Name: string; Color?: string }) =>
   api.post<TodoTag>('/todo-tags', data)
 
+export const updateTag = (id: number, data: { Name: string; Color?: string }) =>
+  api.put<TodoTag>(`/todo-tags/${id}`, data)
+
 export const deleteTag = (id: number) => api.delete(`/todo-tags/${id}`)
 
 // ============ TODO ============

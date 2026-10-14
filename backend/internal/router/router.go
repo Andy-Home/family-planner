@@ -143,6 +143,7 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 			{
 				tags.GET("", todoHandler.ListTags)
 				tags.POST("", middleware.RequirePermission(util.PermTodoCategory), todoHandler.CreateTag)
+				tags.PUT("/:id", middleware.RequirePermission(util.PermTodoCategory), todoHandler.UpdateTag)
 				tags.DELETE("/:id", middleware.RequirePermission(util.PermTodoCategory), todoHandler.DeleteTag)
 			}
 

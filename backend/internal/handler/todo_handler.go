@@ -95,6 +95,26 @@ func (h *TodoHandler) CreateTag(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"code": 0, "data": tag})
 }
 
+func (h *TodoHandler) UpdateTag(c *gin.Context) {
+	familyID := c.GetUint("family_id")
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid id"})
+		return
+	}
+	var req service.TagReq
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	tag, err := h.svc.UpdateTag(familyID, uint(id), req.Name, req.Color)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"code": 0, "data": tag})
+}
+
 func (h *TodoHandler) ListTags(c *gin.Context) {
 	familyID := c.GetUint("family_id")
 	tags, err := h.svc.ListTags(familyID)

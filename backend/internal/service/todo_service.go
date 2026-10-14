@@ -177,6 +177,19 @@ func (s *TodoService) CreateTag(familyID uint, name, color string) (*model.TodoT
 	return tag, nil
 }
 
+func (s *TodoService) UpdateTag(familyID, id uint, name, color string) (*model.TodoTag, error) {
+	tag, err := s.repo.FindTagByID(familyID, id)
+	if err != nil {
+		return nil, errors.New("标签不存在")
+	}
+	tag.Name = name
+	tag.Color = color
+	if err := s.repo.UpdateTag(tag); err != nil {
+		return nil, err
+	}
+	return tag, nil
+}
+
 func (s *TodoService) ListTags(familyID uint) ([]model.TodoTag, error) {
 	return s.repo.ListTags(familyID)
 }

@@ -36,7 +36,7 @@
             </span>
             <span v-if="todo.Abandoned"
               class="flex-shrink-0 text-xs font-medium text-gray-500 bg-gray-200 px-1.5 py-0.5 rounded">
-              已放弃
+              {{ isCourseTask ? '未上课' : '已放弃' }}
             </span>
             <span v-if="isOverdue"
               class="flex-shrink-0 text-xs font-medium text-red-600 bg-red-100 px-1.5 py-0.5 rounded">
@@ -105,15 +105,14 @@
                 </button>
                 <button @click="handleMenuClick('toggle')"
                   class="w-full text-left px-3 py-1.5 hover:bg-green-50 text-gray-700 transition flex items-center gap-2">
-                  {{ todo.Completed ? '↩️ 取消完成' : '✓ 标记完成' }}
+                  {{ toggleMenuLabel }}
                 </button>
                 <button v-if="!todo.Completed && !todo.Abandoned" @click="handleMenuClick('abandon')"
                   class="w-full text-left px-3 py-1.5 hover:bg-orange-50 text-orange-600 transition flex items-center gap-2">
-                  🚫 放弃
+                  {{ isCourseTask ? '🚫 未上课' : '🚫 放弃' }}
                 </button>
-                <button v-if="todo.Abandoned" @click="handleMenuClick('unabandon')"
-                  class="w-full text-left px-3 py-1.5 hover:bg-blue-50 text-blue-600 transition flex items-center gap-2">
-                  ↩️ 恢复
+                <button v-if="todo.Abandoned" @click="handleMenuClick('unabandon')" class="...">
+                  {{ isCourseTask ? '↩️ 撤销未上课' : '↩️ 恢复' }}
                 </button>
                 <button @click="handleMenuClick('delete')"
                   class="w-full text-left px-3 py-1.5 hover:bg-red-50 text-red-600 transition flex items-center gap-2">
@@ -199,6 +198,26 @@ function formatDueDate(dateStr: string): string {
 
   return `${d.getMonth() + 1}/${d.getDate()}`
 }
+
+const isCourseTask = computed(() => props.todo.IsCourseTask || false)
+
+// 完成按钮文案
+const completeLabel = computed(() =>
+  isCourseTask.value ? '已上课' : '完成'
+)
+
+// 放弃按钮文案
+const abandonLabel = computed(() =>
+  isCourseTask.value ? '未上课' : '放弃'
+)
+
+// 三点菜单"标记完成"项的文案
+const toggleMenuLabel = computed(() => {
+  if (props.todo.Completed) {
+    return isCourseTask.value ? '↩️ 取消已上课' : '↩️ 取消完成'
+  }
+  return isCourseTask.value ? '✓ 标记已上课' : '✓ 标记完成'
+})
 
 function toggle() {
   emit('toggle', props.todo)

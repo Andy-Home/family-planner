@@ -395,7 +395,7 @@ async function handleToggle(todo: Todo) {
         toast.success(`已完成，${assignee?.DisplayName || '孩子'} +${points} 积分`)
       }
     } else {
-      toast.success('已取消完成')
+      toast.success(todo.IsCourseTask ? '已撤销上课标记' : '已取消完成')
     }
 
     await loadAll()

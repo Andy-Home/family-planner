@@ -3,8 +3,6 @@
     <div class="flex items-center gap-2 text-sm text-gray-500">
       <router-link to="/" class="hover:text-purple-600">🏠 首页</router-link>
       <span>/</span>
-      <router-link to="/todos" class="hover:text-purple-600">📝 待办事项</router-link>
-      <span>/</span>
       <span class="text-gray-700 font-medium">🏷️ 标签管理</span>
     </div>
 
@@ -20,21 +18,27 @@
       <div v-if="tags.length === 0" class="text-center py-8 text-gray-400">暂无标签</div>
       <div v-else class="flex flex-wrap gap-2">
         <div v-for="tag in tags" :key="tag.ID"
-          class="group flex items-center gap-2 px-3 py-1.5 rounded-full border transition"
-          :style="{ borderColor: (tag.Color || '#636e72') + '40', backgroundColor: (tag.Color || '#636e72') + '10' }">
+          class="group flex items-center gap-2 px-3 py-1.5 rounded-full border transition" :style="{
+            borderColor: (tag.Color || '#636e72') + '40',
+            backgroundColor: (tag.Color || '#636e72') + '10',
+          }">
           <span class="text-sm font-medium" :style="{ color: tag.Color || '#636e72' }">
             #{{ tag.Name }}
           </span>
+          <button @click="openEdit(tag)"
+            class="text-xs text-gray-400 hover:text-purple-600 transition opacity-0 group-hover:opacity-100" title="编辑">
+            ✏️
+          </button>
           <button @click="handleDelete(tag)"
-            class="text-xs text-gray-400 hover:text-red-500 transition opacity-0 group-hover:opacity-100">
+            class="text-xs text-gray-400 hover:text-red-500 transition opacity-0 group-hover:opacity-100" title="删除">
             ✕
           </button>
         </div>
       </div>
     </div>
 
-    <!-- 弹窗 -->
-    <Modal v-model="showModal" title="新建标签" @confirm="handleSave">
+    <!-- 新建/编辑弹窗 -->
+    <Modal v-model="showModal" :title="editingTag ? '编辑标签' : '新建标签'" @confirm="handleSave">
       <div class="space-y-3">
         <div>
           <label class="block text-sm font-medium text-gray-700 mb-1">名称</label>
@@ -54,11 +58,12 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
 import Modal from '@/components/Modal.vue'
-import { listTags, createTag, deleteTag, type TodoTag } from '@/api/todo'
+import { listTags, createTag, updateTag, deleteTag, type TodoTag } from '@/api/todo'
 import { toast } from '@/composables/useToast'
 
 const tags = ref<TodoTag[]>([])
 const showModal = ref(false)
+const editingTag = ref<TodoTag | null>(null)
 
 const form = reactive({
   Name: '',
@@ -70,18 +75,35 @@ async function load() {
 }
 
 function openCreate() {
+  editingTag.value = null
   form.Name = ''
   form.Color = '#636e72'
   showModal.value = true
 }
 
+function openEdit(tag: TodoTag) {
+  editingTag.value = tag
+  form.Name = tag.Name
+  form.Color = tag.Color || '#636e72'
+  showModal.value = true
+}
+
 async function handleSave() {
   if (!form.Name.trim()) {
-    toast.error('请输入名称')
+    toast.warning('请输入名称')
     return
   }
   try {
-    await createTag({ Name: form.Name.trim(), Color: form.Color })
+    if (editingTag.value) {
+      await updateTag(editingTag.value.ID, {
+        Name: form.Name.trim(),
+        Color: form.Color,
+      })
+      toast.success('已保存')
+    } else {
+      await createTag({ Name: form.Name.trim(), Color: form.Color })
+      toast.success('已创建')
+    }
     showModal.value = false
     await load()
   } catch (e: any) {
@@ -94,6 +116,7 @@ async function handleDelete(tag: TodoTag) {
   try {
     await deleteTag(tag.ID)
     await load()
+    toast.success('已删除')
   } catch (e: any) {
     toast.error('删除失败：' + (e.message || '未知错误'))
   }
