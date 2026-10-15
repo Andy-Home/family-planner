@@ -8,13 +8,23 @@
         : 'bg-white border-gray-100 hover:border-purple-200 hover:shadow-sm',
   ]">
     <!-- 复选框 -->
-    <button @click.stop="toggle" :class="[
-      'flex-shrink-0 w-5 h-5 mt-0.5 rounded-md border-2 flex items-center justify-center transition cursor-pointer',
-      todo.Completed
-        ? 'bg-green-500 border-green-500 text-white'
-        : 'border-gray-300 hover:border-purple-400',
-    ]">
+    <button @click.stop="toggle" :disabled="todo.Abandoned" :class="[
+      'flex-shrink-0 w-5 h-5 mt-0.5 rounded-md border-2 flex items-center justify-center transition',
+      todo.Abandoned
+        ? 'bg-gray-100 border-gray-200 cursor-not-allowed'
+        : todo.Completed
+          ? isCourseTask
+            ? 'bg-purple-500 border-purple-500 text-white'   // 课程待办完成用紫色
+            : 'bg-green-500 border-green-500 text-white'
+          : 'border-gray-300 hover:border-purple-400 cursor-pointer',
+    ]" :title="todo.Abandoned
+      ? '已标记未上课'
+      : isCourseTask
+        ? (todo.Completed ? '已上课' : '点击标记已上课')
+        : (todo.Completed ? '已完成' : '点击标记完成')
+      ">
       <span v-if="todo.Completed" class="text-xs">✓</span>
+      <span v-else-if="todo.Abandoned" class="text-xs text-gray-400">—</span>
     </button>
 
     <!-- 优先级色条 -->
@@ -78,8 +88,8 @@
               📅 顺延
             </button>
           </template>
-          <span v-else-if="todo.DueDate" class="text-xs text-gray-400 whitespace-nowrap">
-            {{ formatDueDate(todo.DueDate) }}
+          <span v-if="timeInfo" :class="['text-xs whitespace-nowrap', timeInfo.color]">
+            <span v-if="timeInfo.prefix">{{ timeInfo.prefix }} · </span>{{ timeInfo.label }}
           </span>
 
           <!-- 三点菜单按钮 -->
@@ -111,7 +121,8 @@
                   class="w-full text-left px-3 py-1.5 hover:bg-orange-50 text-orange-600 transition flex items-center gap-2">
                   {{ isCourseTask ? '🚫 未上课' : '🚫 放弃' }}
                 </button>
-                <button v-if="todo.Abandoned" @click="handleMenuClick('unabandon')" class="...">
+                <button v-if="todo.Abandoned" @click="handleMenuClick('unabandon')"
+                  class="w-full text-left px-3 py-1.5 hover:bg-orange-50 text-orange-600 transition flex items-center gap-2">
                   {{ isCourseTask ? '↩️ 撤销未上课' : '↩️ 恢复' }}
                 </button>
                 <button @click="handleMenuClick('delete')"
@@ -203,13 +214,66 @@ const isCourseTask = computed(() => props.todo.IsCourseTask || false)
 
 // 三点菜单"标记完成"项的文案
 const toggleMenuLabel = computed(() => {
+  if (props.todo.Abandoned) {
+    return isCourseTask.value ? '已标记未上课' : '已放弃'
+  }
   if (props.todo.Completed) {
-    return isCourseTask.value ? '↩️ 取消已上课' : '↩️ 取消完成'
+    return isCourseTask.value ? '↩️ 撤销已上课' : '↩️ 取消完成'
   }
   return isCourseTask.value ? '✓ 标记已上课' : '✓ 标记完成'
 })
 
+// 根据状态返回要显示的时间和样式
+const timeInfo = computed(() => {
+  // 已完成：显示完成时间
+  if (props.todo.Completed && props.todo.CompletedAt) {
+    return {
+      label: formatDateTime(props.todo.CompletedAt),
+      color: 'text-green-600',
+      prefix: props.todo.IsCourseTask ? '已上课' : '完成',
+    }
+  }
+
+  // 已放弃 / 未上课：显示放弃时间
+  if (props.todo.Abandoned && props.todo.AbandonedAt) {
+    return {
+      label: formatDateTime(props.todo.AbandonedAt),
+      color: 'text-gray-400',
+      prefix: props.todo.IsCourseTask ? '未上课' : '放弃',
+    }
+  }
+
+  // 未完成：显示截止日期（原有逻辑）
+  if (props.todo.DueDate) {
+    return {
+      label: formatDueDate(props.todo.DueDate),
+      color: isOverdue.value ? 'text-red-500 font-medium' : 'text-gray-400',
+      prefix: '',
+    }
+  }
+
+  return null
+})
+
+function formatDateTime(s: string): string {
+  const d = new Date(s)
+  const now = new Date()
+  const isToday = d.toDateString() === now.toDateString()
+  if (isToday) {
+    return d.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
+  }
+  return (
+    d.toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' }) +
+    ' ' +
+    d.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
+  )
+}
+
 function toggle() {
+  // 已放弃的任务，不能再切换完成状态
+  if (props.todo.Abandoned) {
+    return
+  }
   emit('toggle', props.todo)
 }
 

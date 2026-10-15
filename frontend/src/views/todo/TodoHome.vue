@@ -89,6 +89,58 @@
             :current-user-id="currentUserId" :family-users="familyUsers" @view="goDetail" @edit="goEdit"
             @toggle="handleToggle" @delete="handleDelete" @postpone="handlePostpone" @abandon="handleAbandon" />
         </template>
+        <!-- ===== 今日已处理（新增）===== -->
+        <div v-if="todayBucket.processedTodayCount > 0" class="border-t border-dashed border-gray-200 mt-3 pt-3">
+          <button @click="showTodayCompleted = !showTodayCompleted"
+            class="w-full flex items-center justify-between mb-2 hover:bg-gray-50 rounded-lg px-1 py-1 transition">
+            <span class="text-xs text-gray-500 font-medium flex items-center gap-1">
+              ✅ 今日已处理（{{ todayBucket.processedTodayCount }}）
+            </span>
+            <span class="text-xs text-gray-400">{{ showTodayCompleted ? '▲ 收起' : '▼ 展开' }}</span>
+          </button>
+
+          <div v-if="showTodayCompleted" class="space-y-1.5">
+            <div v-for="todo in todayBucket.processedToday" :key="todo.ID" :class="[
+              'flex items-center gap-2 p-2 rounded-lg border transition group',
+              getProcessedStyle(todo).bg,
+              getProcessedStyle(todo).border,
+            ]">
+              <!-- 图标 -->
+              <span :class="['text-sm flex-shrink-0 w-4 text-center', getProcessedStyle(todo).icon]">
+                {{ getProcessedIcon(todo) }}
+              </span>
+
+              <!-- 主体（点击进详情） -->
+              <div class="flex-1 min-w-0 cursor-pointer" @click="goDetail(todo)">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span :class="[
+                    'text-sm truncate',
+                    todo.Completed ? 'text-gray-500' : 'text-gray-400 italic',
+                  ]">
+                    {{ todo.Title }}
+                  </span>
+                  <span v-if="todo.IsCourseTask"
+                    class="text-[10px] px-1.5 py-0.5 rounded bg-purple-50 text-purple-600 flex-shrink-0">
+                    课程
+                  </span>
+                </div>
+                <div class="text-xs text-gray-400 flex items-center gap-2 mt-0.5">
+                  <span v-if="todo.AssigneeID !== currentUserId">
+                    👤 {{familyUsers.find(u => u.ID === todo.AssigneeID)?.DisplayName || '未知'}}
+                  </span>
+                  <span>{{ formatTime(getProcessedTime(todo)) }} {{ getProcessedLabel(todo) }}</span>
+                </div>
+              </div>
+
+              <!-- 已放弃的可以恢复 -->
+              <button v-if="todo.Abandoned" @click="handleRestore(todo)"
+                class="text-xs text-blue-500 hover:text-blue-700 transition px-1.5 py-0.5 rounded hover:bg-blue-50 flex-shrink-0 opacity-0 group-hover:opacity-100"
+                :title="todo.IsCourseTask ? '撤销未上课' : '恢复'">
+                ↩️
+              </button>
+            </div>
+          </div>
+        </div>
       </SectionCard>
 
       <!-- 最近七天 -->
@@ -200,6 +252,12 @@ import AssignedOutSection from '@/components/AssignedOutSection.vue'
 import SectionCard from '@/components/SectionCard.vue'
 import CardSkeleton from '@/components/CardSkeleton.vue'
 import type { Todo } from '@/api/todo'
+import {
+  sortByDue,
+  sortByProcessedTime,
+  sortByInbox,
+  getProcessedTime
+} from '@/utils/todoSort'
 
 const auth = useAuthStore()
 const store = useTodoStore()
@@ -208,6 +266,8 @@ const router = useRouter()
 
 const familyUsers = ref<User[]>([])
 const quickTitle = ref('')
+// 今日已完成折叠状态
+const showTodayCompleted = ref(false)
 
 const currentUserId = computed(() => auth.user?.ID || 0)
 
@@ -245,15 +305,51 @@ function groupByAssignee(todos: Todo[]) {
     }
     groups[t.AssigneeID].todos.push(t)
   }
+  // ★ 组内排序
+  for (const g of Object.values(groups)) {
+    g.todos.sort(sortByDue)
+  }
   return Object.values(groups).sort((a, b) => a.userId - b.userId)
 }
 
-// 排序辅助
-const sortByDue = (a: Todo, b: Todo) => {
-  const aDue = a.DueDate ? new Date(a.DueDate).getTime() : 0
-  const bDue = b.DueDate ? new Date(b.DueDate).getTime() : 0
-  if (aDue !== bDue) return aDue - bDue
-  return b.Priority - a.Priority
+
+function formatTime(input: string | number | Date): string {
+  const d = input instanceof Date ? input : new Date(input)
+  return d.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
+}
+
+// 已处理项的类型标签
+function getProcessedLabel(t: Todo): string {
+  if (t.Completed) return t.IsCourseTask ? '已上课' : '完成'
+  if (t.Abandoned) return t.IsCourseTask ? '未上课' : '放弃'
+  return ''
+}
+
+// 已处理项的图标
+function getProcessedIcon(t: Todo): string {
+  if (t.Completed) return '✓'
+  if (t.Abandoned) return '🚫'
+  return '•'
+}
+
+// 已处理项的样式
+function getProcessedStyle(t: Todo): { bg: string; border: string; icon: string } {
+  if (t.Completed) {
+    return { bg: 'bg-green-50/30', border: 'border-green-100/50', icon: 'text-green-500' }
+  }
+  return { bg: 'bg-gray-50', border: 'border-gray-100', icon: 'text-gray-400' }
+}
+
+// 恢复操作
+async function handleRestore(todo: Todo) {
+  try {
+    const { unabandonTodo } = await import('@/api/todo')
+    await unabandonTodo(todo.ID)
+    toast.success('已恢复')
+    await loadAll()
+  } catch (error: any) {
+    toast.error('恢复失败：' + (error.message || '未知错误'))
+  }
 }
 
 // ============ 三个分区 ============
@@ -265,6 +361,7 @@ const todayBucket = computed(() => {
   const tomorrow = new Date(today)
   tomorrow.setDate(tomorrow.getDate() + 1)
 
+  // ===== 未完成（原有）=====
   const overdueTodos = allPending.value.filter(t => {
     if (!t.DueDate) return false
     return new Date(t.DueDate) < today
@@ -274,6 +371,24 @@ const todayBucket = computed(() => {
     const due = new Date(t.DueDate)
     return due >= today && due < tomorrow
   })
+
+  // ===== 今日已处理（已完成 + 已放弃/未上课）=====
+  const processedToday = store.todos
+    .filter(t => {
+      if (t.CreatorID !== currentUserId.value && t.AssigneeID !== currentUserId.value) {
+        return false
+      }
+      if (t.Completed && t.CompletedAt) {
+        const d = new Date(t.CompletedAt)
+        if (d >= today && d < tomorrow) return true
+      }
+      if (t.Abandoned && t.AbandonedAt) {
+        const d = new Date(t.AbandonedAt)
+        if (d >= today && d < tomorrow) return true
+      }
+      return false
+    })
+    .sort(sortByProcessedTime)
 
   const overdueSplit = splitByAssignee(overdueTodos)
   const todaySplit = splitByAssignee(todayOnlyTodos)
@@ -285,6 +400,8 @@ const todayBucket = computed(() => {
     assignedOutToday: groupByAssignee(todaySplit.assignedOut),
     assignedOutOverdueCount: overdueSplit.assignedOut.length,
     assignedOutTodayCount: todaySplit.assignedOut.length,
+    processedToday,
+    processedTodayCount: processedToday.length,
     totalCount:
       overdueSplit.mine.length + todaySplit.mine.length +
       overdueSplit.assignedOut.length + todaySplit.assignedOut.length,
@@ -319,10 +436,7 @@ const inboxBucket = computed(() => {
   const todos = allPending.value.filter(t => !t.DueDate)
   const s = splitByAssignee(todos)
   return {
-    mine: s.mine.sort((a, b) => {
-      if (a.Priority !== b.Priority) return b.Priority - a.Priority
-      return new Date(b.CreatedAt).getTime() - new Date(a.CreatedAt).getTime()
-    }),
+    mine: s.mine.sort(sortByInbox),
     assignedOut: groupByAssignee(s.assignedOut),
     assignedOutCount: s.assignedOut.length,
     totalCount: todos.length,

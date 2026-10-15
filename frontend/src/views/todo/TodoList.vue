@@ -70,7 +70,7 @@
         enter-from-class="opacity-0 translate-y-2" enter-to-class="opacity-100 translate-y-0"
         leave-active-class="transition duration-150 ease-in absolute" leave-from-class="opacity-100"
         leave-to-class="opacity-0 -translate-x-4" move-class="transition duration-200">
-        <TodoItem v-for="todo in store.todos" :key="todo.ID" :todo="todo" :current-user-id="currentUserId"
+        <TodoItem v-for="todo in sortedTodos" :key="todo.ID" :todo="todo" :current-user-id="currentUserId"
           :family-users="familyUsers" @view="goDetail" @edit="goEdit(todo)" @toggle="handleToggle"
           @delete="handleDelete" @abandon="handleAbandon" @unabandon="handleUnabandon" />
       </TransitionGroup>
@@ -89,6 +89,7 @@ import TodoItem from '@/components/TodoItem.vue'
 import TodoItemSkeleton from '@/components/TodoItemSkeleton.vue'
 import { toast } from '@/composables/useToast'
 import { abandonTodo, unabandonTodo, type Todo } from '@/api/todo'
+import { sortTodos } from '@/utils/todoSort'
 
 const auth = useAuthStore()
 const store = useTodoStore()
@@ -126,6 +127,8 @@ async function loadList() {
 }
 
 watch(filter, loadList, { deep: true })
+
+const sortedTodos = computed(() => sortTodos(store.todos))
 
 function openCreate() {
   editingTodo.value = null
