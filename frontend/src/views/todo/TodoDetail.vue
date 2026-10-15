@@ -82,7 +82,7 @@
             <span v-if="todo.DueDate" class="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-full" :class="isOverdue
               ? 'text-red-600 bg-red-50 font-medium'
               : 'text-gray-600 bg-gray-100'">
-              📅 {{ formatShortDate(todo.DueDate) }}
+              📅 {{ formatRelativeDate(todo.DueDate) }}
               <span v-if="isOverdue" class="ml-0.5">· 逾期{{ overdueDays }}天</span>
             </span>
 
@@ -183,9 +183,9 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
-import { useTodoStore } from '@/stores/todo'
 import { useRewardStore } from '@/stores/reward'
 import { listUsers, type User } from '@/api/auth'
+import { formatDateTime, formatRelativeDate } from '@/utils/date'
 import {
   getTodo,
   deleteTodo,
@@ -204,7 +204,6 @@ import AttachmentPanel from '@/components/AttachmentPanel.vue'
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
-const store = useTodoStore()
 const rewardStore = useRewardStore()
 
 const loading = ref(false)
@@ -240,7 +239,6 @@ const repeatLabel = computed(() => {
 
 const canEdit = computed(() => auth.hasPermission('todo:write'))
 const canDelete = computed(() => auth.hasPermission('todo:delete'))
-const canUpload = computed(() => auth.hasPermission('todo:upload'))
 
 // 状态色条（顶部 1px 细条）
 const statusBarClass = computed(() => {
@@ -284,23 +282,6 @@ const abandonLabel = computed(() => {
   }
   return todo.value.IsCourseTask ? '🚫 未上课' : '🚫 放弃'
 })
-
-function formatShortDate(s: string): string {
-  const d = new Date(s)
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  const dOnly = new Date(d)
-  dOnly.setHours(0, 0, 0, 0)
-
-  const diffDays = Math.round((dOnly.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))
-  if (diffDays === 0) return '今天'
-  if (diffDays === 1) return '明天'
-  if (diffDays === -1) return '昨天'
-  if (diffDays > 1 && diffDays <= 7) return `${diffDays}天后`
-
-  // 其他显示 M/D
-  return `${d.getMonth() + 1}/${d.getDate()}`
-}
 
 // ============ 数据加载 ============
 
@@ -407,29 +388,6 @@ async function handleDelete() {
   } catch (error: any) {
     toast.error('删除失败：' + (error.message || '未知错误'))
   }
-}
-
-// ============ 格式化 ============
-
-function formatFullDate(s: string): string {
-  const d = new Date(s)
-  return d.toLocaleDateString('zh-CN', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    weekday: 'short',
-  })
-}
-
-function formatDateTime(s: string): string {
-  const d = new Date(s)
-  return d.toLocaleString('zh-CN', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
 }
 
 // ============ 生命周期 ============

@@ -1,4 +1,5 @@
 import type { Todo } from '@/api/todo'
+import { startOfDay } from '@/utils/date'
 
 // ============ 工具 ============
 
@@ -16,7 +17,6 @@ export function getProcessedTime(t: Todo): number {
  * 规则：DueDate 升序 → 同日期优先级降序 → 无日期排最后
  */
 export function sortByDue(a: Todo, b: Todo): number {
-  // 保险：未完成优先
   if (a.Completed !== b.Completed) return a.Completed ? 1 : -1
 
   const aHas = !!a.DueDate
@@ -24,10 +24,12 @@ export function sortByDue(a: Todo, b: Todo): number {
   if (aHas !== bHas) return aHas ? -1 : 1
 
   if (aHas && bHas) {
-    const aDue = new Date(a.DueDate!).getTime()
-    const bDue = new Date(b.DueDate!).getTime()
-    if (aDue !== bDue) return aDue - bDue
+    // ★ 只比较日期部分，忽略时分秒
+    const aDay = startOfDay(a.DueDate!).getTime()
+    const bDay = startOfDay(b.DueDate!).getTime()
+    if (aDay !== bDay) return aDay - bDay
   }
+  // 同一天：按优先级降序
   return b.Priority - a.Priority
 }
 

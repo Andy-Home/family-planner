@@ -252,6 +252,7 @@ import AssignedOutSection from '@/components/AssignedOutSection.vue'
 import SectionCard from '@/components/SectionCard.vue'
 import CardSkeleton from '@/components/CardSkeleton.vue'
 import type { Todo } from '@/api/todo'
+import { formatTime } from '@/utils/date'
 import {
   sortByDue,
   sortByProcessedTime,
@@ -310,12 +311,6 @@ function groupByAssignee(todos: Todo[]) {
     g.todos.sort(sortByDue)
   }
   return Object.values(groups).sort((a, b) => a.userId - b.userId)
-}
-
-
-function formatTime(input: string | number | Date): string {
-  const d = input instanceof Date ? input : new Date(input)
-  return d.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
 }
 
 // 已处理项的类型标签

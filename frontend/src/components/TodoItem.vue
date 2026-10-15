@@ -144,6 +144,7 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import type { Todo } from '@/api/todo'
 import type { User } from '@/api/auth'
 import { getPriorityInfo } from '@/utils/priority'
+import { formatRelativeDate } from '@/utils/date'
 
 const props = withDefaults(defineProps<{
   todo: Todo
@@ -193,23 +194,6 @@ const assigneeName = computed(() => {
   return u ? u.DisplayName : '未知'
 })
 
-function formatDueDate(dateStr: string): string {
-  const d = new Date(dateStr)
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  const dOnly = new Date(d)
-  dOnly.setHours(0, 0, 0, 0)
-
-  const diffDays = Math.round((dOnly.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))
-  if (diffDays === 0) return '今天'
-  if (diffDays === 1) return '明天'
-  if (diffDays === -1) return '昨天'
-  if (diffDays > 1 && diffDays <= 7) return `${diffDays}天后`
-  if (diffDays < -1 && diffDays >= -7) return `${-diffDays}天前`
-
-  return `${d.getMonth() + 1}/${d.getDate()}`
-}
-
 const isCourseTask = computed(() => props.todo.IsCourseTask || false)
 
 // 三点菜单"标记完成"项的文案
@@ -246,7 +230,7 @@ const timeInfo = computed(() => {
   // 未完成：显示截止日期（原有逻辑）
   if (props.todo.DueDate) {
     return {
-      label: formatDueDate(props.todo.DueDate),
+      label: formatRelativeDate(props.todo.DueDate),
       color: isOverdue.value ? 'text-red-500 font-medium' : 'text-gray-400',
       prefix: '',
     }
