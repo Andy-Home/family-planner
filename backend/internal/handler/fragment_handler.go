@@ -202,3 +202,26 @@ func (h *FragmentHandler) GetLogs(c *gin.Context) {
 	}
 	c.JSON(http.StatusOK, gin.H{"code": 0, "data": logs})
 }
+
+type AwardManualReq struct {
+	ChildUserID    uint   `json:"ChildUserID" binding:"required"`
+	FragmentTypeID uint   `json:"FragmentTypeID" binding:"required"`
+	Amount         int    `json:"Amount" binding:"required"`
+	Note           string `json:"Note"`
+}
+
+func (h *FragmentHandler) AwardManual(c *gin.Context) {
+	familyID := c.GetUint("family_id")
+	adminID := c.GetUint("user_id")
+	var req AwardManualReq
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	log, err := h.svc.AwardManual(familyID, adminID, req.ChildUserID, req.FragmentTypeID, req.Amount, req.Note)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"code": 0, "data": log})
+}

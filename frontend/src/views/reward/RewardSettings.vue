@@ -42,10 +42,16 @@
     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
       <div class="flex items-center justify-between mb-4">
         <h2 class="text-lg font-bold">💎 碎片类型</h2>
-        <button @click="openTypeModal()"
-          class="px-4 py-2 rounded-xl bg-purple-600 text-white text-sm font-medium hover:bg-purple-700">
-          ➕ 新建碎片
-        </button>
+        <div class="flex gap-2">
+          <button @click="openAwardModal"
+            class="px-3 py-1.5 rounded-lg bg-purple-50 text-purple-600 text-sm font-medium hover:bg-purple-100">
+            🎁 发放
+          </button>
+          <button @click="openTypeModal()"
+            class="px-4 py-2 rounded-xl bg-purple-600 text-white text-sm font-medium hover:bg-purple-700">
+            ➕ 新建碎片
+          </button>
+        </div>
       </div>
       <div v-if="fragmentTypes.length === 0" class="text-center py-6 text-gray-400 text-sm">
         暂无碎片类型
@@ -213,6 +219,49 @@
         </div>
       </div>
     </Modal>
+
+    <!-- 发放碎片弹窗 -->
+    <Modal v-model="showAwardModal" title="🎁 手动发放碎片" @confirm="handleAward">
+      <div class="space-y-3">
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">
+            给孩子 <span class="text-red-500">*</span>
+          </label>
+          <select v-model.number="awardForm.ChildUserID" class="w-full rounded-xl border-gray-200 p-2.5 text-sm">
+            <option :value="0">请选择</option>
+            <option v-for="u in childUsers" :key="u.ID" :value="u.ID">
+              {{ u.DisplayName }}
+            </option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">
+            碎片类型 <span class="text-red-500">*</span>
+          </label>
+          <select v-model.number="awardForm.FragmentTypeID" class="w-full rounded-xl border-gray-200 p-2.5 text-sm">
+            <option :value="0">请选择</option>
+            <option v-for="t in fragmentTypes" :key="t.ID" :value="t.ID">
+              {{ t.Icon }} {{ t.Name }}
+            </option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">
+            数量 <span class="text-red-500">*</span>
+          </label>
+          <input v-model.number="awardForm.Amount" type="number" min="1"
+            class="w-full rounded-xl border-gray-200 p-2.5 text-sm" />
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">备注</label>
+          <input v-model="awardForm.Note" type="text" placeholder="例如：周末表现好"
+            class="w-full rounded-xl border-gray-200 p-2.5 text-sm" />
+        </div>
+      </div>
+    </Modal>
   </div>
 </template>
 
@@ -223,7 +272,7 @@ import { toast } from '@/composables/useToast'
 import {
   listFragmentTypes, createFragmentType, updateFragmentType, deleteFragmentType,
   listFragmentRules, createFragmentRule, updateFragmentRule, deleteFragmentRule,
-  type FragmentType, type FragmentRule,
+  type FragmentType, type FragmentRule, awardFragment
 } from '@/api/fragment'
 import {
   listRedemptionRules, createRedemptionRule, updateRedemptionRule, deleteRedemptionRule,
@@ -231,12 +280,13 @@ import {
 } from '@/api/credit'
 import { getFamilySettings, updateFamilySettings } from '@/api/point'
 import { listTemplates, type TodoTemplate } from '@/api/todo'
+import { listUsers, type User } from '@/api/auth'
 
 const fragmentTypes = ref<FragmentType[]>([])
 const fragmentRules = ref<FragmentRule[]>([])
 const templates = ref<TodoTemplate[]>([])
 const defaultPoints = ref(1)
-const redemptionRules = ref<RedemptionRule[]>([]) 
+const redemptionRules = ref<RedemptionRule[]>([])
 
 // 类型弹窗
 const showTypeModal = ref(false)
@@ -261,7 +311,7 @@ async function loadAll() {
       listFragmentRules(),
       listTemplates(),
       getFamilySettings(),
-      listRedemptionRules(), 
+      listRedemptionRules(),
     ])
     fragmentTypes.value = types
     fragmentRules.value = rules
@@ -447,5 +497,62 @@ async function deleteRedemption(r: RedemptionRule) {
   }
 }
 
-onMounted(loadAll)
+const childUsers = ref<User[]>([])
+const showAwardModal = ref(false)
+const awardForm = ref({
+  ChildUserID: 0,
+  FragmentTypeID: 0,
+  Amount: 1,
+  Note: '',
+})
+
+async function loadChildUsers() {
+  try {
+    childUsers.value = await listUsers('child')
+  } catch (e) {
+    console.error(e)
+  }
+}
+
+function openAwardModal() {
+  awardForm.value = {
+    ChildUserID: 0,
+    FragmentTypeID: 0,
+    Amount: 1,
+    Note: '',
+  }
+  // 默认选第一个碎片类型
+  if (fragmentTypes.value.length > 0) {
+    awardForm.value.FragmentTypeID = fragmentTypes.value[0].ID
+  }
+  showAwardModal.value = true
+}
+
+async function handleAward() {
+  if (!awardForm.value.ChildUserID) {
+    toast.warning('请选择孩子')
+    return
+  }
+  if (!awardForm.value.FragmentTypeID) {
+    toast.warning('请选择碎片类型')
+    return
+  }
+  if (awardForm.value.Amount <= 0) {
+    toast.warning('数量必须大于 0')
+    return
+  }
+  try {
+    await awardFragment(awardForm.value)
+    const childName = childUsers.value.find(u => u.ID === awardForm.value.ChildUserID)?.DisplayName || ''
+    const typeName = fragmentTypes.value.find(t => t.ID === awardForm.value.FragmentTypeID)?.Name || ''
+    toast.success(`已给 ${childName} 发放 ${awardForm.value.Amount} 个${typeName}`)
+    showAwardModal.value = false
+  } catch (e: any) {
+    toast.error('发放失败：' + (e.message || '未知错误'))
+  }
+}
+
+onMounted(async () => {
+  await Promise.all([loadAll(), loadChildUsers()])
+})
 </script>

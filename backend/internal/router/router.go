@@ -217,6 +217,7 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 			{
 				fragments.GET("/balances", middleware.RequirePermission(util.PermRewardRead), fragmentHandler.GetBalances)
 				fragments.GET("/logs", middleware.RequirePermission(util.PermRewardRead), fragmentHandler.GetLogs)
+				fragments.POST("/award", middleware.RequirePermission(util.PermRewardManage), fragmentHandler.AwardManual)
 			}
 
 			// 兑换规则

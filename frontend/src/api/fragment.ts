@@ -64,3 +64,10 @@ export const getFragmentLogs = (childUserId: number, typeId?: number, limit = 50
   api.get<FragmentLog[]>('/fragments/logs', {
     params: { child_user_id: childUserId, type_id: typeId || 0, limit },
   })
+
+export const awardFragment = (data: {
+  ChildUserID: number
+  FragmentTypeID: number
+  Amount: number
+  Note?: string
+}) => api.post<FragmentLog>('/fragments/award', data)

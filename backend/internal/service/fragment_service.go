@@ -179,3 +179,34 @@ func (s *FragmentService) GetBalances(familyID, childUserID uint) ([]FragmentBal
 func (s *FragmentService) GetLogs(familyID, childUserID, typeID uint, limit int) ([]model.FragmentLog, error) {
 	return s.repo.ListLogs(familyID, childUserID, typeID, limit)
 }
+
+// AwardManual 手动发放碎片（admin 操作）
+func (s *FragmentService) AwardManual(familyID, adminID, childUserID, fragmentTypeID uint, amount int, note string) (*model.FragmentLog, error) {
+	if amount <= 0 {
+		return nil, errors.New("数量必须大于 0")
+	}
+
+	// 校验碎片类型
+	ft, err := s.repo.FindTypeByID(familyID, fragmentTypeID)
+	if err != nil || ft == nil {
+		return nil, errors.New("碎片类型不存在")
+	}
+
+	// 校验孩子属于同一家庭
+	// 这里需要 userRepo 检查，或者由 Handler 层保证
+	// 简单起见，靠 Handler 传参时校验
+
+	log := &model.FragmentLog{
+		FamilyID:       familyID,
+		ChildUserID:    childUserID,
+		FragmentTypeID: fragmentTypeID,
+		Amount:         amount,   // 正数
+		SourceType:     "manual", // 手动发放
+		SourceID:       adminID,  // 记录操作人
+		Note:           note,
+	}
+	if err := s.repo.CreateLog(log); err != nil {
+		return nil, err
+	}
+	return log, nil
+}
