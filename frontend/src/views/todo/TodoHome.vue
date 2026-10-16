@@ -181,7 +181,7 @@
               <div v-for="f in rewardStore.fragmentBalances" :key="f.TypeID"
                 class="flex items-center justify-between text-sm">
                 <span class="flex items-center gap-1.5">
-                  <span>{{ f.Icon || '💎' }}</span>
+                  <RewardIcon :image-url="f.IconURL" :emoji="f.Icon" size="sm" />
                   <span class="text-gray-600 text-xs">{{ f.Name }}</span>
                 </span>
                 <span class="font-semibold" :style="{ color: f.Color || '#7c3aed' }">{{ f.Amount }}</span>
@@ -248,6 +248,7 @@ import { useRewardStore } from '@/stores/reward'
 import { listUsers, type User } from '@/api/auth'
 import { toast } from '@/composables/useToast'
 import TodoItem from '@/components/TodoItem.vue'
+import RewardIcon from '@/components/RewardIcon.vue'
 import AssignedOutSection from '@/components/AssignedOutSection.vue'
 import SectionCard from '@/components/SectionCard.vue'
 import CardSkeleton from '@/components/CardSkeleton.vue'

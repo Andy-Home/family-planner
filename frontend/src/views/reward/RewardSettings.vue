@@ -59,9 +59,9 @@
       <div v-else class="space-y-2">
         <div v-for="t in fragmentTypes" :key="t.ID"
           class="flex items-center gap-3 p-3 border border-gray-100 rounded-xl">
-          <div class="w-10 h-10 rounded-full flex items-center justify-center text-lg"
-            :style="{ backgroundColor: (t.Color || '#7c3aed') + '20', color: t.Color || '#7c3aed' }">
-            {{ t.Icon || '💎' }}
+          <div class="w-10 h-10 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0"
+            :style="t.IconURL ? {} : { backgroundColor: (t.Color || '#7c3aed') + '20' }">
+            <RewardIcon :image-url="t.IconURL" :emoji="t.Icon" size="md" />
           </div>
           <div class="flex-1">
             <div class="font-medium">{{ t.Name }}</div>
@@ -91,21 +91,26 @@
       <div v-else class="space-y-2">
         <div v-for="r in fragmentRules" :key="r.ID"
           class="flex items-center gap-3 p-3 border border-gray-100 rounded-xl">
-          <div class="flex-1">
-            <div class="text-sm">
+
+          <div class="flex-1 min-w-0">
+            <div class="text-sm flex items-center gap-1.5 flex-wrap">
+              <!-- 任务模板名 -->
               <span class="font-medium">{{ getTemplateTitle(r.TodoTemplateID) }}</span>
-              <span class="text-gray-400 mx-2">→</span>
-              <span class="text-purple-600 font-semibold">
-                {{ getTypeName(r.FragmentTypeID) }} × {{ r.AmountPerCompletion }}
+              <!-- 箭头 -->
+              <span class="text-gray-400">→</span>
+              <!-- 碎片图标 + 碎片名 × 数量 -->
+              <span class="inline-flex items-center gap-1 text-purple-600 font-semibold">
+                <RewardIcon :image-url="getTypeById(r.FragmentTypeID)?.IconURL"
+                  :emoji="getTypeById(r.FragmentTypeID)?.Icon" size="xs" />
+                <span>{{ getTypeName(r.FragmentTypeID) }}</span>
+                <span class="text-gray-400 font-normal">×</span>
+                <span>{{ r.AmountPerCompletion }}</span>
               </span>
             </div>
           </div>
-          <button @click="openRuleModal(r)" class="text-xs text-purple-600 hover:text-purple-800 px-2">
-            ✏️
-          </button>
-          <button @click="deleteRule(r)" class="text-xs text-red-500 hover:text-red-700 px-2">
-            🗑️
-          </button>
+
+          <button @click="openRuleModal(r)" class="text-xs text-purple-600 hover:text-purple-800 px-2">✏️</button>
+          <button @click="deleteRule(r)" class="text-xs text-red-500 hover:text-red-700 px-2">🗑️</button>
         </div>
       </div>
     </div>
@@ -125,11 +130,21 @@
       <div v-else class="space-y-2">
         <div v-for="r in redemptionRules" :key="r.ID"
           class="flex items-center gap-3 p-3 border border-gray-100 rounded-xl">
-          <div class="flex-1">
+          <!-- 券图片 -->
+          <div class="w-10 h-10 rounded-lg flex items-center justify-center overflow-hidden flex-shrink-0 bg-orange-50">
+            <RewardIcon :image-url="r.RewardImage" emoji="🎫" size="md" />
+          </div>
+
+          <div class="flex-1 min-w-0">
             <div class="text-sm">
               <span class="font-medium">{{ r.RewardName }}</span>
               <span class="text-gray-400 mx-2">·</span>
-              <span class="text-purple-600">{{ getTypeName(r.FragmentTypeID) }}</span>
+              <!-- 碎片图标 + 名字 -->
+              <span class="inline-flex items-center gap-1 text-purple-600">
+                <RewardIcon :image-url="getTypeById(r.FragmentTypeID)?.IconURL"
+                  :emoji="getTypeById(r.FragmentTypeID)?.Icon" size="xs" />
+                {{ getTypeName(r.FragmentTypeID) }}
+              </span>
             </div>
             <div class="text-xs text-gray-500 mt-0.5">{{ formatTiers(r.Tiers) }}</div>
           </div>
@@ -156,6 +171,27 @@
             class="w-full rounded-xl border-gray-200 p-2.5 text-sm" />
         </div>
         <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">券图片（可选）</label>
+          <div class="flex items-center gap-3">
+            <div
+              class="w-16 h-16 rounded-xl flex items-center justify-center overflow-hidden flex-shrink-0 border-2 border-dashed border-gray-200 bg-orange-50">
+              <RewardIcon :image-url="redemptionForm.RewardImage" emoji="🎫" size="lg" />
+            </div>
+            <div class="flex-1 space-y-2">
+              <button type="button" @click="triggerRuleImageUpload" :disabled="uploadingRuleImage"
+                class="w-full py-2 rounded-lg bg-gray-100 text-gray-700 text-sm hover:bg-gray-200 transition disabled:opacity-50">
+                {{ uploadingRuleImage ? '上传中...' : '📷 上传券图片' }}
+              </button>
+              <button v-if="redemptionForm.RewardImage" type="button" @click="redemptionForm.RewardImage = ''"
+                class="text-xs text-red-500 hover:text-red-700">
+                移除图片
+              </button>
+            </div>
+          </div>
+          <input ref="ruleImageInputRef" type="file" class="hidden"
+            accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml" @change="handleRuleImageChange" />
+        </div>
+        <div>
           <label class="block text-sm font-medium text-gray-700 mb-2">阶梯（碎片数 → 券张数）</label>
           <div v-for="(tier, idx) in redemptionForm.Tiers" :key="idx" class="flex items-center gap-2 mb-2">
             <input v-model.number="tier.cost" type="number" min="1"
@@ -177,20 +213,45 @@
       <div class="space-y-3">
         <div>
           <label class="block text-sm font-medium text-gray-700 mb-1">名称</label>
-          <input v-model="typeForm.Name" type="text" placeholder="如：奶茶碎片"
-            class="w-full rounded-xl border-gray-200 p-2.5 text-sm" />
+          <input v-model="typeForm.Name" type="text" class="w-full rounded-xl border-gray-200 p-2.5 text-sm" />
         </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">图标</label>
-            <input v-model="typeForm.Icon" type="text" placeholder="🧋"
-              class="w-full rounded-xl border-gray-200 p-2.5 text-sm text-center" />
+
+        <!-- 图标 -->
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">图标</label>
+          <div class="flex items-center gap-3">
+            <!-- 预览 -->
+            <div
+              class="w-16 h-16 rounded-xl flex items-center justify-center overflow-hidden flex-shrink-0 border-2 border-dashed border-gray-200"
+              :style="typeForm.IconURL ? {} : { backgroundColor: (typeForm.Color || '#7c3aed') + '15' }">
+              <RewardIcon :image-url="typeForm.IconURL" :emoji="typeForm.Icon" size="lg" />
+            </div>
+
+            <div class="flex-1 space-y-2">
+              <button type="button" @click="triggerTypeImageUpload" :disabled="uploadingTypeImage"
+                class="w-full py-2 rounded-lg bg-gray-100 text-gray-700 text-sm hover:bg-gray-200 transition disabled:opacity-50">
+                {{ uploadingTypeImage ? '上传中...' : '📷 上传图片' }}
+              </button>
+              <div class="flex items-center gap-2">
+                <span class="text-xs text-gray-400">或 emoji：</span>
+                <input v-model="typeForm.Icon" type="text" maxlength="4"
+                  class="w-16 rounded-lg border-gray-200 p-1.5 text-sm text-center" placeholder="💎" />
+                <button v-if="typeForm.IconURL" type="button" @click="typeForm.IconURL = ''"
+                  class="text-xs text-red-500 hover:text-red-700">
+                  移除图片
+                </button>
+              </div>
+            </div>
           </div>
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">颜色</label>
-            <input v-model="typeForm.Color" type="color"
-              class="w-full h-[42px] rounded-xl border-gray-200 p-1 cursor-pointer" />
-          </div>
+          <input ref="typeImageInputRef" type="file" class="hidden"
+            accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml" @change="handleTypeImageChange" />
+          <p class="text-xs text-gray-400 mt-1.5">推荐使用 256×256 透明背景的 PNG 或 SVG</p>
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">颜色</label>
+          <input v-model="typeForm.Color" type="color"
+            class="w-full h-[42px] rounded-xl border-gray-200 p-1 cursor-pointer" />
         </div>
       </div>
     </Modal>
@@ -268,6 +329,7 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue'
 import Modal from '@/components/Modal.vue'
+import RewardIcon from '@/components/RewardIcon.vue'
 import { toast } from '@/composables/useToast'
 import {
   listFragmentTypes, createFragmentType, updateFragmentType, deleteFragmentType,
@@ -276,11 +338,12 @@ import {
 } from '@/api/fragment'
 import {
   listRedemptionRules, createRedemptionRule, updateRedemptionRule, deleteRedemptionRule,
-  type RedemptionRule, type Tier,
+  type RedemptionRule, type Tier
 } from '@/api/credit'
 import { getFamilySettings, updateFamilySettings } from '@/api/point'
 import { listTemplates, type TodoTemplate } from '@/api/todo'
 import { listUsers, type User } from '@/api/auth'
+import { uploadRewardImage } from '@/api/reward'
 
 const fragmentTypes = ref<FragmentType[]>([])
 const fragmentRules = ref<FragmentRule[]>([])
@@ -291,7 +354,7 @@ const redemptionRules = ref<RedemptionRule[]>([])
 // 类型弹窗
 const showTypeModal = ref(false)
 const editingType = ref<FragmentType | null>(null)
-const typeForm = ref({ Name: '', Icon: '💎', Color: '#7c3aed' })
+const typeForm = ref({ Name: '', Icon: '💎', Color: '#7c3aed', IconURL: '', })
 
 // 规则弹窗
 const showRuleModal = ref(false)
@@ -337,17 +400,21 @@ function getTemplateTitle(id: number): string {
   return t ? t.Title : '未知模板'
 }
 
+function getTypeById(id: number): FragmentType | null {
+  return fragmentTypes.value.find(t => t.ID === id) || null
+}
+
 function getTypeName(id: number): string {
   const t = fragmentTypes.value.find(t => t.ID === id)
-  return t ? `${t.Icon || '💎'} ${t.Name}` : '未知碎片'
+  return t ? t.Name : '未知碎片'
 }
 
 // 类型操作
 function openTypeModal(t?: FragmentType) {
   editingType.value = t || null
   typeForm.value = t
-    ? { Name: t.Name, Icon: t.Icon || '💎', Color: t.Color || '#7c3aed' }
-    : { Name: '', Icon: '💎', Color: '#7c3aed' }
+    ? { Name: t.Name, Icon: t.Icon || '💎', Color: t.Color || '#7c3aed', IconURL: t.IconURL || '' }
+    : { Name: '', Icon: '💎', Color: '#7c3aed', IconURL: '' }
   showTypeModal.value = true
 }
 
@@ -430,6 +497,7 @@ const editingRedemption = ref<RedemptionRule | null>(null)
 const redemptionForm = ref({
   FragmentTypeID: 0,
   RewardName: '',
+  RewardImage: '',
   Tiers: [{ cost: 3, amount: 1 }, { cost: 5, amount: 2 }] as Tier[],
   Active: true,
 })
@@ -449,6 +517,7 @@ function openRedemptionModal(r?: RedemptionRule) {
     redemptionForm.value = {
       FragmentTypeID: r.FragmentTypeID,
       RewardName: r.RewardName,
+      RewardImage: r.RewardImage || '',
       Tiers: tiers,
       Active: r.Active,
     }
@@ -456,6 +525,7 @@ function openRedemptionModal(r?: RedemptionRule) {
     redemptionForm.value = {
       FragmentTypeID: 0,
       RewardName: '',
+      RewardImage: '',
       Tiers: [{ cost: 3, amount: 1 }, { cost: 5, amount: 2 }],
       Active: true,
     }
@@ -549,6 +619,58 @@ async function handleAward() {
     showAwardModal.value = false
   } catch (e: any) {
     toast.error('发放失败：' + (e.message || '未知错误'))
+  }
+}
+
+// ====== 图片上传相关 ======
+
+const typeImageInputRef = ref<HTMLInputElement>()
+const uploadingTypeImage = ref(false)
+
+function triggerTypeImageUpload() {
+  typeImageInputRef.value?.click()
+}
+
+async function handleTypeImageChange(e: Event) {
+  const target = e.target as HTMLInputElement
+  const file = target.files?.[0]
+  if (!file) return
+
+  uploadingTypeImage.value = true
+  try {
+    const res = await uploadRewardImage(file)
+    typeForm.value.IconURL = res.URL
+    toast.success('图片已上传')
+  } catch (e: any) {
+    toast.error('上传失败：' + (e.message || '未知错误'))
+  } finally {
+    uploadingTypeImage.value = false
+    target.value = ''
+  }
+}
+
+const ruleImageInputRef = ref<HTMLInputElement>()
+const uploadingRuleImage = ref(false)
+
+function triggerRuleImageUpload() {
+  ruleImageInputRef.value?.click()
+}
+
+async function handleRuleImageChange(e: Event) {
+  const target = e.target as HTMLInputElement
+  const file = target.files?.[0]
+  if (!file) return
+
+  uploadingRuleImage.value = true
+  try {
+    const res = await uploadRewardImage(file)
+    redemptionForm.value.RewardImage = res.URL
+    toast.success('图片已上传')
+  } catch (e: any) {
+    toast.error('上传失败：' + (e.message || '未知错误'))
+  } finally {
+    uploadingRuleImage.value = false
+    target.value = ''
   }
 }
 

@@ -18,9 +18,10 @@ func NewFragmentHandler(svc *service.FragmentService) *FragmentHandler {
 // ============ 碎片类型 ============
 
 type FragmentTypeReq struct {
-	Name  string `json:"Name" binding:"required"`
-	Icon  string `json:"Icon"`
-	Color string `json:"Color"`
+	Name    string `json:"Name" binding:"required"`
+	Icon    string `json:"Icon"`
+	IconURL string `json:"IconURL"`
+	Color   string `json:"Color"`
 }
 
 func (h *FragmentHandler) CreateType(c *gin.Context) {
@@ -31,7 +32,7 @@ func (h *FragmentHandler) CreateType(c *gin.Context) {
 		return
 	}
 	t, err := h.svc.CreateType(familyID, service.FragmentTypeReq{
-		Name: req.Name, Icon: req.Icon, Color: req.Color,
+		Name: req.Name, Icon: req.Icon, IconURL: req.IconURL, Color: req.Color,
 	})
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
@@ -63,7 +64,7 @@ func (h *FragmentHandler) UpdateType(c *gin.Context) {
 		return
 	}
 	if err := h.svc.UpdateType(familyID, uint(id), service.FragmentTypeReq{
-		Name: req.Name, Icon: req.Icon, Color: req.Color,
+		Name: req.Name, Icon: req.Icon, IconURL: req.IconURL, Color: req.Color,
 	}); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return

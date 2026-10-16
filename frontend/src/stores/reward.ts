@@ -80,6 +80,7 @@ export const useRewardStore = defineStore('reward', () => {
       loadFragmentRules(),
       loadCreditCounts(childUserId),
       loadRedemptionRules(),
+      loadCredits(childUserId, 'all'),
     ])
   }
 

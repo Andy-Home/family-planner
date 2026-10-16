@@ -88,7 +88,8 @@ type FragmentType struct {
 	gorm.Model
 	FamilyID uint   `gorm:"index;not null"`
 	Name     string `gorm:"type:varchar(50);not null"`
-	Icon     string `gorm:"type:varchar(20)"`
+	Icon     string `gorm:"type:varchar(20)"`  // emoji，保留作 fallback
+	IconURL  string `gorm:"type:varchar(500)"` // 图片路径（新增）
 	Color    string `gorm:"type:varchar(20)"`
 }
 
@@ -121,6 +122,7 @@ type RewardRedemptionRule struct {
 	RewardName     string `gorm:"type:varchar(100);not null"`
 	Tiers          string `gorm:"type:text"` // JSON: [{"cost":3,"amount":1},{"cost":5,"amount":2}]
 	Active         bool   `gorm:"default:true"`
+	RewardImage    string `gorm:"type:varchar(500)"` // 券图片，生成券时复制过去
 }
 
 // RewardCredit 券
@@ -131,6 +133,7 @@ type RewardCredit struct {
 	RuleID      uint   `gorm:"index;not null"`
 	RewardName  string `gorm:"type:varchar(100);not null"`
 	Status      string `gorm:"type:varchar(20);index;default:'available'"` // available / used / confirmed
+	RewardImage string `gorm:"type:varchar(500)"`                          // 券图片
 	IssuedAt    *time.Time
 	UsedAt      *time.Time
 	ConfirmedBy uint

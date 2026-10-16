@@ -26,10 +26,11 @@ type Tier struct {
 }
 
 type RuleReq struct {
-	FragmentTypeID uint
-	RewardName     string
-	Tiers          []Tier
-	Active         bool
+	FragmentTypeID uint   `json:"FragmentTypeID" binding:"required"`
+	RewardName     string `json:"RewardName" binding:"required"`
+	RewardImage    string `json:"RewardImage"` // 新增
+	Tiers          []Tier `json:"Tiers" binding:"required"`
+	Active         bool   `json:"Active"`
 }
 
 func (s *RewardCreditService) CreateRule(familyID uint, req RuleReq) (*model.RewardRedemptionRule, error) {
@@ -38,6 +39,7 @@ func (s *RewardCreditService) CreateRule(familyID uint, req RuleReq) (*model.Rew
 		FamilyID:       familyID,
 		FragmentTypeID: req.FragmentTypeID,
 		RewardName:     req.RewardName,
+		RewardImage:    req.RewardImage,
 		Tiers:          string(tiersJSON),
 		Active:         req.Active,
 	}
@@ -60,6 +62,7 @@ func (s *RewardCreditService) UpdateRule(familyID, id uint, req RuleReq) error {
 	rule.FragmentTypeID = req.FragmentTypeID
 	rule.RewardName = req.RewardName
 	rule.Tiers = string(tiersJSON)
+	rule.RewardImage = req.RewardImage
 	rule.Active = req.Active
 	return s.creditRepo.UpdateRule(rule)
 }
@@ -126,6 +129,7 @@ func (s *RewardCreditService) Redeem(familyID, childUserID, ruleID uint) (*Redee
 			ChildUserID: childUserID,
 			RuleID:      rule.ID,
 			RewardName:  rule.RewardName,
+			RewardImage: rule.RewardImage,
 			Status:      "available",
 			IssuedAt:    &now,
 		})
@@ -157,7 +161,40 @@ func (s *RewardCreditService) Redeem(familyID, childUserID, ruleID uint) (*Redee
 // ============ 券操作 ============
 
 func (s *RewardCreditService) ListCredits(familyID, childUserID uint, status string) ([]model.RewardCredit, error) {
-	return s.creditRepo.ListCredits(familyID, childUserID, status)
+	credits, err := s.creditRepo.ListCredits(familyID, childUserID, status)
+	if err != nil {
+		return nil, err
+	}
+
+	// 收集 rule_id，批量查规则
+	ruleIDs := make([]uint, 0, len(credits))
+	ruleSet := make(map[uint]bool)
+	for _, c := range credits {
+		if c.RuleID > 0 && !ruleSet[c.RuleID] {
+			ruleSet[c.RuleID] = true
+			ruleIDs = append(ruleIDs, c.RuleID)
+		}
+	}
+
+	if len(ruleIDs) > 0 {
+		var rules []model.RewardRedemptionRule
+		s.creditRepo.GetDB().Where("id IN ?", ruleIDs).Find(&rules)
+
+		ruleMap := make(map[uint]model.RewardRedemptionRule, len(rules))
+		for _, r := range rules {
+			ruleMap[r.ID] = r
+		}
+
+		// 覆盖券的图片和名称（用规则的最新值）
+		for i := range credits {
+			if rule, ok := ruleMap[credits[i].RuleID]; ok {
+				credits[i].RewardImage = rule.RewardImage
+				credits[i].RewardName = rule.RewardName
+			}
+		}
+	}
+
+	return credits, nil
 }
 
 // UseCredit 孩子使用券

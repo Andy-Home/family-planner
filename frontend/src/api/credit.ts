@@ -9,6 +9,7 @@ export interface RedemptionRule {
   ID: number
   FragmentTypeID: number
   RewardName: string
+  RewardImage: string
   Tiers: string
   Active: boolean
 }
@@ -19,6 +20,7 @@ export interface RewardCredit {
   ChildUserID: number
   RuleID: number
   RewardName: string
+  RewardImage: string
   Status: 'available' | 'used' | 'confirmed'
   IssuedAt: string | null
   UsedAt: string | null
@@ -43,12 +45,14 @@ export const listRedemptionRules = () => api.get<RedemptionRule[]>('/reward-rede
 export const createRedemptionRule = (data: {
   FragmentTypeID: number
   RewardName: string
+  RewardImage?: string
   Tiers: Tier[]
   Active?: boolean
 }) => api.post<RedemptionRule>('/reward-redemption-rules', data)
 export const updateRedemptionRule = (id: number, data: {
   FragmentTypeID: number
   RewardName: string
+  RewardImage?: string
   Tiers: Tier[]
   Active?: boolean
 }) => api.put(`/reward-redemption-rules/${id}`, data)

@@ -5,6 +5,7 @@ export interface FragmentType {
   Name: string
   Icon: string
   Color: string
+  IconURL: string
   CreatedAt: string
 }
 
@@ -31,15 +32,16 @@ export interface FragmentBalance {
   TypeID: number
   Name: string
   Icon: string
+  IconURL: string
   Color: string
   Amount: number
 }
 
 // 碎片类型
 export const listFragmentTypes = () => api.get<FragmentType[]>('/fragment-types')
-export const createFragmentType = (data: { Name: string; Icon?: string; Color?: string }) =>
+export const createFragmentType = (data: { Name: string; Icon?: string; IconURL?: string; Color?: string }) =>
   api.post<FragmentType>('/fragment-types', data)
-export const updateFragmentType = (id: number, data: { Name: string; Icon?: string; Color?: string }) =>
+export const updateFragmentType = (id: number, data: { Name: string; Icon?: string; IconURL?: string; Color?: string }) =>
   api.put(`/fragment-types/${id}`, data)
 export const deleteFragmentType = (id: number) => api.delete(`/fragment-types/${id}`)
 

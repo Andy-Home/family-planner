@@ -12,6 +12,10 @@ func NewRewardCreditRepo(db *gorm.DB) *RewardCreditRepo {
 	return &RewardCreditRepo{db: db}
 }
 
+func (r *RewardCreditRepo) GetDB() *gorm.DB {
+	return r.db
+}
+
 // ============ 兑换规则 ============
 
 func (r *RewardCreditRepo) CreateRule(rule *model.RewardRedemptionRule) error {

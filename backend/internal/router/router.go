@@ -66,6 +66,9 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 	creditHandler := handler.NewRewardCreditHandler(creditService)
 	pendingHandler := handler.NewPendingConsumptionHandler(pendingService)
 	approvalHandler := handler.NewApprovalHandler(pendingService, creditService)
+	rewardImageHandler := handler.NewRewardImageHandler(uploadDir)
+
+	r.GET("/api/v1/public/uploads/*path", rewardImageHandler.Serve)
 
 	api := r.Group("/api/v1")
 	{
@@ -219,6 +222,12 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 				fragments.GET("/logs", middleware.RequirePermission(util.PermRewardRead), fragmentHandler.GetLogs)
 				fragments.POST("/award", middleware.RequirePermission(util.PermRewardManage), fragmentHandler.AwardManual)
 			}
+
+			// 上传（admin）
+			authed.POST("/reward-images/upload", middleware.RequirePermission(util.PermRewardManage), rewardImageHandler.Upload)
+
+			// 静态服务（所有登录用户可读）
+			authed.GET("/uploads/*path", rewardImageHandler.Serve)
 
 			// 兑换规则
 			redemptionRules := authed.Group("/reward-redemption-rules")

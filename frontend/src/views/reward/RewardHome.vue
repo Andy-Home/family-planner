@@ -70,9 +70,9 @@
         <div v-else class="space-y-2">
           <div v-for="f in rewardStore.fragmentBalances" :key="f.TypeID"
             class="flex items-center gap-3 p-3 border border-gray-100 rounded-xl">
-            <div class="w-12 h-12 rounded-full flex items-center justify-center text-2xl"
-              :style="{ backgroundColor: (f.Color || '#7c3aed') + '20' }">
-              {{ f.Icon || '💎' }}
+            <div class="w-12 h-12 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0"
+              :style="f.IconURL ? {} : { backgroundColor: (f.Color || '#7c3aed') + '20' }">
+              <RewardIcon :image-url="f.IconURL" :emoji="f.Icon" size="lg" />
             </div>
             <div class="flex-1">
               <div class="font-medium text-gray-800">{{ f.Name }}</div>
@@ -139,7 +139,10 @@
         <div v-else class="space-y-2">
           <div v-for="c in rewardStore.credits" :key="c.ID"
             class="flex items-center gap-3 p-3 border border-gray-100 rounded-xl">
-            <div class="text-2xl">🎫</div>
+            <div
+              class="w-12 h-12 rounded-lg flex items-center justify-center overflow-hidden flex-shrink-0 bg-orange-50">
+              <RewardIcon :image-url="c.RewardImage" emoji="🎫" size="lg" />
+            </div>
             <div class="flex-1">
               <div class="font-medium text-gray-800">{{ c.RewardName }}</div>
               <div class="text-xs text-gray-400">
@@ -164,6 +167,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useRewardStore } from '@/stores/reward'
 import { redeem, useCredit, type RedemptionRule } from '@/api/credit'
 import { toast } from '@/composables/useToast'
+import RewardIcon from '@/components/RewardIcon.vue'
 
 const auth = useAuthStore()
 const rewardStore = useRewardStore()

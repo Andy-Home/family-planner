@@ -18,9 +18,10 @@ func NewFragmentService(repo *repository.FragmentRepo) *FragmentService {
 // ============ 碎片类型 ============
 
 type FragmentTypeReq struct {
-	Name  string
-	Icon  string
-	Color string
+	Name    string
+	Icon    string
+	IconURL string `json:"IconURL"`
+	Color   string
 }
 
 func (s *FragmentService) CreateType(familyID uint, req FragmentTypeReq) (*model.FragmentType, error) {
@@ -28,6 +29,7 @@ func (s *FragmentService) CreateType(familyID uint, req FragmentTypeReq) (*model
 		FamilyID: familyID,
 		Name:     req.Name,
 		Icon:     req.Icon,
+		IconURL:  req.IconURL,
 		Color:    req.Color,
 	}
 	if err := s.repo.CreateType(t); err != nil {
@@ -47,6 +49,7 @@ func (s *FragmentService) UpdateType(familyID, id uint, req FragmentTypeReq) err
 	}
 	t.Name = req.Name
 	t.Icon = req.Icon
+	t.IconURL = req.IconURL
 	t.Color = req.Color
 	return s.repo.UpdateType(t)
 }
@@ -147,11 +150,12 @@ func (s *FragmentService) RevokeFragments(familyID uint, todo *model.Todo) error
 // ============ 余额与流水 ============
 
 type FragmentBalance struct {
-	TypeID uint   `json:"TypeID"`
-	Name   string `json:"Name"`
-	Icon   string `json:"Icon"`
-	Color  string `json:"Color"`
-	Amount int    `json:"Amount"`
+	TypeID  uint   `json:"TypeID"`
+	Name    string `json:"Name"`
+	Icon    string `json:"Icon"`
+	IconURL string `json:"IconURL"`
+	Color   string `json:"Color"`
+	Amount  int    `json:"Amount"`
 }
 
 func (s *FragmentService) GetBalances(familyID, childUserID uint) ([]FragmentBalance, error) {
@@ -166,11 +170,12 @@ func (s *FragmentService) GetBalances(familyID, childUserID uint) ([]FragmentBal
 	result := make([]FragmentBalance, 0, len(types))
 	for _, t := range types {
 		result = append(result, FragmentBalance{
-			TypeID: t.ID,
-			Name:   t.Name,
-			Icon:   t.Icon,
-			Color:  t.Color,
-			Amount: balances[t.ID],
+			TypeID:  t.ID,
+			Name:    t.Name,
+			Icon:    t.Icon,
+			IconURL: t.IconURL,
+			Color:   t.Color,
+			Amount:  balances[t.ID],
 		})
 	}
 	return result, nil

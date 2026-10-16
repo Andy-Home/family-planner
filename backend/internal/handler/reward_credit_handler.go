@@ -20,6 +20,7 @@ func NewRewardCreditHandler(svc *service.RewardCreditService) *RewardCreditHandl
 type RuleReq struct {
 	FragmentTypeID uint           `json:"FragmentTypeID" binding:"required"`
 	RewardName     string         `json:"RewardName" binding:"required"`
+	RewardImage    string         `json:"RewardImage"`
 	Tiers          []service.Tier `json:"Tiers" binding:"required"`
 	Active         bool           `json:"Active"`
 }
@@ -34,6 +35,7 @@ func (h *RewardCreditHandler) CreateRule(c *gin.Context) {
 	rule, err := h.svc.CreateRule(familyID, service.RuleReq{
 		FragmentTypeID: req.FragmentTypeID,
 		RewardName:     req.RewardName,
+		RewardImage:    req.RewardImage,
 		Tiers:          req.Tiers,
 		Active:         req.Active,
 	})
@@ -69,6 +71,7 @@ func (h *RewardCreditHandler) UpdateRule(c *gin.Context) {
 	if err := h.svc.UpdateRule(familyID, uint(id), service.RuleReq{
 		FragmentTypeID: req.FragmentTypeID,
 		RewardName:     req.RewardName,
+		RewardImage:    req.RewardImage,
 		Tiers:          req.Tiers,
 		Active:         req.Active,
 	}); err != nil {
