@@ -143,14 +143,15 @@ type RewardCredit struct {
 // 待确认
 type PendingConsumption struct {
 	gorm.Model
-	FamilyID    uint    `gorm:"index;not null"`
-	TodoID      uint    `gorm:"index;not null"`
-	CourseID    uint    `gorm:"index;not null"`
-	ChildUserID uint    `gorm:"index;not null"`
-	Amount      float64 `gorm:"default:1"`
-	Note        string  `gorm:"type:varchar(255)"`
-	Status      string  `gorm:"type:varchar(20);index;default:'pending'"` // pending / confirmed / rejected
-	CreatedBy   uint    `gorm:"not null"`
+	FamilyID    uint       `gorm:"index;not null"`
+	TodoID      uint       `gorm:"index;not null"`
+	CourseID    uint       `gorm:"index;not null"`
+	ChildUserID uint       `gorm:"index;not null"`
+	Amount      float64    `gorm:"default:1"`
+	Note        string     `gorm:"type:varchar(255)"`
+	Status      string     `gorm:"type:varchar(20);index;default:'pending'"` // pending / confirmed / rejected
+	CreatedBy   uint       `gorm:"not null"`
+	CompletedAt *time.Time `gorm:"index"`
 	ConfirmedBy uint
 	ConfirmedAt *time.Time
 

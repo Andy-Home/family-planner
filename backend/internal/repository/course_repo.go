@@ -105,7 +105,8 @@ func (r *CourseRepo) RestoreTransaction(id uint) error {
 }
 
 // ConsumeHoursDirect 直接消耗课时（不经过 Service 的权限校验，用于 PendingConsumption 确认）
-func (r *CourseRepo) ConsumeHoursDirect(familyID, courseID uint, amount float64, note string, childUserID uint) error {
+func (r *CourseRepo) ConsumeHoursDirect(familyID, courseID uint, amount float64, note string,
+	childUserID uint, transactionDate time.Time) error {
 	// 查课程
 	var course model.Course
 	if err := r.db.Where("family_id = ?", familyID).First(&course, courseID).Error; err != nil {
@@ -117,7 +118,7 @@ func (r *CourseRepo) ConsumeHoursDirect(familyID, courseID uint, amount float64,
 		CourseID:        courseID,
 		ChangeAmount:    -amount,
 		TransactionType: "consume",
-		TransactionDate: time.Now(),
+		TransactionDate: transactionDate,
 		Note:            note,
 	}
 	if err := r.db.Create(tx).Error; err != nil {
