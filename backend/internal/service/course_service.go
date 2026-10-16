@@ -7,6 +7,7 @@ import (
 
 	"family-planner/backend/internal/model"
 	"family-planner/backend/internal/repository"
+	"family-planner/backend/internal/util"
 
 	"gorm.io/gorm"
 )
@@ -30,7 +31,7 @@ func (s *CourseService) Create(familyID uint, course *model.Course) error {
 			CourseID:        course.ID,
 			ChangeAmount:    course.TotalHours,
 			TransactionType: "add",
-			TransactionDate: time.Now(),
+			TransactionDate: util.Now(),
 			Note:            "初始购买",
 			PaidAmount:      course.TotalPrice,
 		}
@@ -75,7 +76,7 @@ func (s *CourseService) AddHours(familyID, courseID uint, addAmount float64, tra
 	if _, err := s.repo.FindByID(familyID, courseID); err != nil {
 		return errors.New("课程不存在或无权访问")
 	}
-	t, err := parseTransactionDate(dateStr)
+	t, err := util.ParseDateTimeOrNow(dateStr)
 	if err != nil {
 		return err
 	}
@@ -104,7 +105,7 @@ func (s *CourseService) ConsumeHours(familyID, courseID uint, consumeAmount floa
 	if course.RemainingHours < consumeAmount {
 		return errors.New("insufficient remaining hours")
 	}
-	t, err := parseTransactionDate(dateStr)
+	t, err := util.ParseDateTimeOrNow(dateStr)
 	if err != nil {
 		return err
 	}
@@ -219,24 +220,6 @@ func (s *CourseService) recalculateCourseByID(familyID, courseID uint) error {
 	return s.recalculateCourse(course)
 }
 
-func parseTransactionDate(dateStr string) (time.Time, error) {
-	if dateStr == "" {
-		return time.Now(), nil
-	}
-	formats := []string{
-		time.RFC3339,
-		"2006-01-02T15:04",
-		"2006-01-02 15:04",
-		"2006-01-02",
-	}
-	for _, f := range formats {
-		if t, err := time.Parse(f, dateStr); err == nil {
-			return t, nil
-		}
-	}
-	return time.Time{}, errors.New("invalid transaction date format")
-}
-
 // ListByFamily 查询家庭全部课程
 func (s *CourseService) ListByFamily(familyID uint) ([]model.Course, error) {
 	courses, err := s.repo.ListByFamily(familyID)
@@ -333,7 +316,7 @@ func (s *CourseService) BatchCreate(familyID uint, req BatchCreateReq) ([]model.
 					CourseID:        course.ID,
 					ChangeAmount:    req.TotalHours,
 					TransactionType: "add",
-					TransactionDate: time.Now(),
+					TransactionDate: util.Now(),
 					Note:            "初始购买",
 					PaidAmount:      req.TotalPrice,
 				}
@@ -373,7 +356,7 @@ func (s *CourseService) CheckIn(familyID, currentUserID, courseID uint, req Chec
 	}
 
 	// 检查是否在有效期内
-	today := time.Now()
+	today := util.Now()
 	if course.PeriodStart != nil && today.Before(*course.PeriodStart) {
 		return nil, errors.New("课程尚未开始")
 	}
@@ -384,10 +367,9 @@ func (s *CourseService) CheckIn(familyID, currentUserID, courseID uint, req Chec
 	// 补录日期也不能超出有效期
 	visitDate := req.VisitDate
 	if visitDate.IsZero() {
-		visitDate = time.Now()
+		visitDate = util.Now()
 	}
-	// 归一化到当天 0 点
-	visitDate = time.Date(visitDate.Year(), visitDate.Month(), visitDate.Day(), 0, 0, 0, 0, visitDate.Location())
+	visitDate = util.StartOfDay(visitDate)
 
 	if course.PeriodStart != nil && visitDate.Before(*course.PeriodStart) {
 		return nil, errors.New("打卡日期早于课程开始日期")
@@ -460,7 +442,7 @@ func (s *CourseService) GetVisitStats(familyID, courseID uint) (*VisitStats, err
 
 	if course.PeriodStart != nil && course.PeriodEnd != nil {
 		totalDays := int64(course.PeriodEnd.Sub(*course.PeriodStart).Hours()/24) + 1
-		today := time.Now()
+		today := util.Now()
 		if today.After(*course.PeriodEnd) {
 			stats.RemainingDays = 0
 			stats.ProgressPct = 100

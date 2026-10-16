@@ -20,8 +20,8 @@ func GenerateToken(secret string, userID, familyID uint, role string, duration t
 		FamilyID: familyID,
 		Role:     role,
 		RegisteredClaims: jwt.RegisteredClaims{
-			ExpiresAt: jwt.NewNumericDate(time.Now().Add(duration)),
-			IssuedAt:  jwt.NewNumericDate(time.Now()),
+			ExpiresAt: jwt.NewNumericDate(Now().Add(duration)),
+			IssuedAt:  jwt.NewNumericDate(Now()),
 		},
 	}
 	return jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString([]byte(secret))

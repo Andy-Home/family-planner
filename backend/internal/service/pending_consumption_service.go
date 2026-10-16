@@ -6,6 +6,7 @@ import (
 
 	"family-planner/backend/internal/model"
 	"family-planner/backend/internal/repository"
+	"family-planner/backend/internal/util"
 )
 
 type PendingConsumptionService struct {
@@ -136,7 +137,7 @@ func (s *PendingConsumptionService) Confirm(familyID, adminID, id uint) error {
 
 	if course.CourseType == "period" {
 		// 归一化到当天 0 点
-		visitDate := time.Date(recordTime.Year(), recordTime.Month(), recordTime.Day(), 0, 0, 0, 0, recordTime.Location())
+		visitDate := util.StartOfDay(recordTime)
 
 		has, _ := s.courseRepo.HasVisitOnDate(course.ID, visitDate)
 		if !has {
@@ -160,7 +161,7 @@ func (s *PendingConsumptionService) Confirm(familyID, adminID, id uint) error {
 		}
 	}
 
-	now := time.Now()
+	now := util.Now()
 	p.Status = "confirmed"
 	p.ConfirmedBy = adminID
 	p.ConfirmedAt = &now

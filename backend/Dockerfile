@@ -6,6 +6,7 @@ COPY . .
 RUN go build -o main ./cmd/server
 
 FROM alpine:latest
+RUN apk add --no-cache tzdata
 WORKDIR /root/
 COPY --from=builder /app/main .
 EXPOSE 8080

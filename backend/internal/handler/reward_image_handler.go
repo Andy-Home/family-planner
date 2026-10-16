@@ -1,13 +1,13 @@
 package handler
 
 import (
+	"family-planner/backend/internal/util"
 	"fmt"
 	"io"
 	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
-	"time"
 
 	"github.com/gin-gonic/gin"
 )
@@ -58,7 +58,7 @@ func (h *RewardImageHandler) Upload(c *gin.Context) {
 	}
 	defer src.Close()
 
-	now := time.Now()
+	now := util.Now()
 	ext := strings.ToLower(filepath.Ext(fileHeader.Filename))
 	uniqueName := fmt.Sprintf("%d%s", now.UnixNano(), ext)
 	relativePath := filepath.Join("rewards", uniqueName)

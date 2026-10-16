@@ -2,6 +2,7 @@ package repository
 
 import (
 	"family-planner/backend/internal/model"
+	"family-planner/backend/internal/util"
 	"time"
 
 	"gorm.io/gorm"
@@ -164,7 +165,7 @@ func (r *CourseRepo) ListWithFilter(familyID, childUserID uint, remainingFilter,
 
 // HasVisitOnDate 检查某天是否已打卡（用于一天一次的限制）
 func (r *CourseRepo) HasVisitOnDate(courseID uint, date time.Time) (bool, error) {
-	start := time.Date(date.Year(), date.Month(), date.Day(), 0, 0, 0, 0, date.Location())
+	start := util.StartOfDay(date)
 	end := start.AddDate(0, 0, 1)
 	var count int64
 	err := r.db.Model(&model.CourseVisit{}).

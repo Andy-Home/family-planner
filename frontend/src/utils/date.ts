@@ -250,3 +250,15 @@ export function fromDateInput(dateStr: string): string {
   if (!dateStr) return ''
   return new Date(dateStr + 'T12:00:00').toISOString()
 }
+
+/**
+ * 转本地日期字符串 YYYY-MM-DD（用于提交给后端）
+ * 不要用 toISOString()，会因时区跨日
+ */
+export function toLocalDateString(input: Date | string | number): string {
+  const d = new Date(input)
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${day}`
+}

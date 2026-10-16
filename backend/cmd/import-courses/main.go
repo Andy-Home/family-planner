@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"family-planner/backend/internal/model"
+	"family-planner/backend/internal/util"
 
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
@@ -139,7 +140,7 @@ func main() {
 			transDate, err := parseTime(t.TransactionDate)
 			if err != nil {
 				fmt.Printf("  ⚠ 交易 #%d 时间格式错误，使用当前时间：%v\n", t.ID, err)
-				transDate = time.Now()
+				transDate = util.Now()
 			}
 			trans := model.CourseTransaction{
 				CourseID:        newCourseID,
@@ -240,9 +241,9 @@ func loadJSON(coursesPath, txsPath string) ([]CourseJSON, []TransactionJSON, err
 func parseTime(s string) (time.Time, error) {
 	// 尝试多种格式
 	formats := []string{
-		time.RFC3339Nano,       // 2026-09-11T02:18:35.061Z
-		time.RFC3339,           // 2026-10-11T00:00:00Z
-		"2006-01-02T15:04:05",  // 无时区
+		time.RFC3339Nano,      // 2026-09-11T02:18:35.061Z
+		time.RFC3339,          // 2026-10-11T00:00:00Z
+		"2006-01-02T15:04:05", // 无时区
 		"2006-01-02 15:04:05",
 		"2006-01-02",
 	}

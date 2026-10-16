@@ -290,6 +290,9 @@ import {
   type VisitStats,
   type CourseTransaction,
 } from '@/api/course'
+import {
+  toLocalDateString
+} from '@/utils/date'
 import Modal from '@/components/Modal.vue'
 import DatePicker from '@/components/DatePicker.vue'
 import TransactionEditModal from '@/components/TransactionEditModal.vue'
@@ -511,7 +514,7 @@ async function handleCheckIn(date?: Date) {
   if (!course.value) return
   try {
     await checkIn(course.value.ID, {
-      VisitDate: date ? date.toISOString() : undefined,
+      VisitDate: date ? toLocalDateString(date) : undefined
     })
     toast.success('已打卡')
     await loadVisits()

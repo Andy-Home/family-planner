@@ -36,6 +36,7 @@ services:
       - DB_PASSWORD=${DB_PASSWORD}
       - DB_NAME=${DB_NAME}
       - JWT_SECRET=${JWT_SECRET}
+      - TZ=Asia/Shanghai
     ports:
       - "${BACKEND_PORT_MAP:-8080:8080}"
     volumes:

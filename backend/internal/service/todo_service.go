@@ -490,7 +490,7 @@ func (s *TodoService) CreateTemplate(familyID, creatorID uint, req CreateTemplat
 	// 生成第一个实例
 	firstDue := req.StartDate
 	if firstDue == nil {
-		now := time.Now()
+		now := util.Now()
 		firstDue = &now
 	}
 	if req.RepeatType != "" && req.RepeatType != "none" {
@@ -622,7 +622,7 @@ func (s *TodoService) generateNextFromTemplate(familyID uint, currentTodo *model
 }
 
 func calculateNextDueDate(current *time.Time, repeatType string, interval int, daysOfWeek, daysOfMonth string) *time.Time {
-	base := time.Now()
+	base := util.Now()
 	if current != nil {
 		base = *current
 	}
@@ -749,7 +749,7 @@ func (s *TodoService) UploadAttachment(familyID, currentUserID, todoID uint, fil
 	}
 	defer src.Close()
 
-	now := time.Now()
+	now := util.Now()
 	relativeDir := filepath.Join(
 		fmt.Sprintf("family_%d", familyID),
 		fmt.Sprintf("todo_%d_%02d", now.Year(), now.Month()),

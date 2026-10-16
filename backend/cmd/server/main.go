@@ -4,6 +4,7 @@ import (
 	"family-planner/backend/internal/config"
 	"family-planner/backend/internal/model"
 	"family-planner/backend/internal/router"
+	"family-planner/backend/internal/util"
 	"fmt"
 	"log"
 	"os"
@@ -14,6 +15,15 @@ import (
 )
 
 func main() {
+	tzName := os.Getenv("TZ") // 例如 "Asia/Shanghai"
+	if tzName == "" {
+		tzName = "Asia/Shanghai" // 默认
+	}
+	if err := util.InitTimeZone(tzName); err != nil {
+		log.Printf("⚠️  时区初始化失败，使用系统默认: %v", err)
+	}
+	log.Printf("🕐 时区: %s", util.Local)
+
 	cfg := config.LoadConfig()
 
 	dsn := fmt.Sprintf("%s:%s@tcp(%s:%s)/%s?charset=utf8mb4&parseTime=True&loc=Local",

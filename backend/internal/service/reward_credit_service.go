@@ -4,10 +4,10 @@ import (
 	"encoding/json"
 	"errors"
 	"strings"
-	"time"
 
 	"family-planner/backend/internal/model"
 	"family-planner/backend/internal/repository"
+	"family-planner/backend/internal/util"
 )
 
 type RewardCreditService struct {
@@ -122,7 +122,7 @@ func (s *RewardCreditService) Redeem(familyID, childUserID, ruleID uint) (*Redee
 	}
 
 	// 创建券
-	now := time.Now()
+	now := util.Now()
 	credits := make([]model.RewardCredit, 0, chosen.Amount)
 	for i := 0; i < chosen.Amount; i++ {
 		credits = append(credits, model.RewardCredit{
@@ -210,7 +210,7 @@ func (s *RewardCreditService) UseCredit(familyID, currentUserID, creditID uint) 
 	if c.Status != "available" {
 		return errors.New("该券当前不可使用")
 	}
-	now := time.Now()
+	now := util.Now()
 	c.Status = "used"
 	c.UsedAt = &now
 	return s.creditRepo.UpdateCredit(c)
@@ -225,7 +225,7 @@ func (s *RewardCreditService) ConfirmCredit(familyID, adminID, creditID uint) er
 	if c.Status != "used" {
 		return errors.New("该券当前不可核销")
 	}
-	now := time.Now()
+	now := util.Now()
 	c.Status = "confirmed"
 	c.ConfirmedBy = adminID
 	c.ConfirmedAt = &now
@@ -297,7 +297,7 @@ func (s *RewardCreditService) AwardManual(familyID, adminID uint, req AwardManua
 		rewardImage = req.RewardImage
 	}
 
-	now := time.Now()
+	now := util.Now()
 	credits := make([]model.RewardCredit, 0, req.Count)
 	for i := 0; i < req.Count; i++ {
 		credits = append(credits, model.RewardCredit{

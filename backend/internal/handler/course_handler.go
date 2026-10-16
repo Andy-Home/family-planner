@@ -7,6 +7,7 @@ import (
 
 	"family-planner/backend/internal/model"
 	"family-planner/backend/internal/service"
+	"family-planner/backend/internal/util"
 
 	"github.com/gin-gonic/gin"
 )
@@ -246,7 +247,7 @@ func (h *CourseHandler) UpdateTransaction(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	t, err := parseDate(req.TransactionDate)
+	t, err := util.ParseDateTime(req.TransactionDate)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid date"})
 		return
@@ -286,18 +287,6 @@ func (h *CourseHandler) RestoreTransaction(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"code": 0, "message": "恢复成功"})
-}
-
-func parseDate(s string) (time.Time, error) {
-	if s == "" {
-		return time.Now(), nil
-	}
-	for _, f := range []string{time.RFC3339, "2006-01-02T15:04", "2006-01-02 15:04", "2006-01-02"} {
-		if t, err := time.Parse(f, s); err == nil {
-			return t, nil
-		}
-	}
-	return time.Time{}, errInvalidDate
 }
 
 var errInvalidDate = &dateError{}
@@ -348,8 +337,8 @@ func (h *CourseHandler) BatchCreate(c *gin.Context) {
 // ============ 周期卡打卡 ============
 
 type CheckInReq struct {
-	VisitDate *time.Time `json:"VisitDate"` // 为空表示今天
-	Note      string     `json:"Note"`
+	VisitDate string `json:"VisitDate"` // 为空表示今天
+	Note      string `json:"Note"`
 }
 
 func (h *CourseHandler) CheckIn(c *gin.Context) {
@@ -365,9 +354,16 @@ func (h *CourseHandler) CheckIn(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	visitDate := time.Now()
-	if req.VisitDate != nil {
-		visitDate = *req.VisitDate
+	// ★ 解析日期字符串，用本地时区
+	var visitDate time.Time
+	if req.VisitDate == "" {
+		visitDate = util.Now()
+	} else {
+		visitDate, err = util.ParseDateTime(req.VisitDate)
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "日期格式错误"})
+			return
+		}
 	}
 	visit, err := h.svc.CheckIn(familyID, userID, uint(courseID), service.CheckInReq{
 		VisitDate: visitDate,
