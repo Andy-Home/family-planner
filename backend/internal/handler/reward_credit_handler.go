@@ -191,3 +191,38 @@ func (h *RewardCreditHandler) GetStatusCount(c *gin.Context) {
 	}
 	c.JSON(http.StatusOK, gin.H{"code": 0, "data": counts})
 }
+
+type AwardManualCreditReq struct {
+	ChildUserID uint   `json:"ChildUserID" binding:"required"`
+	RuleID      uint   `json:"RuleID"`
+	RewardName  string `json:"RewardName"`
+	RewardImage string `json:"RewardImage"`
+	Count       int    `json:"Count" binding:"required,min=1"`
+	Note        string `json:"Note"`
+}
+
+func (h *RewardCreditHandler) AwardManual(c *gin.Context) {
+	familyID := c.GetUint("family_id")
+	adminID := c.GetUint("user_id")
+	var req AwardManualCreditReq
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	credits, err := h.svc.AwardManual(familyID, adminID, service.AwardManualReq{
+		ChildUserID: req.ChildUserID,
+		RuleID:      req.RuleID,
+		RewardName:  req.RewardName,
+		RewardImage: req.RewardImage,
+		Count:       req.Count,
+		Note:        req.Note,
+	})
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"code": 0, "data": gin.H{
+		"Count":   len(credits),
+		"Credits": credits,
+	}})
+}

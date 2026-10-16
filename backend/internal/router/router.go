@@ -246,6 +246,7 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 			{
 				credits.GET("", middleware.RequirePermission(util.PermRewardRead), creditHandler.ListCredits)
 				credits.GET("/status-count", middleware.RequirePermission(util.PermRewardRead), creditHandler.GetStatusCount)
+				credits.POST("/award", middleware.RequirePermission(util.PermRewardManage), creditHandler.AwardManual)
 				credits.POST("/:id/use", middleware.RequirePermission(util.PermRewardRedeem), creditHandler.UseCredit)
 				credits.POST("/:id/confirm", middleware.RequirePermission(util.PermRewardConfirm), creditHandler.ConfirmCredit)
 				credits.POST("/:id/reject", middleware.RequirePermission(util.PermRewardConfirm), creditHandler.RejectCredit)

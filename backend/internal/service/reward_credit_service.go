@@ -3,6 +3,7 @@ package service
 import (
 	"encoding/json"
 	"errors"
+	"strings"
 	"time"
 
 	"family-planner/backend/internal/model"
@@ -256,4 +257,65 @@ func (s *RewardCreditService) GetStatusCount(familyID, childUserID uint) (map[st
 		result[status] = count
 	}
 	return result, nil
+}
+
+// AwardManual 手动发券（admin 操作）
+type AwardManualReq struct {
+	ChildUserID uint
+	RuleID      uint   // 从规则发（可选）
+	RewardName  string // 自定义券名（RuleID=0 时用）
+	RewardImage string // 自定义图片（RuleID=0 时用）
+	Count       int
+	Note        string
+}
+
+func (s *RewardCreditService) AwardManual(familyID, adminID uint, req AwardManualReq) ([]model.RewardCredit, error) {
+	if req.Count <= 0 {
+		return nil, errors.New("数量必须大于 0")
+	}
+	if req.Count > 50 {
+		return nil, errors.New("单次最多发放 50 张")
+	}
+
+	var rewardName string
+	var rewardImage string
+
+	if req.RuleID > 0 {
+		// 从规则发
+		rule, err := s.creditRepo.FindRuleByID(familyID, req.RuleID)
+		if err != nil {
+			return nil, errors.New("兑换规则不存在")
+		}
+		rewardName = rule.RewardName
+		rewardImage = rule.RewardImage
+	} else {
+		// 自定义
+		if strings.TrimSpace(req.RewardName) == "" {
+			return nil, errors.New("请填写券名")
+		}
+		rewardName = req.RewardName
+		rewardImage = req.RewardImage
+	}
+
+	now := time.Now()
+	credits := make([]model.RewardCredit, 0, req.Count)
+	for i := 0; i < req.Count; i++ {
+		credits = append(credits, model.RewardCredit{
+			FamilyID:    familyID,
+			ChildUserID: req.ChildUserID,
+			RuleID:      req.RuleID,
+			RewardName:  rewardName,
+			RewardImage: rewardImage,
+			Status:      "available",
+			IssuedAt:    &now,
+		})
+	}
+	if err := s.creditRepo.CreateCredits(credits); err != nil {
+		return nil, err
+	}
+
+	// 可选：记一条"发放日志"？券本身没有专门的日志表，字段够用
+	_ = adminID // 如需记录操作人，需要在表上加字段
+
+	return credits, nil
 }

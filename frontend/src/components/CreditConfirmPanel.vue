@@ -19,9 +19,11 @@
     <div v-else class="space-y-3">
       <div v-for="c in pendingCredits" :key="c.ID" class="border border-orange-100 bg-orange-50/30 rounded-xl p-4">
         <div class="flex items-center gap-3 mb-3">
-          <div class="w-12 h-12 rounded-lg flex items-center justify-center overflow-hidden flex-shrink-0 bg-orange-50">
-            <RewardIcon :image-url="c.RewardImage" emoji="🎫" size="lg" />
+          <!-- 券图片 -->
+          <div class="w-16 h-16 rounded-xl flex items-center justify-center overflow-hidden flex-shrink-0 bg-white">
+            <RewardIcon :image-url="c.RewardImage" emoji="🎫" size="xl" />
           </div>
+
           <div class="flex-1 min-w-0">
             <div class="font-bold text-gray-800">{{ c.RewardName }}</div>
             <div class="text-xs text-gray-500 mt-0.5">
@@ -51,6 +53,7 @@ import { ref, computed, onMounted } from 'vue'
 import { listCredits, confirmCredit, rejectCredit, type RewardCredit } from '@/api/credit'
 import { listUsers, type User } from '@/api/auth'
 import { toast } from '@/composables/useToast'
+import RewardIcon from '@/components/RewardIcon.vue'
 
 const emit = defineEmits<{ (e: 'updated'): void }>()
 

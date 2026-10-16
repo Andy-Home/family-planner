@@ -74,3 +74,12 @@ export const getCreditStatusCount = (childUserId: number) =>
 export const useCredit = (id: number) => api.post(`/reward-credits/${id}/use`)
 export const confirmCredit = (id: number) => api.post(`/reward-credits/${id}/confirm`)
 export const rejectCredit = (id: number) => api.post(`/reward-credits/${id}/reject`)
+
+export const awardCredit = (data: {
+  ChildUserID: number
+  RuleID?: number
+  RewardName?: string
+  RewardImage?: string
+  Count: number
+  Note?: string
+}) => api.post<{ Count: number; Credits: RewardCredit[] }>('/reward-credits/award', data)

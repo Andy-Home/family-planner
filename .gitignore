@@ -53,3 +53,4 @@ backend/cmd/import-workouts/data.json
 backend/cmd/import-courses/courses.json
 backend/cmd/import-courses/transactions.json
 backend/cmd/import-workouts-json/data.json
+backend/data/

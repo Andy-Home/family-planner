@@ -68,18 +68,25 @@
           <div class="text-xs mt-1 text-gray-300">完成特定任务可以收集碎片</div>
         </div>
         <div v-else class="space-y-2">
-          <div v-for="f in rewardStore.fragmentBalances" :key="f.TypeID"
-            class="flex items-center gap-3 p-3 border border-gray-100 rounded-xl">
-            <div class="w-12 h-12 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0"
-              :style="f.IconURL ? {} : { backgroundColor: (f.Color || '#7c3aed') + '20' }">
-              <RewardIcon :image-url="f.IconURL" :emoji="f.Icon" size="lg" />
-            </div>
-            <div class="flex-1">
-              <div class="font-medium text-gray-800">{{ f.Name }}</div>
-              <div class="text-xs text-gray-400">余额</div>
-            </div>
-            <div class="text-2xl font-bold" :style="{ color: f.Color || '#7c3aed' }">
-              {{ f.Amount }}
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+            <div v-for="f in rewardStore.fragmentBalances" :key="f.TypeID"
+              class="bg-white border border-gray-100 rounded-2xl p-4 flex flex-col items-center hover:shadow-md hover:border-purple-200 transition">
+              <!-- 大图 -->
+              <div class="w-20 h-20 rounded-2xl flex items-center justify-center overflow-hidden mb-3"
+                :style="f.IconURL ? {} : { backgroundColor: (f.Color || '#7c3aed') + '15' }">
+                <RewardIcon :image-url="f.IconURL" :emoji="f.Icon" size="2xl" />
+              </div>
+
+              <!-- 名称 -->
+              <div class="text-sm font-medium text-gray-700 text-center truncate w-full">
+                {{ f.Name }}
+              </div>
+
+              <!-- 余额 -->
+              <div class="mt-1 text-2xl font-bold" :style="{ color: f.Color || '#7c3aed' }">
+                {{ f.Amount }}
+              </div>
+              <div class="text-xs text-gray-400">个</div>
             </div>
           </div>
         </div>
@@ -137,23 +144,47 @@
           <div class="text-xs mt-1 text-gray-300">收集碎片可以兑换券</div>
         </div>
         <div v-else class="space-y-2">
-          <div v-for="c in rewardStore.credits" :key="c.ID"
-            class="flex items-center gap-3 p-3 border border-gray-100 rounded-xl">
-            <div
-              class="w-12 h-12 rounded-lg flex items-center justify-center overflow-hidden flex-shrink-0 bg-orange-50">
-              <RewardIcon :image-url="c.RewardImage" emoji="🎫" size="lg" />
-            </div>
-            <div class="flex-1">
-              <div class="font-medium text-gray-800">{{ c.RewardName }}</div>
-              <div class="text-xs text-gray-400">
-                {{ c.Status === 'available' ? '待使用' : c.Status === 'used' ? '待家长核销' : '已核销' }}
-                <span v-if="c.IssuedAt"> · {{ formatDateTime(c.IssuedAt) }}</span>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <div v-for="c in rewardStore.credits" :key="c.ID"
+              class="relative bg-gradient-to-br from-orange-50 to-white border border-orange-100 rounded-2xl overflow-hidden hover:shadow-md transition">
+              <!-- 状态标记 -->
+              <div class="absolute top-2 right-2 z-10">
+                <span :class="[
+                  'text-[10px] px-1.5 py-0.5 rounded-full font-medium',
+                  c.Status === 'available'
+                    ? 'bg-green-100 text-green-600'
+                    : c.Status === 'used'
+                      ? 'bg-blue-100 text-blue-600'
+                      : 'bg-gray-200 text-gray-500',
+                ]">
+                  {{ c.Status === 'available' ? '待使用' : c.Status === 'used' ? '待核销' : '已核销' }}
+                </span>
+              </div>
+
+              <!-- 券图片大图 -->
+              <div class="pt-6 px-4 flex items-center justify-center">
+                <div class="w-24 h-24 flex items-center justify-center">
+                  <RewardIcon :image-url="c.RewardImage" emoji="🎫" size="2xl" />
+                </div>
+              </div>
+
+              <!-- 信息 -->
+              <div class="px-3 pb-3 text-center">
+                <div class="text-sm font-medium text-gray-800 truncate">{{ c.RewardName }}</div>
+                <div class="text-xs text-gray-400 mt-0.5">
+                  {{ c.IssuedAt ? formatDateOnly(c.IssuedAt) : '' }}
+                </div>
+
+                <!-- 使用按钮 -->
+                <button v-if="c.Status === 'available' && canUseCredit" @click="handleUseCredit(c)"
+                  class="mt-2 w-full py-1.5 rounded-lg text-xs font-medium bg-purple-600 text-white hover:bg-purple-700 transition">
+                  使用
+                </button>
+                <div v-else class="mt-2 py-1.5 text-xs text-gray-400">
+                  {{ c.Status === 'used' ? '等待家长核销' : c.Status === 'confirmed' ? '已核销' : '' }}
+                </div>
               </div>
             </div>
-            <button v-if="c.Status === 'available' && canUseCredit" @click="handleUseCredit(c)"
-              class="px-3 py-1.5 rounded-lg text-xs font-medium bg-purple-600 text-white hover:bg-purple-700 transition">
-              使用
-            </button>
           </div>
         </div>
       </div>
@@ -168,6 +199,7 @@ import { useRewardStore } from '@/stores/reward'
 import { redeem, useCredit, type RedemptionRule } from '@/api/credit'
 import { toast } from '@/composables/useToast'
 import RewardIcon from '@/components/RewardIcon.vue'
+import { formatDateOnly } from '@/utils/date'
 
 const auth = useAuthStore()
 const rewardStore = useRewardStore()

@@ -119,10 +119,16 @@
     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
       <div class="flex items-center justify-between mb-4">
         <h2 class="text-lg font-bold">🎁 兑换规则</h2>
-        <button @click="openRedemptionModal()"
-          class="px-4 py-2 rounded-xl bg-purple-600 text-white text-sm font-medium hover:bg-purple-700">
-          ➕ 新建兑换
-        </button>
+        <div class="flex gap-2">
+          <button @click="openAwardCreditModal"
+            class="px-3 py-1.5 rounded-lg bg-purple-50 text-purple-600 text-sm font-medium hover:bg-purple-100">
+            🎫 发券
+          </button>
+          <button @click="openRedemptionModal()"
+            class="px-4 py-2 rounded-xl bg-purple-600 text-white text-sm font-medium hover:bg-purple-700">
+            ➕ 新建兑换
+          </button>
+        </div>
       </div>
       <div v-if="redemptionRules.length === 0" class="text-center py-6 text-gray-400 text-sm">
         暂无兑换规则
@@ -323,6 +329,98 @@
         </div>
       </div>
     </Modal>
+
+    <Modal v-model="showAwardCreditModal" title="🎫 手动发券" @confirm="handleAwardCredit">
+      <div class="space-y-3">
+        <!-- 给孩子 -->
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">
+            给孩子 <span class="text-red-500">*</span>
+          </label>
+          <select v-model.number="awardCreditForm.ChildUserID" class="w-full rounded-xl border-gray-200 p-2.5 text-sm">
+            <option :value="0">请选择</option>
+            <option v-for="u in childUsers" :key="u.ID" :value="u.ID">
+              {{ u.DisplayName }}
+            </option>
+          </select>
+        </div>
+
+        <!-- 券类型 -->
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">
+            券类型 <span class="text-red-500">*</span>
+          </label>
+          <select v-model.number="awardCreditForm.RuleID" class="w-full rounded-xl border-gray-200 p-2.5 text-sm">
+            <option :value="0">➕ 自定义券</option>
+            <option v-for="r in redemptionRules.filter(r => r.Active)" :key="r.ID" :value="r.ID">
+              {{ r.RewardName }}
+            </option>
+          </select>
+        </div>
+
+        <!-- 自定义券的字段（RuleID = 0 时显示） -->
+        <template v-if="awardCreditForm.RuleID === 0">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">
+              券名 <span class="text-red-500">*</span>
+            </label>
+            <input v-model="awardCreditForm.RewardName" type="text" placeholder="如：游乐场券"
+              class="w-full rounded-xl border-gray-200 p-2.5 text-sm" />
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">券图片（可选）</label>
+            <div class="flex items-center gap-3">
+              <div
+                class="w-16 h-16 rounded-xl flex items-center justify-center overflow-hidden flex-shrink-0 border-2 border-dashed border-gray-200 bg-orange-50">
+                <RewardIcon :image-url="awardCreditForm.RewardImage" emoji="🎫" size="lg" />
+              </div>
+              <div class="flex-1 space-y-2">
+                <button type="button" @click="triggerAwardCreditImageUpload" :disabled="uploadingAwardCreditImage"
+                  class="w-full py-2 rounded-lg bg-gray-100 text-gray-700 text-sm hover:bg-gray-200 transition disabled:opacity-50">
+                  {{ uploadingAwardCreditImage ? '上传中...' : '📷 上传图片' }}
+                </button>
+                <button v-if="awardCreditForm.RewardImage" type="button" @click="awardCreditForm.RewardImage = ''"
+                  class="text-xs text-red-500 hover:text-red-700">
+                  移除图片
+                </button>
+              </div>
+            </div>
+            <input ref="awardCreditImageInputRef" type="file" class="hidden"
+              accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml" @change="handleAwardCreditImageChange" />
+          </div>
+        </template>
+
+        <!-- 如果从规则选，显示预览 -->
+        <div v-else class="flex items-center gap-3 p-3 bg-gray-50 rounded-xl">
+          <div class="w-12 h-12 rounded-lg flex items-center justify-center overflow-hidden flex-shrink-0 bg-orange-50">
+            <RewardIcon :image-url="getRuleById(awardCreditForm.RuleID)?.RewardImage" emoji="🎫" size="lg" />
+          </div>
+          <div class="flex-1">
+            <div class="text-sm font-medium">{{ getRuleById(awardCreditForm.RuleID)?.RewardName }}</div>
+            <div class="text-xs text-gray-400">
+              {{ formatTiers(getRuleById(awardCreditForm.RuleID)?.Tiers || '[]') }}
+            </div>
+          </div>
+        </div>
+
+        <!-- 数量 -->
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">
+            数量 <span class="text-red-500">*</span>
+          </label>
+          <input v-model.number="awardCreditForm.Count" type="number" min="1" max="50"
+            class="w-full rounded-xl border-gray-200 p-2.5 text-sm" />
+        </div>
+
+        <!-- 备注 -->
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">备注</label>
+          <input v-model="awardCreditForm.Note" type="text" placeholder="例如：周末奖励"
+            class="w-full rounded-xl border-gray-200 p-2.5 text-sm" />
+        </div>
+      </div>
+    </Modal>
   </div>
 </template>
 
@@ -344,6 +442,7 @@ import { getFamilySettings, updateFamilySettings } from '@/api/point'
 import { listTemplates, type TodoTemplate } from '@/api/todo'
 import { listUsers, type User } from '@/api/auth'
 import { uploadRewardImage } from '@/api/reward'
+import { awardCredit } from '@/api/credit'
 
 const fragmentTypes = ref<FragmentType[]>([])
 const fragmentRules = ref<FragmentRule[]>([])
@@ -671,6 +770,98 @@ async function handleRuleImageChange(e: Event) {
   } finally {
     uploadingRuleImage.value = false
     target.value = ''
+  }
+}
+
+const showAwardCreditModal = ref(false)
+const awardCreditForm = ref({
+  ChildUserID: 0,
+  RuleID: 0,
+  RewardName: '',
+  RewardImage: '',
+  Count: 1,
+  Note: '',
+})
+
+const awardCreditImageInputRef = ref<HTMLInputElement>()
+const uploadingAwardCreditImage = ref(false)
+
+function getRuleById(id: number) {
+  return redemptionRules.value.find(r => r.ID === id) || null
+}
+
+function openAwardCreditModal() {
+  awardCreditForm.value = {
+    ChildUserID: 0,
+    RuleID: 0,
+    RewardName: '',
+    RewardImage: '',
+    Count: 1,
+    Note: '',
+  }
+  // 如果只有一个活跃规则，自动选中
+  const activeRules = redemptionRules.value.filter(r => r.Active)
+  if (activeRules.length === 1) {
+    awardCreditForm.value.RuleID = activeRules[0].ID
+  }
+  showAwardCreditModal.value = true
+}
+
+function triggerAwardCreditImageUpload() {
+  awardCreditImageInputRef.value?.click()
+}
+
+async function handleAwardCreditImageChange(e: Event) {
+  const target = e.target as HTMLInputElement
+  const file = target.files?.[0]
+  if (!file) return
+
+  uploadingAwardCreditImage.value = true
+  try {
+    const res = await uploadRewardImage(file)
+    awardCreditForm.value.RewardImage = res.URL
+    toast.success('图片已上传')
+  } catch (e: any) {
+    toast.error('上传失败：' + (e.message || '未知错误'))
+  } finally {
+    uploadingAwardCreditImage.value = false
+    target.value = ''
+  }
+}
+
+async function handleAwardCredit() {
+  if (!awardCreditForm.value.ChildUserID) {
+    toast.warning('请选择孩子')
+    return
+  }
+  if (awardCreditForm.value.RuleID === 0 && !awardCreditForm.value.RewardName.trim()) {
+    toast.warning('请填写券名')
+    return
+  }
+  if (awardCreditForm.value.Count <= 0) {
+    toast.warning('数量必须大于 0')
+    return
+  }
+
+  try {
+    const payload: any = {
+      ChildUserID: awardCreditForm.value.ChildUserID,
+      Count: awardCreditForm.value.Count,
+      Note: awardCreditForm.value.Note,
+    }
+    if (awardCreditForm.value.RuleID > 0) {
+      payload.RuleID = awardCreditForm.value.RuleID
+    } else {
+      payload.RewardName = awardCreditForm.value.RewardName.trim()
+      payload.RewardImage = awardCreditForm.value.RewardImage
+    }
+
+    const res = await awardCredit(payload)
+    const childName = childUsers.value.find(u => u.ID === awardCreditForm.value.ChildUserID)?.DisplayName || ''
+    toast.success(`已给 ${childName} 发放 ${res.Count} 张券`)
+    showAwardCreditModal.value = false
+  } catch (e: any) {
+    toast.error('发放失败：' + (e.message || '未知错误'))
   }
 }
 
