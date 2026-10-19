@@ -1,6 +1,7 @@
 package repository
 
 import (
+	"errors"
 	"family-planner/backend/internal/model"
 
 	"gorm.io/gorm"
@@ -110,4 +111,28 @@ func (r *WorkoutRepo) GetMaxLevels(familyID, userID uint, readAll bool) (map[str
 		m[r.ExerciseName] = r.MaxLevel
 	}
 	return m, nil
+}
+
+// FindLastSetsByExercise 查询某用户某动作最近一次的 Set 列表
+func (r *WorkoutRepo) FindLastSetsByExercise(familyID, userID uint, exerciseName string) ([]model.WorkoutSet, error) {
+	// 1. 找到最近包含该动作的 session
+	var lastSession model.WorkoutSession
+	err := r.db.Joins("JOIN workout_sets ON workout_sets.session_id = workout_sessions.id").
+		Where("workout_sessions.family_id = ? AND workout_sessions.user_id = ? AND workout_sets.exercise_name = ? AND workout_sets.deleted_at IS NULL",
+			familyID, userID, exerciseName).
+		Order("workout_sessions.date DESC").
+		First(&lastSession).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, nil // 没有历史记录，返回空
+		}
+		return nil, err
+	}
+
+	// 2. 取出该 session 下该动作的所有 set
+	var sets []model.WorkoutSet
+	err = r.db.Where("session_id = ? AND exercise_name = ? AND deleted_at IS NULL", lastSession.ID, exerciseName).
+		Order("id ASC").
+		Find(&sets).Error
+	return sets, err
 }

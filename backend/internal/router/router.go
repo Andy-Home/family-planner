@@ -136,6 +136,7 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 				workout.GET("/:id", workoutHandler.Get)
 				workout.PUT("/:id", workoutHandler.Update)
 				workout.DELETE("/:id", workoutHandler.Delete)
+				workout.GET("/last-sets", workoutHandler.GetLastSets)
 			}
 
 			// ==== 待办分类 ====

@@ -77,6 +77,11 @@ func (s *WorkoutService) GetMaxLevels(familyID, userID uint, readAll bool) (map[
 	return s.repo.GetMaxLevels(familyID, userID, readAll)
 }
 
+// GetLastSets 获取上次该动作的组数记录
+func (s *WorkoutService) GetLastSets(familyID, userID uint, exerciseName string) ([]model.WorkoutSet, error) {
+	return s.repo.FindLastSetsByExercise(familyID, userID, exerciseName)
+}
+
 // ============ 辅助函数 ============
 
 func formatDate(d interface{}) string {

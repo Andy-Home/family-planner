@@ -135,3 +135,21 @@ func (h *WorkoutHandler) GetMaxLevels(c *gin.Context) {
 	}
 	c.JSON(http.StatusOK, gin.H{"code": 0, "data": levels})
 }
+
+// GetLastSets 获取上一次同动作记录
+func (h *WorkoutHandler) GetLastSets(c *gin.Context) {
+	familyID := c.GetUint("family_id")
+	userID := c.GetUint("user_id")
+	exercise := c.Query("exercise")
+	if exercise == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "缺少 exercise 参数"})
+		return
+	}
+
+	sets, err := h.svc.GetLastSets(familyID, userID, exercise)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"code": 0, "data": sets})
+}

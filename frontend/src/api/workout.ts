@@ -51,3 +51,6 @@ export const getTrend = (exercise: string) => {
 }
 
 export const getMaxLevels = () => api.get<Record<string, number>>('/workouts/stats/max-levels')
+
+export const getLastSets = (exerciseName: string) =>
+  api.get<WorkoutSet[]>('/workouts/last-sets', { params: { exercise: exerciseName } })
