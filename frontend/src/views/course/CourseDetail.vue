@@ -36,7 +36,7 @@
 
         <!-- 周期卡信息 -->
         <template v-else>
-          <p><span class="text-gray-500">周期：</span>{{ formatDateShort(course.PeriodStart) }} ~ {{ formatDateShort(course.PeriodEnd) }}</p>
+          <p><span class="text-gray-500">周期：</span>{{ formatDateOnly(course.PeriodStart!) }} ~ {{ formatDateOnly(course.PeriodEnd!) }}</p>
         </template>
 
         <p v-if="course.Teacher"><span class="text-gray-500">老师：</span>{{ course.Teacher }}</p>
@@ -150,7 +150,7 @@
             class="flex items-center gap-3 p-2 hover:bg-gray-50 rounded-lg text-sm"
           >
             <span class="text-lg">📅</span>
-            <span class="flex-1">{{ formatDateFull(v.VisitDate) }}</span>
+            <span class="flex-1">{{ formatDateOnly(v.VisitDate) }}</span>
             <span v-if="v.SourceType === 'todo'" class="text-xs px-1.5 py-0.5 rounded bg-purple-50 text-purple-600">
               待办
             </span>
@@ -184,7 +184,7 @@
         </thead>
         <tbody>
           <tr v-for="tx in transactions" :key="tx.ID" class="border-b border-gray-100">
-            <td class="py-2 text-center">{{ formatDate(tx.TransactionDate) }}</td>
+            <td class="py-2 text-center">{{ formatDateOnly(tx.TransactionDate) }}</td>
             <td :class="tx.ChangeAmount > 0 ? 'text-green-600' : 'text-red-600'" class="font-semibold text-center">
               {{ tx.ChangeAmount > 0 ? '+' : '' }}{{ tx.ChangeAmount }}
             </td>
@@ -291,7 +291,8 @@ import {
   type CourseTransaction,
 } from '@/api/course'
 import {
-  toLocalDateString
+  toLocalDateString,
+  formatDateOnly
 } from '@/utils/date'
 import Modal from '@/components/Modal.vue'
 import DatePicker from '@/components/DatePicker.vue'
@@ -533,7 +534,7 @@ async function handleDateClick(cell: any) {
       const d = new Date(v.VisitDate)
       return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}` === dateStr
     })
-    if (visit && confirm(`确定取消 ${formatDateFull(visit.VisitDate)} 的打卡吗？`)) {
+    if (visit && confirm(`确定取消 ${formatDateOnly(visit.VisitDate)} 的打卡吗？`)) {
       try {
         await deleteVisit(course.value.ID, visit.ID)
         toast.success('已取消')
@@ -553,7 +554,7 @@ async function handleDateClick(cell: any) {
 
 async function handleDeleteVisit(v: CourseVisit) {
   if (!course.value) return
-  if (!confirm(`确定删除 ${formatDateFull(v.VisitDate)} 的打卡记录吗？`)) return
+  if (!confirm(`确定删除 ${formatDateOnly(v.VisitDate)} 的打卡记录吗？`)) return
   try {
     await deleteVisit(course.value.ID, v.ID)
     toast.success('已删除')
@@ -579,24 +580,6 @@ function nextVisitMonth() {
   } else {
     visitMonth.value++
   }
-}
-
-// ============ 格式化 ============
-
-const formatDate = (dateStr: string) => {
-  const d = new Date(dateStr)
-  return d.toLocaleDateString('zh-CN') + ' ' + d.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
-}
-
-const formatDateFull = (dateStr: string) => {
-  const d = new Date(dateStr)
-  return d.toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short' })
-}
-
-const formatDateShort = (dateStr: string | null) => {
-  if (!dateStr) return '—'
-  const d = new Date(dateStr)
-  return d.toLocaleDateString('zh-CN')
 }
 
 // ============ 初始化 ============

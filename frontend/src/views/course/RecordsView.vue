@@ -99,7 +99,7 @@
                 </span>
               </div>
               <div class="text-xs text-gray-400 mt-0.5">
-                {{ formatDateTime(record.timestamp) }}
+                {{ formatDateOnly(record.timestamp) }}
                 <span v-if="record.note"> · {{ record.note }}</span>
               </div>
             </div>
@@ -213,10 +213,6 @@
                   <span class="font-medium text-gray-800">{{ record.courseName }}</span>
                   <span class="text-xs text-gray-400">· {{ record.childName }}</span>
                 </div>
-                <div class="text-xs text-gray-400 mt-0.5">
-                  {{ formatTimeOnly(record.timestamp) }}
-                  <span v-if="record.note"> · {{ record.note }}</span>
-                </div>
               </div>
               <div class="text-right flex-shrink-0">
                 <template v-if="record.type === 'transaction'">
@@ -291,6 +287,7 @@ import {
 } from '@/utils/transaction'
 import type { Course, CourseTransaction } from '@/api/course'
 import { toast } from '@/composables/useToast'
+import { formatDateOnly } from '@/utils/date'
 
 // ============ 统一时间线类型 ============
 
@@ -496,20 +493,6 @@ const getIcon = (r: TimelineRecord) => {
   return '•'
 }
 
-const formatDateTime = (s: string) => {
-  const d = new Date(s)
-  return (
-    d.toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' }) +
-    ' ' +
-    d.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
-  )
-}
-
-const formatTimeOnly = (s: string) => {
-  const d = new Date(s)
-  return d.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
-}
-
 // ============ 编辑 / 删除 ============
 
 const showEditTxModal = ref(false)
@@ -539,7 +522,7 @@ const confirmDelete = async (record: TimelineRecord) => {
       toast.error('删除失败：' + (e.message || '未知错误'))
     }
   } else {
-    if (!confirm(`确定删除这条打卡记录吗？\n课程：${record.courseName}\n日期：${formatDateTime(record.timestamp)}`)) return
+    if (!confirm(`确定删除这条打卡记录吗？\n课程：${record.courseName}\n日期：${formatDateOnly(record.timestamp)}`)) return
     try {
       await deleteVisit(record.courseId, record.recordId)
       await loadAll()

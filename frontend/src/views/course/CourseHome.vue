@@ -100,7 +100,7 @@
               </span>
               <div class="flex-1 min-w-0">
                 <div class="text-sm font-medium truncate">{{ getCourseNameById(r.CourseID) }}</div>
-                <div class="text-xs text-gray-400">{{ formatDate(r.TransactionDate) }}</div>
+                <div class="text-xs text-gray-400">{{ formatDateOnly(r.TransactionDate) }}</div>
               </div>
               <span :class="r.ChangeAmount > 0 ? 'text-green-600' : 'text-red-500'" class="font-bold text-sm">
                 {{ r.ChangeAmount > 0 ? '+' : '' }}{{ r.ChangeAmount }}
@@ -186,6 +186,7 @@ import CourseCard from '@/components/CourseCard.vue'
 import Modal from '@/components/Modal.vue'
 import DatePicker from '@/components/DatePicker.vue'
 import type { Course, CourseTransaction } from '@/api/course'
+import { formatDateOnly } from '@/utils/date'
 
 const router = useRouter()
 
@@ -341,15 +342,6 @@ async function confirmDeleteCourse(id: number) {
 function getCourseNameById(id: number): string {
   const c = courses.value.find(c => c.ID === id)
   return c ? c.CourseName : '未知'
-}
-
-function formatDate(s: string): string {
-  const d = new Date(s)
-  return (
-    d.toLocaleDateString('zh-CN') +
-    ' ' +
-    d.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
-  )
 }
 
 // ============ 初始化 ============
