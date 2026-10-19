@@ -117,7 +117,7 @@ import DatePicker from '@/components/DatePicker.vue'
 import {
   EXERCISES, LEVELS, MODIFIERS, calculateScore,
   getLevelLabel, getLevelName, generateWarmupSets, describeWarmup,
-  EXERCISE_STANDARDS, isUnilateral,
+  EXERCISE_STANDARDS,
 } from '@/utils/workout'
 import { toast } from '@/composables/useToast'
 import { getLastSets } from '@/api/workout'
