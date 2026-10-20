@@ -77,6 +77,7 @@ func main() {
 		&model.RewardRedemptionRule{},
 		&model.RewardCredit{},
 		&model.PendingConsumption{},
+		&model.TodoItem{},
 	); err != nil {
 		log.Fatal("AutoMigrate failed:", err)
 	}

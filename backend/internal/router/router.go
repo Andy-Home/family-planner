@@ -43,6 +43,7 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 	fragmentRepo := repository.NewFragmentRepo(db)
 	creditRepo := repository.NewRewardCreditRepo(db)
 	pendingRepo := repository.NewPendingConsumptionRepo(db)
+	itemRepo := repository.NewTodoItemRepo(db)
 
 	// ==== Services ====
 	authService := service.NewAuthService(userRepo, familyRepo, settingsRepo, cfg.JWTSecret)
@@ -52,7 +53,8 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 	pointService := service.NewPointService(pointRepo, settingsRepo)
 	fragmentService := service.NewFragmentService(fragmentRepo)
 	pendingService := service.NewPendingConsumptionService(pendingRepo, courseRepo, todoRepo, userRepo)
-	todoService := service.NewTodoService(todoRepo, userRepo, pointService, fragmentService, pendingService)
+	todoService := service.NewTodoService(todoRepo, userRepo, pointService, fragmentService, pendingService,
+		itemRepo, workoutRepo)
 	creditService := service.NewRewardCreditService(creditRepo, fragmentRepo)
 
 	// ==== Handlers ====
@@ -172,6 +174,8 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 				todos.DELETE("/:id/attachments/:aid", middleware.RequirePermission(util.PermTodoDelete), todoHandler.DeleteAttachment)
 				todos.PATCH("/:id/abandon", middleware.RequirePermission(util.PermTodoWrite), todoHandler.AbandonTodo)
 				todos.PATCH("/:id/unabandon", middleware.RequirePermission(util.PermTodoWrite), todoHandler.UnabandonTodo)
+				todos.PUT("/:id/items/:itemId", todoHandler.UpdateItem)
+				todos.PATCH("/:id/items/:itemId/toggle", todoHandler.ToggleItem)
 			}
 
 			// ==== 待办模板（创建重复任务 + 碎片规则配置用）====

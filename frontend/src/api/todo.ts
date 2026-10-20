@@ -3,6 +3,21 @@ import api from './index'
 
 // ============ 类型 ============
 
+export interface TodoItemPayload {
+  Title: string
+  Metadata?: string
+}
+
+export interface TodoItem {
+  ID: number
+  TodoID: number
+  Title: string
+  Completed: boolean
+  CompletedAt: string | null
+  SortOrder: number
+  Metadata: string
+}
+
 export interface TodoCategory {
   ID: number
   Name: string
@@ -40,10 +55,12 @@ export interface Todo {
   IsCourseTask: boolean
   LinkedCourseID: number
   DefaultNote: string
+  TodoType: string 
   HasAttachment?: boolean
   Template?: TodoTemplate | null
   Category?: TodoCategory | null
   Tags?: TodoTag[] | null
+  Items?: TodoItem[]
   CreatedAt: string
   UpdatedAt: string
 }
@@ -132,6 +149,7 @@ export const createTodo = (data: {
   IsCourseTask?: boolean
   LinkedCourseID?: number
   DefaultNote?: string
+  TodoType?: string
 }) => api.post<Todo>('/todos', data)
 
 export const getTodo = (id: number) => api.get<Todo>(`/todos/${id}`)
@@ -148,6 +166,13 @@ export const uncompleteTodo = (id: number) => api.patch(`/todos/${id}/uncomplete
 export const abandonTodo = (id: number) => api.patch(`/todos/${id}/abandon`)
 
 export const unabandonTodo = (id: number) => api.patch(`/todos/${id}/unabandon`)
+
+// 切换子任务状态
+export const toggleTodoItem = (todoId: number, itemId: number) => 
+  api.patch(`/todos/${todoId}/items/${itemId}/toggle`)
+
+export const updateTodoItem = (todoId: number, itemId: number, data: { Title?: string; Metadata?: string }) =>
+  api.put(`/todos/${todoId}/items/${itemId}`, data)
 
 // ============ 模板 ============
 
@@ -169,6 +194,8 @@ export const createTemplate = (data: {
   IsCourseTask?: boolean
   LinkedCourseID?: number
   DefaultNote?: StringLiteralType
+  TodoType?: string
+  Exercises?: string[]
 }) => api.post<{ Template: TodoTemplate; Todo: Todo }>('/todo-templates', data)
 
 export const updateTemplate = (id: number, data: Partial<TodoTemplate> & { TagIDs?: number[] }) =>

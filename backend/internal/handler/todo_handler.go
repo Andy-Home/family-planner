@@ -289,6 +289,55 @@ func (h *TodoHandler) UnabandonTodo(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"code": 0, "message": "已恢复"})
 }
 
+type UpdateItemReq struct {
+	Title    string `json:"Title"`
+	Metadata string `json:"Metadata"`
+}
+
+// ToggleItem 切换子任务完成状态
+func (h *TodoHandler) ToggleItem(c *gin.Context) {
+	familyID := c.GetUint("family_id")
+	userID := c.GetUint("user_id")
+
+	todoID, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid todo id"})
+		return
+	}
+
+	itemID, err := strconv.Atoi(c.Param("itemId"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid item id"})
+		return
+	}
+
+	if err := h.svc.ToggleItem(familyID, userID, uint(todoID), uint(itemID)); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"code": 0, "message": "更新成功"})
+}
+
+func (h *TodoHandler) UpdateItem(c *gin.Context) {
+	familyID := c.GetUint("family_id")
+	userID := c.GetUint("user_id")
+	todoID, _ := strconv.Atoi(c.Param("id"))
+	itemID, _ := strconv.Atoi(c.Param("itemId"))
+
+	var req UpdateItemReq
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	if err := h.svc.UpdateItem(familyID, userID, uint(todoID), uint(itemID), req.Title, req.Metadata); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"code": 0, "message": "更新成功"})
+}
+
 // ============ 模板 ============
 
 func (h *TodoHandler) CreateTemplate(c *gin.Context) {

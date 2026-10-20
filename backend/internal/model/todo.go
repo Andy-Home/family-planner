@@ -8,26 +8,33 @@ import (
 
 type Todo struct {
 	gorm.Model
-	FamilyID            uint          `gorm:"index;not null"`
-	TemplateID          uint          `gorm:"index;default:0"` // 0 表示非重复任务
-	CreatorID           uint          `gorm:"index;not null"`
-	AssigneeID          uint          `gorm:"index;not null"`
-	Title               string        `gorm:"type:varchar(200);not null"`
-	Description         string        `gorm:"type:text"`
-	CategoryID          uint          `gorm:"index"`
-	Priority            int           `gorm:"default:1"`
-	DueDate             *time.Time    `gorm:"index"`
-	Completed           bool          `gorm:"default:false;index"`
-	PointsPerCompletion int           `gorm:"default:1"`
-	PointsAwarded       bool          `gorm:"default:false"` // 是否已发放积分，防止刷分
-	HasAttachment       bool          `gorm:"-" json:"HasAttachment"`
-	Template            *TodoTemplate `gorm:"-" json:"Template,omitempty"`
-	IsCourseTask        bool          `gorm:"default:false"`
-	LinkedCourseID      uint          `gorm:"index;default:0"`
-	DefaultNote         string        `gorm:"type:varchar(255)"`
+	FamilyID            uint       `gorm:"index;not null"`
+	TemplateID          uint       `gorm:"index;default:0"`
+	CreatorID           uint       `gorm:"index;not null"`
+	AssigneeID          uint       `gorm:"index;not null"`
+	Title               string     `gorm:"type:varchar(200);not null"`
+	Description         string     `gorm:"type:text"`
+	CategoryID          uint       `gorm:"index"`
+	Priority            int        `gorm:"default:1"`
+	DueDate             *time.Time `gorm:"index"`
+	Completed           bool       `gorm:"default:false;index"`
+	PointsPerCompletion int        `gorm:"default:1"`
+	PointsAwarded       bool       `gorm:"default:false"` // 是否已发放积分，防止刷分
+	IsCourseTask        bool       `gorm:"default:false"`
+	LinkedCourseID      uint       `gorm:"index;default:0"`
+	DefaultNote         string     `gorm:"type:varchar(255)"`
 	CompletedAt         *time.Time
 	Abandoned           bool `gorm:"default:false;index"`
 	AbandonedAt         *time.Time
+
+	// 新增字段
+	TodoType         string `gorm:"type:varchar(20);default:'normal'"` // normal / workout
+	WorkoutSessionID uint   `gorm:"default:0"`                         // 锻炼完成后关联的运动记录
+
+	// 非持久字段
+	HasAttachment bool          `gorm:"-" json:"HasAttachment"`
+	Template      *TodoTemplate `gorm:"-" json:"Template,omitempty"`
+	Items         []TodoItem    `gorm:"-" json:"Items,omitempty"` // 子任务列表
 
 	Category *TodoCategory `gorm:"foreignKey:CategoryID"`
 	Tags     []TodoTag     `gorm:"many2many:todo_tag_relations;"`
@@ -70,6 +77,19 @@ type TodoTemplate struct {
 	IsCourseTask        bool   `gorm:"default:false"`
 	LinkedCourseID      uint   `gorm:"index;default:0"`
 	DefaultNote         string `gorm:"type:varchar(255)"`
+	TodoType            string `gorm:"type:varchar(20);default:'normal'"` // normal / workout
+	ItemTemplate        string `gorm:"type:text"`                         // JSON: 子任务模板
+}
+
+// TodoItem 通用子任务
+type TodoItem struct {
+	gorm.Model
+	TodoID      uint   `gorm:"index;not null"`
+	Title       string `gorm:"type:varchar(200);not null"`
+	Completed   bool   `gorm:"default:false;index"`
+	CompletedAt *time.Time
+	SortOrder   int    `gorm:"default:0"`
+	Metadata    string `gorm:"type:text"` // JSON: 不同场景的结构化数据（如锻炼动作）
 }
 
 type TodoAttachment struct {

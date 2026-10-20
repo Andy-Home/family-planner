@@ -22,6 +22,8 @@ type TodoService struct {
 	pointService    *PointService
 	fragmentService *FragmentService
 	pendingService  *PendingConsumptionService
+	itemRepo        *repository.TodoItemRepo
+	workoutRepo     *repository.WorkoutRepo
 }
 
 func NewTodoService(
@@ -30,6 +32,8 @@ func NewTodoService(
 	pointService *PointService,
 	fragmentService *FragmentService,
 	pendingService *PendingConsumptionService,
+	itemRepo *repository.TodoItemRepo,
+	workoutRepo *repository.WorkoutRepo,
 ) *TodoService {
 	return &TodoService{
 		repo:            repo,
@@ -37,6 +41,8 @@ func NewTodoService(
 		pointService:    pointService,
 		fragmentService: fragmentService,
 		pendingService:  pendingService,
+		itemRepo:        itemRepo,
+		workoutRepo:     workoutRepo,
 	}
 }
 
@@ -54,6 +60,11 @@ type TagReq struct {
 	Color string `json:"Color"`
 }
 
+type ItemReq struct {
+	Title    string `json:"Title" binding:"required"`
+	Metadata string `json:"Metadata"`
+}
+
 type CreateTodoReq struct {
 	Title               string     `json:"Title" binding:"required"`
 	Description         string     `json:"Description"`
@@ -66,6 +77,8 @@ type CreateTodoReq struct {
 	IsCourseTask        bool       `json:"IsCourseTask"`
 	LinkedCourseID      uint       `json:"LinkedCourseID"`
 	DefaultNote         string     `json:"DefaultNote"`
+	TodoType            string     `json:"TodoType"` // normal / workout
+	Items               []ItemReq  `json:"Items"`    // 普通任务可传自定义子任务
 }
 
 type UpdateTodoReq struct {
@@ -84,6 +97,8 @@ type UpdateTodoReq struct {
 	IsCourseTask        *bool      `json:"IsCourseTask"`
 	LinkedCourseID      *uint      `json:"LinkedCourseID"`
 	DefaultNote         *string    `json:"DefaultNote"`
+	TodoType            string     `json:"TodoType"`
+	Items               []ItemReq  `json:"Items"` // 新增：前端传来的子任务列表
 }
 
 type CreateTemplateReq struct {
@@ -102,6 +117,8 @@ type CreateTemplateReq struct {
 	IsCourseTask        bool       `json:"IsCourseTask"`
 	LinkedCourseID      uint       `json:"LinkedCourseID"`
 	DefaultNote         string     `json:"DefaultNote"`
+	TodoType            string     `json:"TodoType"`  // normal / workout
+	Exercises           []string   `json:"Exercises"` // 锻炼模板用：只传动作名
 }
 
 type UpdateTemplateReq struct {
@@ -237,10 +254,35 @@ func (s *TodoService) CreateTodo(familyID, creatorID uint, req CreateTodoReq) (*
 		IsCourseTask:        req.IsCourseTask,
 		LinkedCourseID:      req.LinkedCourseID,
 		DefaultNote:         req.DefaultNote,
+		TodoType:            req.TodoType,
 	}
+
 	if err := s.repo.CreateTodo(todo, req.TagIDs); err != nil {
 		return nil, err
 	}
+
+	var items []model.TodoItem
+	if req.TodoType == "workout" {
+		// 锻炼类型：前端传了哪些动作名，后端自动生成
+		var exercises []string
+		for _, it := range req.Items {
+			exercises = append(exercises, it.Title)
+		}
+		items, _ = s.buildWorkoutItems(familyID, req.AssigneeID, exercises)
+	} else {
+		// 普通类型：直接用前端传的文本子任务
+		for i, it := range req.Items {
+			items = append(items, model.TodoItem{Title: it.Title, Metadata: it.Metadata, SortOrder: i})
+		}
+	}
+
+	if len(items) > 0 {
+		for i := range items {
+			items[i].TodoID = todo.ID
+		}
+		_ = s.itemRepo.CreateBatch(items)
+	}
+
 	return s.repo.FindTodoByID(familyID, todo.ID)
 }
 
@@ -260,6 +302,10 @@ func (s *TodoService) GetTodo(familyID, currentUserID, id uint) (*model.Todo, er
 		if tpl, err := s.repo.FindTemplateByID(familyID, todo.TemplateID); err == nil {
 			todo.Template = tpl
 		}
+	}
+	// 加载子任务
+	if items, err := s.itemRepo.ListByTodoID(id); err == nil {
+		todo.Items = items
 	}
 	return todo, nil
 }
@@ -314,6 +360,40 @@ func (s *TodoService) UpdateTodo(familyID, currentUserID, id uint, req UpdateTod
 	if req.TagIDs != nil {
 		if err := s.repo.ReplaceTags(id, req.TagIDs); err != nil {
 			return err
+		}
+	}
+
+	//处理子任务的更新
+	if req.Items != nil {
+		// 1. 删掉旧的所有子任务
+		_ = s.itemRepo.DeleteByTodoID(id)
+
+		// 2. 重新生成子任务
+		var newItems []model.TodoItem
+		if req.TodoType == "workout" {
+			// 如果前端传的是动作名，调用生成逻辑
+			var exercises []string
+			for _, it := range req.Items {
+				exercises = append(exercises, it.Title)
+			}
+			newItems, _ = s.buildWorkoutItems(familyID, todo.AssigneeID, exercises)
+		} else {
+			// 普通待办直接保存
+			for i, it := range req.Items {
+				newItems = append(newItems, model.TodoItem{
+					Title:     it.Title,
+					Metadata:  it.Metadata,
+					SortOrder: i,
+				})
+			}
+		}
+
+		// 3. 批量写入
+		if len(newItems) > 0 {
+			for i := range newItems {
+				newItems[i].TodoID = id
+			}
+			_ = s.itemRepo.CreateBatch(newItems)
 		}
 	}
 
@@ -386,6 +466,10 @@ func (s *TodoService) CompleteTodo(familyID, currentUserID, id uint, completed b
 		_ = s.repo.AbandonTodo(familyID, id, false)
 	}
 
+	if err := s.itemRepo.ToggleAllByTodoID(id, completed); err != nil {
+		return err
+	}
+
 	wasCompleted := todo.Completed
 
 	if err := s.repo.CompleteTodo(familyID, id, completed); err != nil {
@@ -411,6 +495,11 @@ func (s *TodoService) CompleteTodo(familyID, currentUserID, id uint, completed b
 		if todo.TemplateID > 0 && !todo.Abandoned {
 			_ = s.generateNextFromTemplate(familyID, todo)
 		}
+
+		// 如果是锻炼待办，生成运动记录
+		if todo.TodoType == "workout" {
+			_ = s.generateWorkoutRecord(familyID, todo)
+		}
 	}
 
 	if !completed && wasCompleted {
@@ -434,6 +523,63 @@ func (s *TodoService) AbandonTodo(familyID, currentUserID, id uint, abandoned bo
 		return errors.New("无权操作该待办")
 	}
 	return s.repo.AbandonTodo(familyID, id, abandoned)
+}
+
+func (s *TodoService) ToggleItem(familyID, userID, todoID, itemID uint) error {
+	// 校验主待办归属
+	todo, err := s.repo.FindTodoByID(familyID, todoID)
+	if err != nil {
+		return err
+	}
+
+	// 切换子任务
+	item, err := s.itemRepo.FindByID(itemID)
+	if err != nil || item.TodoID != todoID {
+		return errors.New("子任务不存在")
+	}
+
+	newStatus := !item.Completed
+	if err := s.itemRepo.ToggleComplete(itemID, newStatus); err != nil {
+		return err
+	}
+
+	// ★ 联动逻辑：检查是否全部完成
+	if newStatus {
+		allDone, _ := s.itemRepo.CheckAllCompleted(todoID)
+		if allDone && !todo.Completed {
+			// 自动触发主待办完成
+			// 复用 CompleteTodo 逻辑，注意要防止无限递归（这里传 true）
+			return s.CompleteTodo(familyID, userID, todoID, true)
+		}
+	} else {
+		// 如果取消了一个子任务，且主待办是已完成的，需要把主待办回退
+		if todo.Completed {
+			return s.CompleteTodo(familyID, userID, todoID, false)
+		}
+	}
+	return nil
+}
+
+func (s *TodoService) UpdateItem(familyID, userID, todoID, itemID uint, title, metadata string) error {
+	// 校验归属
+	_, err := s.repo.FindTodoByID(familyID, todoID)
+	if err != nil {
+		return errors.New("待办不存在")
+	}
+
+	item, err := s.itemRepo.FindByID(itemID)
+	if err != nil || item.TodoID != todoID {
+		return errors.New("子任务不存在")
+	}
+
+	if title != "" {
+		item.Title = title
+	}
+	if metadata != "" {
+		item.Metadata = metadata
+	}
+
+	return s.itemRepo.Update(item)
 }
 
 // ============ 模板 ============
@@ -464,6 +610,12 @@ func (s *TodoService) CreateTemplate(familyID, creatorID uint, req CreateTemplat
 		points = 1
 	}
 
+	var itemTemplateJSON string
+	if req.TodoType == "workout" && len(req.Exercises) > 0 {
+		b, _ := json.Marshal(req.Exercises)
+		itemTemplateJSON = string(b)
+	}
+
 	tpl := &model.TodoTemplate{
 		FamilyID:            familyID,
 		CreatorID:           creatorID,
@@ -482,6 +634,8 @@ func (s *TodoService) CreateTemplate(familyID, creatorID uint, req CreateTemplat
 		IsCourseTask:        req.IsCourseTask,
 		LinkedCourseID:      req.LinkedCourseID,
 		DefaultNote:         req.DefaultNote,
+		TodoType:            req.TodoType,
+		ItemTemplate:        itemTemplateJSON,
 	}
 	if err := s.repo.CreateTemplate(tpl); err != nil {
 		return nil, nil, err
@@ -514,10 +668,27 @@ func (s *TodoService) CreateTemplate(familyID, creatorID uint, req CreateTemplat
 		IsCourseTask:        req.IsCourseTask,
 		LinkedCourseID:      req.LinkedCourseID,
 		DefaultNote:         req.DefaultNote,
+		TodoType:            req.TodoType,
 	}
 	if err := s.repo.CreateTodo(todo, req.TagIDs); err != nil {
 		return nil, nil, err
 	}
+
+	// 生成实例的子任务
+	var items []model.TodoItem
+	if req.TodoType == "workout" {
+		items, _ = s.buildWorkoutItems(familyID, req.AssigneeID, req.Exercises)
+	} else {
+		// 普通重复任务通常没有子任务，除非后续扩展
+	}
+
+	if len(items) > 0 {
+		for i := range items {
+			items[i].TodoID = todo.ID
+		}
+		_ = s.itemRepo.CreateBatch(items)
+	}
+
 	created, _ := s.repo.FindTodoByID(familyID, todo.ID)
 	return tpl, created, nil
 }
@@ -569,30 +740,193 @@ func (s *TodoService) DeleteTemplate(familyID, id uint) error {
 
 // ============ 内部 ============
 
-func (s *TodoService) generateNextFromTemplate(familyID uint, currentTodo *model.Todo) error {
-	tpl, err := s.repo.FindTemplateByID(familyID, currentTodo.TemplateID)
-	if err != nil {
-		return nil
+// ============ 内部核心：根据动作生成锻炼项 ============
+
+// buildWorkoutItems 根据动作列表和历史最高等级，生成子任务列表
+func (s *TodoService) buildWorkoutItems(familyID, assigneeID uint, exercises []string) ([]model.TodoItem, error) {
+	// 查历史最高等级（作为兜底）
+	maxLevels, _ := s.workoutRepo.GetMaxLevels(familyID, assigneeID, false)
+
+	var items []model.TodoItem
+	sortOrder := 0
+
+	for _, exerciseName := range exercises {
+		// ★ 核心：先尝试获取上一次训练记录
+		lastSets, err := s.workoutRepo.FindLastSetsByExercise(familyID, assigneeID, exerciseName)
+
+		if err == nil && len(lastSets) > 0 {
+			// 如果查到了上一次的记录，直接沿用
+			for _, set := range lastSets {
+				items = append(items, createWorkoutItemFromSet(exerciseName, set, sortOrder))
+				sortOrder++
+			}
+			continue // 处理下一个动作
+		}
+
+		// ============ 兜底逻辑：如果没有历史记录，按算法生成 ============
+		maxLevel := maxLevels[exerciseName]
+		if maxLevel == 0 {
+			maxLevel = 1
+		}
+
+		// 生成热身组 (N-2, N-1)
+		levels := []int{maxLevel - 2, maxLevel - 1}
+		for _, lv := range levels {
+			if lv < 1 {
+				continue
+			}
+			std, units := util.GetMediumStandard(exerciseName, lv)
+			if util.IsUnilateral(exerciseName, lv) {
+				items = append(items, createWorkoutItem(exerciseName, lv, 1, std, units, "left", sortOrder))
+				items = append(items, createWorkoutItem(exerciseName, lv, 1, std, units, "right", sortOrder+1))
+				sortOrder += 2
+			} else {
+				items = append(items, createWorkoutItem(exerciseName, lv, 1, std, units, "", sortOrder))
+				sortOrder++
+			}
+		}
+
+		// 生成正式组 (最高等级)
+		std, units := util.GetMediumStandard(exerciseName, maxLevel)
+		if util.IsUnilateral(exerciseName, maxLevel) {
+			items = append(items, createWorkoutItem(exerciseName, maxLevel, 1, std, units, "left", sortOrder))
+			items = append(items, createWorkoutItem(exerciseName, maxLevel, 1, std, units, "right", sortOrder+1))
+			sortOrder += 2
+		} else {
+			items = append(items, createWorkoutItem(exerciseName, maxLevel, 1, std, units, "", sortOrder))
+			sortOrder++
+		}
 	}
-	if !tpl.Active {
+
+	return items, nil
+}
+
+// ★ 新增辅助函数：把上一次的 WorkoutSet 转换为 TodoItem
+func createWorkoutItemFromSet(exerciseName string, set model.WorkoutSet, order int) model.TodoItem {
+	meta := map[string]interface{}{
+		"type":     "workout",
+		"exercise": exerciseName,
+		"level":    set.Level,
+		"sets":     set.Sets,
+		"reps":     set.Reps,
+		"unit":     set.Unit,
+		"modifier": set.Modifier,
+	}
+	metaJSON, _ := json.Marshal(meta)
+
+	var modLabel string
+	switch set.Modifier {
+	case "left":
+		modLabel = " 左"
+	case "right":
+		modLabel = " 右"
+	}
+
+	title := fmt.Sprintf("%s (%d) %d组×%d%s", exerciseName, set.Level, set.Sets, set.Reps, modLabel)
+
+	return model.TodoItem{
+		Title:     title,
+		Metadata:  string(metaJSON),
+		SortOrder: order,
+	}
+}
+
+func createWorkoutItem(ex string, level, sets, reps int, unit, modifier string, order int) model.TodoItem {
+	meta := map[string]interface{}{
+		"type":     "workout",
+		"exercise": ex,
+		"level":    level,
+		"sets":     sets,
+		"reps":     reps,
+		"unit":     unit,
+		"modifier": modifier,
+	}
+	metaJSON, _ := json.Marshal(meta)
+
+	title := fmt.Sprintf("%s (%d) %d组×%d", ex, level, sets, reps)
+	if modifier == "left" {
+		title += " 左"
+	}
+	if modifier == "right" {
+		title += " 右"
+	}
+
+	return model.TodoItem{
+		Title:     title,
+		Metadata:  string(metaJSON),
+		SortOrder: order,
+	}
+}
+
+// 提取子任务中的锻炼数据生成运动记录
+func (s *TodoService) generateWorkoutRecord(familyID uint, todo *model.Todo) error {
+	items, err := s.itemRepo.ListByTodoID(todo.ID)
+	if err != nil || len(items) == 0 {
 		return nil
 	}
 
-	hasPending, err := s.repo.HasPendingInstance(familyID, currentTodo.TemplateID, currentTodo.ID)
-	if err != nil {
+	var sets []model.WorkoutSet
+	for _, item := range items {
+		if item.Metadata == "" {
+			continue
+		}
+		var meta map[string]interface{}
+		if err := json.Unmarshal([]byte(item.Metadata), &meta); err != nil {
+			continue
+		}
+
+		if meta["type"] != "workout" {
+			continue
+		}
+
+		level := int(meta["level"].(float64))
+		setsCount := int(meta["sets"].(float64))
+		reps := int(meta["reps"].(float64))
+		unit, _ := meta["unit"].(string)
+		modifier, _ := meta["modifier"].(string)
+		exercise, _ := meta["exercise"].(string)
+
+		sets = append(sets, model.WorkoutSet{
+			ExerciseName: exercise, Level: level, Sets: setsCount,
+			Reps: reps, Unit: unit, Modifier: modifier,
+		})
+	}
+
+	if len(sets) == 0 {
+		return nil
+	}
+
+	date := util.Now()
+	if todo.CompletedAt != nil {
+		date = *todo.CompletedAt
+	}
+
+	session := &model.WorkoutSession{
+		FamilyID: familyID,
+		UserID:   todo.AssigneeID,
+		Date:     date,
+		Note:     "待办自动生成: " + todo.Title,
+		Sets:     sets,
+	}
+	if err := s.workoutRepo.CreateSession(session); err != nil {
 		return err
 	}
+
+	return s.repo.GetDB().Model(todo).Update("workout_session_id", session.ID).Error
+}
+
+func (s *TodoService) generateNextFromTemplate(familyID uint, currentTodo *model.Todo) error {
+	tpl, err := s.repo.FindTemplateByID(familyID, currentTodo.TemplateID)
+	if err != nil || !tpl.Active {
+		return nil
+	}
+
+	hasPending, _ := s.repo.HasPendingInstance(familyID, currentTodo.TemplateID, currentTodo.ID)
 	if hasPending {
 		return nil
 	}
 
-	nextDue := calculateNextDueDate(
-		currentTodo.DueDate,
-		tpl.RepeatType,
-		tpl.RepeatInterval,
-		tpl.RepeatDaysOfWeek,
-		tpl.RepeatDaysOfMonth,
-	)
+	nextDue := calculateNextDueDate(currentTodo.DueDate, tpl.RepeatType, tpl.RepeatInterval, tpl.RepeatDaysOfWeek, tpl.RepeatDaysOfMonth)
 	if nextDue == nil {
 		return nil
 	}
@@ -617,8 +951,28 @@ func (s *TodoService) generateNextFromTemplate(familyID uint, currentTodo *model
 		IsCourseTask:        tpl.IsCourseTask,
 		LinkedCourseID:      tpl.LinkedCourseID,
 		DefaultNote:         tpl.DefaultNote,
+		TodoType:            tpl.TodoType,
 	}
-	return s.repo.CreateTodo(newTodo, tagIDs)
+	if err := s.repo.CreateTodo(newTodo, tagIDs); err != nil {
+		return err
+	}
+
+	// 如果是锻炼模板，解析动作并重新生成
+	if tpl.TodoType == "workout" && tpl.ItemTemplate != "" {
+		var exercises []string
+		if err := json.Unmarshal([]byte(tpl.ItemTemplate), &exercises); err == nil {
+			// 重新根据此时的最高等级生成
+			items, _ := s.buildWorkoutItems(familyID, tpl.AssigneeID, exercises)
+			if len(items) > 0 {
+				for i := range items {
+					items[i].TodoID = newTodo.ID
+				}
+				_ = s.itemRepo.CreateBatch(items)
+			}
+		}
+	}
+
+	return nil
 }
 
 func calculateNextDueDate(current *time.Time, repeatType string, interval int, daysOfWeek, daysOfMonth string) *time.Time {

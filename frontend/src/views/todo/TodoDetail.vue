@@ -112,6 +112,29 @@
             </span>
           </div>
 
+          <!-- ★ 子任务区域（新增） -->
+          <div v-if="todo.Items && todo.Items.length > 0" class="pt-2">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-semibold text-gray-700 flex items-center gap-2">
+                <span>📋 子任务清单</span>
+                <span class="text-xs font-normal text-gray-400">
+                  {{ completedCount }} / {{ todo.Items.length }}
+                </span>
+              </h3>
+              <!-- 进度条 -->
+              <div class="flex-1 max-w-[200px] h-1.5 bg-gray-100 rounded-full overflow-hidden ml-4">
+                <div class="h-full bg-purple-500 rounded-full transition-all duration-300"
+                  :style="{ width: (completedCount / todo.Items.length * 100) + '%' }"></div>
+              </div>
+            </div>
+
+            <TodoItemList :items="todo.Items" @toggle="handleToggleItem"/>
+
+            <div v-if="todo.Completed" class="mt-3 text-xs text-center text-green-600 bg-green-50 py-1.5 rounded-lg">
+              ✅ 所有子任务已完成，主待办已自动完成
+            </div>
+          </div>
+
           <!-- ⑥ 描述 -->
           <div v-if="todo.Description" class="pt-1">
             <div class="text-xs text-gray-400 mb-1.5 font-medium">📝 描述</div>
@@ -187,19 +210,14 @@ import { useRewardStore } from '@/stores/reward'
 import { listUsers, type User } from '@/api/auth'
 import { formatDateTime, formatRelativeDate } from '@/utils/date'
 import {
-  getTodo,
-  deleteTodo,
-  completeTodo,
-  uncompleteTodo,
-  abandonTodo,
-  unabandonTodo,
-  updateTodo,
-  type Todo,
+  getTodo, deleteTodo, completeTodo, uncompleteTodo, abandonTodo, unabandonTodo,
+  updateTodo, type Todo, toggleTodoItem, type TodoItem
 } from '@/api/todo'
 import { toast } from '@/composables/useToast'
 import { getPriorityInfo } from '@/utils/priority'
 import { getRepeatLabel } from '@/utils/repeat'
 import AttachmentPanel from '@/components/AttachmentPanel.vue'
+import TodoItemList from '@/components/TodoItemList.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -281,6 +299,12 @@ const abandonLabel = computed(() => {
     return todo.value.IsCourseTask ? '↩️ 撤销未上课' : '↩️ 恢复'
   }
   return todo.value.IsCourseTask ? '🚫 未上课' : '🚫 放弃'
+})
+
+// 计算已完成的子任务数
+const completedCount = computed(() => {
+  if (!todo.value?.Items) return 0
+  return todo.value.Items.filter((i: TodoItem) => i.Completed).length
 })
 
 // ============ 数据加载 ============
@@ -387,6 +411,28 @@ async function handleDelete() {
     router.push('/todos')
   } catch (error: any) {
     toast.error('删除失败：' + (error.message || '未知错误'))
+  }
+}
+
+// 处理子任务勾选
+async function handleToggleItem(item: TodoItem) {
+  if (!todo.value) return
+  try {
+    // 调用后端切换状态（后端内部会检查是否全部完成，并联动主待办）
+    await toggleTodoItem(todo.value.ID, item.ID)
+    
+    // 判断是否触发主完成
+    const wasCompleted = todo.value.Completed
+    
+    // 重新加载详情页数据
+    todo.value = await getTodo(todo.value.ID)
+
+    // 如果状态从"未完成"变成了"完成"
+    if (!wasCompleted && todo.value.Completed) {
+      toast.success('所有子任务已完成，待办已自动完成')
+    }
+  } catch (error: any) {
+    toast.error('操作失败：' + (error.message || '未知错误'))
   }
 }
 

@@ -54,6 +54,12 @@
             </span>
           </div>
 
+          <!-- 新增：子任务进度 -->
+          <span v-if="todo.Items && todo.Items.length > 0"
+            class="text-xs text-purple-600 bg-purple-50 px-1.5 py-0.5 rounded">
+            📋 {{todo.Items.filter(i => i.Completed).length}}/{{ todo.Items.length }}
+          </span>
+
           <div v-if="showAssignee" class="mt-1.5 text-xs text-gray-400 flex items-center gap-1">
             <span>👤</span>
             <span>{{ assigneeName }}</span>

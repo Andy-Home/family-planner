@@ -19,6 +19,30 @@
 
         <!-- 表单 -->
         <div v-else class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 space-y-5">
+
+            <!-- 待办类型选择（仅新建时显示，编辑时不允许改类型） -->
+            <div v-if="isNew" class="flex items-center gap-4">
+                <label class="w-20 text-right text-sm font-medium text-gray-700 flex-shrink-0">类型</label>
+                <div class="flex-1 flex gap-2">
+                    <button type="button" @click="setTodoType('normal')" :class="[
+                        'flex-1 py-2.5 rounded-xl text-sm font-medium border-2 transition',
+                        form.TodoType === 'normal'
+                            ? 'bg-purple-600 text-white border-purple-600 shadow-sm'
+                            : 'bg-white text-gray-600 border-gray-200 hover:border-purple-300',
+                    ]">
+                        📝 普通待办
+                    </button>
+                    <button type="button" @click="setTodoType('workout')" :class="[
+                        'flex-1 py-2.5 rounded-xl text-sm font-medium border-2 transition',
+                        form.TodoType === 'workout'
+                            ? 'bg-purple-600 text-white border-purple-600 shadow-sm'
+                            : 'bg-white text-gray-600 border-gray-200 hover:border-purple-300',
+                    ]">
+                        🏋️ 锻炼待办
+                    </button>
+                </div>
+            </div>
+
             <!-- 标题 -->
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1">
@@ -33,6 +57,63 @@
                 <label class="block text-sm font-medium text-gray-700 mb-1">描述</label>
                 <textarea v-model="form.Description" rows="4" placeholder="补充说明（可选）"
                     class="w-full rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 p-3 text-base"></textarea>
+            </div>
+
+            <!-- ============ 普通待办：子任务编辑区 ============ -->
+            <div v-if="form.TodoType === 'normal'" class="flex items-start gap-4">
+                <label class="w-20 text-right text-sm font-medium text-gray-700 flex-shrink-0 pt-2">子任务</label>
+                <div class="flex-1 space-y-2">
+                    <!-- 列表渲染，支持删除 -->
+                    <div v-if="normalItems.length > 0" class="space-y-1.5 mb-2">
+                        <div v-for="(item, idx) in normalItems" :key="idx"
+                            class="flex items-center gap-2 p-2 bg-gray-50 rounded-lg">
+                            <!-- 内容可编辑 -->
+                            <input v-model="item.Title" type="text"
+                                class="flex-1 bg-transparent border-b border-gray-200 text-sm focus:outline-none focus:border-purple-400 p-1" />
+                            <button @click="normalItems.splice(idx, 1)"
+                                class="text-red-400 hover:text-red-600 text-sm">✕</button>
+                        </div>
+                    </div>
+                    <!-- 新增输入框 -->
+                    <div class="flex items-center gap-2">
+                        <input v-model="newItemTitle" type="text" placeholder="添加子任务，如：西红柿" @keyup.enter="addNormalItem"
+                            class="flex-1 rounded-xl border-gray-200 p-2.5 text-sm" />
+                        <button @click="addNormalItem" type="button"
+                            class="px-4 py-2.5 rounded-xl bg-gray-100 text-gray-700 text-sm hover:bg-gray-200 transition">添加</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============ 锻炼待办：动作与组数编辑区 ============ -->
+            <div v-if="form.TodoType === 'workout'" class="flex items-start gap-4">
+                <label class="w-20 text-right text-sm font-medium text-gray-700 flex-shrink-0 pt-2">动作清单</label>
+                <div class="flex-1 space-y-3">
+                    <!-- 已选动作与组数列表 -->
+                    <div v-if="workoutItems.length > 0" class="space-y-2 mb-2">
+                        <div v-for="(item, idx) in workoutItems" :key="idx"
+                            class="flex items-center gap-2 p-2 bg-gray-50 rounded-lg">
+                            <span class="text-sm font-medium text-purple-700 w-16">{{ item.Exercise }}</span>
+                            <input v-model.number="item.Sets" type="number" min="1"
+                                class="w-16 border rounded p-1 text-center text-sm" placeholder="组数" />
+                            <span class="text-gray-400">×</span>
+                            <input v-model.number="item.Reps" type="number" min="1"
+                                class="w-16 border rounded p-1 text-center text-sm" placeholder="次数" />
+                            <span class="text-gray-500 text-xs">{{ item.Unit === 'seconds' ? '秒' : '个' }}</span>
+                            <button @click="workoutItems.splice(idx, 1)"
+                                class="text-red-400 hover:text-red-600 text-sm ml-auto">✕</button>
+                        </div>
+                    </div>
+
+                    <!-- 选择新动作 -->
+                    <div class="flex flex-wrap gap-2">
+                        <button v-for="ex in EXERCISES" :key="ex" type="button" @click="toggleExercise(ex)"
+                            :class="['px-3 py-1.5 rounded-lg text-sm font-medium border transition',
+                                selectedExercises.includes(ex) ? 'bg-purple-600 text-white border-purple-600' : 'bg-white text-gray-600 border-gray-200']">
+                            + {{ ex }}
+                        </button>
+                    </div>
+                    <p class="text-xs text-gray-400">💡 勾选动作后，后端会自动生成热身和正式组。你可以在上方修改组数和次数</p>
+                </div>
             </div>
 
             <!-- 优先级 -->
@@ -191,31 +272,22 @@ import { useAuthStore } from '@/stores/auth'
 import { useTodoStore } from '@/stores/todo'
 import { useRewardStore } from '@/stores/reward'
 import { listUsers, type User } from '@/api/auth'
-import {
-    getTodo,
-    createTodo,
-    updateTodo,
-    createTemplate,
-    type Todo,
-} from '@/api/todo'
+import { getTodo, createTodo, updateTodo, createTemplate, type Todo, type TodoItemPayload } from '@/api/todo'
+import { listAllCourses, getCoursesByChild, type Course } from '@/api/course'
 import { toast } from '@/composables/useToast'
 import { PRIORITIES } from '@/utils/priority'
-import {
-    emptyRepeatForm,
-    validateRepeatForm,
-    getRepeatLabel,
-    type RepeatForm,
-} from '@/utils/repeat'
+import { emptyRepeatForm, validateRepeatForm, getRepeatLabel, type RepeatForm } from '@/utils/repeat'
 import DatePicker from '@/components/DatePicker.vue'
 import RepeatPicker from '@/components/RepeatPicker.vue'
 import AttachmentPanel from '@/components/AttachmentPanel.vue'
-import { getCoursesByChild, type Course } from '@/api/course'
 
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 const store = useTodoStore()
 const rewardStore = useRewardStore()
+// 动作列表（与后端一致）
+const EXERCISES = ['俯卧撑', '举腿', '引体向上', '深蹲', '桥', '倒立撑']
 
 const courses = ref<Course[]>([])
 const isNew = computed(() => route.path === '/todos/new')
@@ -223,6 +295,7 @@ const loading = ref(false)
 const saving = ref(false)
 const todo = ref<Todo | null>(null)
 const familyUsers = ref<User[]>([])
+const assigneeCourses = ref<Course[]>([])
 
 const currentUserId = computed(() => auth.user?.ID || 0)
 
@@ -247,6 +320,7 @@ const repeatLabel = computed(() => {
 const form = ref({
     Title: '',
     Description: '',
+    TodoType: 'normal',
     Priority: 2,
     CategoryID: 0,
     TagIDs: [] as number[],
@@ -260,11 +334,76 @@ const form = ref({
 
 const repeatForm = ref<RepeatForm>(emptyRepeatForm())
 
+// 普通待办子任务
+const newItemTitle = ref('')
+const normalItems = ref<TodoItemPayload[]>([])
+const workoutItems = ref<{ Exercise: string; Sets: number; Reps: number; Unit: string }[]>([])
+
+// 锻炼待办选中的动作
+const selectedExercises = ref<string[]>([])
+
+
+// 切换类型
+function setTodoType(type: string) {
+    form.value.TodoType = type
+    // 清空另一类型的专属数据
+    if (type === 'normal') {
+        selectedExercises.value = []
+    } else {
+        normalItems.value = []
+        form.value.IsCourseTask = false // 锻炼待办不支持课程联动
+    }
+}
+
+// 普通子任务操作
+function addNormalItem() {
+    const title = newItemTitle.value.trim()
+    if (!title) return
+    normalItems.value.push({ Title: title })
+    newItemTitle.value = ''
+}
+
+// 锻炼动作操作
+function toggleExercise(ex: string) {
+    const idx = selectedExercises.value.indexOf(ex)
+    if (idx >= 0) selectedExercises.value.splice(idx, 1)
+    else selectedExercises.value.push(ex)
+}
+
+// 根据当前承担人加载可选的课程（用于课程待办）
+watch(
+    () => form.value.AssigneeID,
+    async (newId) => {
+        if (form.value.IsCourseTask && newId) {
+            try {
+                assigneeCourses.value = await listAllCourses().then(courses => courses.filter(c => c.ChildUserID === newId))
+                if (!assigneeCourses.value.find(c => c.ID === form.value.LinkedCourseID)) {
+                    form.value.LinkedCourseID = 0
+                }
+            } catch (e) {
+                console.error(e)
+            }
+        }
+    }
+)
+
+// 定义 Workout Metadata 的类型
+interface WorkoutMeta {
+  type: string
+  exercise: string
+  sets: number
+  reps: number
+  unit: string
+  modifier?: string
+  level?: number
+}
+
 function initFormFromTodo(t: Todo | null) {
     if (t) {
         form.value = {
             Title: t.Title,
             Description: t.Description || '',
+            TodoType: t.TodoType || 'normal',
             Priority: t.Priority,
             CategoryID: t.CategoryID || 0,
             TagIDs: (t.Tags || []).map(tag => tag.ID),
@@ -275,10 +414,30 @@ function initFormFromTodo(t: Todo | null) {
             LinkedCourseID: t.LinkedCourseID ?? 0,
             DefaultNote: t.DefaultNote || '',
         }
+        // 编辑模式下，如果后端没返回 Items，暂时不处理
+        if (t.Items && t.Items.length > 0) {
+            if (t.TodoType === 'workout') {
+                // 解析锻炼数据
+                workoutItems.value = t.Items.map(item => {
+                    let meta = {} as WorkoutMeta 
+                    try { meta = JSON.parse(item.Metadata) } catch (e) { }
+                    return {
+                        Exercise: meta.exercise || '未知',
+                        Sets: meta.sets || 1,
+                        Reps: meta.reps || 10,
+                        Unit: meta.unit || 'reps'
+                    }
+                })
+            } else {
+                // 普通任务
+                normalItems.value = t.Items.map(item => ({ Title: item.Title }))
+            }
+        }
     } else {
         form.value = {
             Title: '',
             Description: '',
+            TodoType: 'normal',
             Priority: 2,
             CategoryID: 0,
             TagIDs: [],
@@ -358,19 +517,37 @@ function toggleTag(id: number) {
 }
 
 function handleCancel() {
-    if (isNew.value) {
-        router.push('/todos')
-    } else if (todo.value) {
-        router.push(`/todos/${todo.value.ID}`)
-    } else {
-        router.push('/todos')
-    }
+    if (isNew.value) router.push('/todos')
+    else if (todo.value) router.push(`/todos/${todo.value.ID}`)
 }
 
 async function handleSave() {
     if (!form.value.Title.trim()) {
         toast.warning('请输入标题')
         return
+    }
+    if (form.value.TodoType === 'workout' && selectedExercises.value.length === 0) {
+        toast.warning('请至少选择一个锻炼动作')
+        return
+    }
+
+    let submitItems: TodoItemPayload[] = []
+
+    if (form.value.TodoType === 'workout') {
+        // 锻炼任务：把用户修改后的组数和次数传给后端
+        submitItems = workoutItems.value.map(w => ({
+            Title: w.Exercise,
+            Metadata: JSON.stringify({
+                type: 'workout',
+                exercise: w.Exercise,
+                sets: w.Sets,
+                reps: w.Reps,
+                unit: w.Unit
+            })
+        }))
+    } else {
+        // 普通任务
+        submitItems = normalItems.value
     }
 
     const baseData: any = {
@@ -385,6 +562,8 @@ async function handleSave() {
         IsCourseTask: form.value.IsCourseTask,
         LinkedCourseID: form.value.IsCourseTask ? form.value.LinkedCourseID : 0,
         DefaultNote: form.value.IsCourseTask ? form.value.DefaultNote : '',
+        TodoType: form.value.TodoType,
+        Items: submitItems,
     }
 
     if (canEditRepeat.value && repeatForm.value.RepeatType !== 'none') {
@@ -403,17 +582,35 @@ async function handleSave() {
     try {
         if (isNew.value) {
             if (repeatForm.value.RepeatType !== 'none') {
+                // 重复任务（模板）
+                const err = validateRepeatForm(repeatForm.value)
+                if (err) { toast.warning(err); saving.value = false; return }
+
                 await createTemplate({
                     ...baseData,
+                    RepeatType: repeatForm.value.RepeatType,
+                    RepeatInterval: repeatForm.value.RepeatInterval,
+                    RepeatDaysOfWeek: repeatForm.value.RepeatDaysOfWeek,
+                    RepeatDaysOfMonth: repeatForm.value.RepeatDaysOfMonth,
                     StartDate: baseData.DueDate,
+                    // 如果是锻炼，传动作名；如果是普通，暂不支持带子任务的模板
+                    Exercises: form.value.TodoType === 'workout' ? selectedExercises.value : [],
                 })
                 toast.success('重复任务已创建')
             } else {
-                await createTodo(baseData)
+                // 一次性任务
+                await createTodo({
+                    ...baseData,
+                    // 普通任务传 Items，锻炼任务把选中的动作作为 Items 的 Title 传给后端处理
+                    Items: form.value.TodoType === 'workout'
+                        ? selectedExercises.value.map(ex => ({ Title: ex }))
+                        : normalItems.value,
+                })
                 toast.success('已创建')
             }
             router.push('/todos')
         } else if (todo.value) {
+            // 编辑模式暂时不支持修改子任务（可以后续加）
             await updateTodo(todo.value.ID, baseData)
             toast.success('已保存')
             router.push(`/todos/${todo.value.ID}`)
