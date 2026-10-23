@@ -522,7 +522,24 @@ func (s *TodoService) AbandonTodo(familyID, currentUserID, id uint, abandoned bo
 	if todo.CreatorID != currentUserID && todo.AssigneeID != currentUserID {
 		return errors.New("无权操作该待办")
 	}
-	return s.repo.AbandonTodo(familyID, id, abandoned)
+
+	// 状态没有变化则直接返回
+	if todo.Abandoned == abandoned {
+		return nil
+	}
+
+	// 更新状态
+	if err := s.repo.AbandonTodo(familyID, id, abandoned); err != nil {
+		return err
+	}
+
+	// ★ 修复：如果是“标记未上课/放弃”，且属于重复任务，需要推进任务链
+	if abandoned && todo.TemplateID > 0 {
+		// 触发下一个任务的生成
+		_ = s.generateNextFromTemplate(familyID, todo)
+	}
+
+	return nil
 }
 
 func (s *TodoService) ToggleItem(familyID, userID, todoID, itemID uint) error {

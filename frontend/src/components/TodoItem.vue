@@ -87,7 +87,7 @@
             {{ todo.Category.Name }}
           </span>
 
-          <template v-if="isOverdue">
+          <template v-if="isOverdue && !todo.Abandoned && !todo.Completed">
             <button @click.stop="$emit('postpone', todo)"
               class="text-xs text-orange-500 hover:text-orange-600 hover:bg-orange-50 transition px-2 py-1 rounded-md flex items-center gap-0.5 whitespace-nowrap"
               title="顺延到今天">
@@ -182,7 +182,18 @@ const overdueDays = computed(() => {
   return diff > 0 ? diff : 0
 })
 
-const isOverdue = computed(() => overdueDays.value > 0)
+const isOverdue = computed(() => {
+  // ★ 修复：已完成 或 已放弃 的任务，都不算逾期
+  if (!props.todo.DueDate || props.todo.Completed || props.todo.Abandoned) {
+    return false
+  }
+  const due = new Date(props.todo.DueDate)
+  due.setHours(0, 0, 0, 0)
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  return due < today
+})
+
 const barColor = computed(() => {
   if (props.todo.Abandoned) return '#9ca3af'
   if (isOverdue.value) return '#ef4444'
