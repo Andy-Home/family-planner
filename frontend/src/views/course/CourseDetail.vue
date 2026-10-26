@@ -294,9 +294,9 @@ import {
   toLocalDateString,
   formatDateOnly
 } from '@/utils/date'
-import Modal from '@/components/Modal.vue'
-import DatePicker from '@/components/DatePicker.vue'
-import TransactionEditModal from '@/components/TransactionEditModal.vue'
+import Modal from '@/components/ui/Modal.vue'
+import DatePicker from '@/components/ui/DatePicker.vue'
+import TransactionEditModal from '@/views/course/components/TransactionEditModal.vue'
 import {
   getTransactionTypeLabel,
   getTransactionTypeColor,
@@ -450,7 +450,13 @@ const handlePurchase = async () => {
   const id = Number(route.params.id)
   const { count, type, price, date, note } = purchaseForm.value
   if (!id || count <= 0) return
-  await addHours(id, count, type, type === 'add' ? price : 0, note, date)
+  await addHours(id, {
+    AddAmount: 10,
+    TransType:type,
+    PaidAmount: type === 'add' ? price : 0,
+    Note: note,
+    TransactionDate: date
+  })
   await store.loadCourseDetail(id)
   await loadTransactions()
   showPurchaseModal.value = false
@@ -474,7 +480,11 @@ const handleConsume = async () => {
   const id = Number(route.params.id)
   const { count, date, note } = consumeForm.value
   if (!id || count <= 0 || !date) return
-  await consumeHours(id, count, note, date)
+  await consumeHours(id, {
+    ConsumeAmount: count,
+    Note: note,
+    TransactionDate: date
+  })
   await store.loadCourseDetail(id)
   await loadTransactions()
   showConsumeModal.value = false

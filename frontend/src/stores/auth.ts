@@ -1,11 +1,10 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { login as apiLogin, register as apiRegister, getMe, type User } from '@/api/auth'
-
-const TOKEN_KEY = 'family_token'
+import { getStoredToken, setStoredToken, clearStoredToken } from '@/api/client'
 
 export const useAuthStore = defineStore('auth', () => {
-  const token = ref<string>(localStorage.getItem(TOKEN_KEY) || '')
+  const token = ref<string>(getStoredToken() ?? '')
   const user = ref<User | null>(null)
   const permissions = ref<string[]>([])
 
@@ -13,8 +12,8 @@ export const useAuthStore = defineStore('auth', () => {
 
   const setToken = (t: string) => {
     token.value = t
-    if (t) localStorage.setItem(TOKEN_KEY, t)
-    else localStorage.removeItem(TOKEN_KEY)
+    if (t) setStoredToken(t)
+    else clearStoredToken()
   }
 
   const login = async (username: string, password: string) => {

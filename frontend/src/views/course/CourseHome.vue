@@ -182,10 +182,10 @@ import {
   deleteCourse,
 } from '@/api/course'
 import { listUsers, type User } from '@/api/auth'
-import CourseCard from '@/components/CourseCard.vue'
-import Modal from '@/components/Modal.vue'
-import DatePicker from '@/components/DatePicker.vue'
-import type { Course, CourseTransaction } from '@/api/course'
+import CourseCard from '@/views/course/components/CourseCard.vue'
+import Modal from '@/components/ui/Modal.vue'
+import DatePicker from '@/components/ui/DatePicker.vue'
+import type { Course, CourseTransaction, CourseType } from '@/api/course'
 import { formatDateOnly } from '@/utils/date'
 
 const router = useRouter()
@@ -196,18 +196,28 @@ const recentRecords = ref<CourseTransaction[]>([])
 const loading = ref(false)
 
 const filterChildId = ref(0)
-const filterRemaining = ref('all')
-const filterType = ref('all') 
+type RemainingFilter = 'all' | 'sufficient' | 'low' | 'empty'
+const filterRemaining = ref<RemainingFilter>('all')
+const filterType = ref<'all' | CourseType>('all')
 
 // ============ 加载 ============
 
 async function loadCourses() {
   loading.value = true
   try {
+    // 'all' 是前端占位值，转 undefined；合法值收窄为 CourseType
+    const typeParam: CourseType | undefined =
+      filterType.value === 'hourly' || filterType.value === 'period'
+        ? filterType.value
+        : undefined
+
+    const remainingParam =
+      filterRemaining.value === 'all' ? undefined : filterRemaining.value
+
     courses.value = await getCourses(
       filterChildId.value || undefined,
-      filterRemaining.value,
-      filterType.value,
+      remainingParam,
+      typeParam,
     )
   } catch (e: any) {
     toast.error('加载失败：' + (e.message || '未知错误'))
@@ -225,20 +235,24 @@ async function loadChildUsers() {
 }
 
 async function loadRecentRecords() {
-  const all: CourseTransaction[] = []
-  for (const c of courses.value) {
-    try {
-      const res = await getTransactions(c.ID)
-      all.push(...res)
-    } catch {
-      // ignore
-    }
+  if (courses.value.length === 0) {
+    recentRecords.value = []
+    return
   }
-  all.sort(
-    (a, b) =>
-      new Date(b.TransactionDate).getTime() - new Date(a.TransactionDate).getTime()
-  )
-  recentRecords.value = all.slice(0, 10)
+
+  try {
+    // 并发请求所有课程的交易记录，如果某个失败则返回空数组
+    const results = await Promise.all(
+      courses.value.map((c) => getTransactions(c.ID).catch(() => [])),
+    )
+    const all = results.flat()
+    
+    // 按时间倒序
+    all.sort((a, b) => new Date(b.TransactionDate).getTime() - new Date(a.TransactionDate).getTime())
+    recentRecords.value = all.slice(0, 10)
+  } catch (e) {
+    console.error('加载最近记录失败', e)
+  }
 }
 
 // ============ 过滤变化 ============
@@ -275,7 +289,12 @@ async function handlePurchase() {
     return
   }
   try {
-    await addHours(id, count, 'add', price, note)
+    await addHours(id, {
+      AddAmount: count,
+      TransType: 'add',
+      PaidAmount: price,
+      Note: note,
+    })
     toast.success('已增加课时')
     showPurchaseModal.value = false
     await loadCourses()
@@ -311,7 +330,11 @@ async function handleConsume() {
     return
   }
   try {
-    await consumeHours(id, count, note, date)
+    await consumeHours(id, {
+      ConsumeAmount: count,
+      Note: note,
+      TransactionDate: date
+    })
     toast.success('已消耗课时')
     showConsumeModal.value = false
     await loadCourses()

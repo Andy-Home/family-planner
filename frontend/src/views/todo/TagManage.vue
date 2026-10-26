@@ -57,7 +57,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
-import Modal from '@/components/Modal.vue'
+import Modal from '@/components/ui/Modal.vue'
 import { listTags, createTag, updateTag, deleteTag, type TodoTag } from '@/api/todo'
 import { toast } from '@/composables/useToast'
 

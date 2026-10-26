@@ -1,46 +1,29 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 
-import Home from '@/views/home/Home.vue'
-import Login from '@/views/auth/Login.vue'
-import Register from '@/views/auth/Register.vue'
-import CourseHome from '@/views/course/CourseHome.vue'
-import CourseAdd from '@/views/course/CourseAdd.vue'
-import CourseDetail from '@/views/course/CourseDetail.vue'
-import RecordsView from '@/views/course/RecordsView.vue'
-import WorkoutHome from '@/views/workout/WorkoutHome.vue'
-import UserManage from '@/views/user/UserManage.vue'
-import TodoHome from '@/views/todo/TodoHome.vue'
-import TodoList from '@/views/todo/TodoList.vue'
-import CategoryManage from '@/views/todo/CategoryManage.vue'
-import TagManage from '@/views/todo/TagManage.vue'
-import TodoDetail from '@/views/todo/TodoDetail.vue'
-import TodoEdit from '@/views/todo/TodoEdit.vue'
-import RewardSettings from '@/views/reward/RewardSettings.vue'
-import RewardHome from '@/views/reward/RewardHome.vue'
-import ApprovalCenter from '@/views/approval/ApprovalCenter.vue'
-
 const routes = [
-  { path: '/login', name: 'Login', component: Login, meta: { public: true } },
-  { path: '/register', name: 'Register', component: Register, meta: { public: true } },
-  { path: '/', name: 'Home', component: Home },
-  { path: '/courses', name: 'CourseHome', component: CourseHome },
-  { path: '/courses/add', name: 'CourseAdd', component: CourseAdd },
-  { path: '/courses/:id', name: 'CourseDetail', component: CourseDetail },
-  { path: '/records', name: 'Records', component: RecordsView },
-  { path: '/workouts', name: 'WorkoutHome', component: WorkoutHome },
-  { path: '/settings/users', name: 'UserManage', component: UserManage, meta: { permission: 'admin:users' } },
-  { path: '/todos', name: 'TodoHome', component: TodoHome },
-  { path: '/todos', name: 'TodoHome', component: TodoHome },
-  { path: '/todos/all', name: 'TodoList', component: TodoList },
-  { path: '/todos/new', name: 'TodoNew', component: TodoEdit },
-  { path: '/todos/:id/edit', name: 'TodoEdit', component: TodoEdit },  // 放在 :id 之前
-  { path: '/todos/:id', name: 'TodoDetail', component: TodoDetail },
-  { path: '/todos/categories', name: 'CategoryManage', component: CategoryManage },
-  { path: '/todos/tags', name: 'TagManage', component: TagManage },
-  { path: '/settings/rewards', name: 'RewardSettings', component: RewardSettings, meta: { permission: 'reward:manage' } },
-  { path: '/rewards', name: 'RewardHome', component: RewardHome },
-  { path: '/approvals', name: 'ApprovalCenter', component: ApprovalCenter, meta: { permission: 'course:confirm' } },
+  { path: '/login', name: 'Login', component: () => import('@/views/auth/Login.vue'), meta: { public: true } },
+  { path: '/register', name: 'Register', component: () => import('@/views/auth/Register.vue'), meta: { public: true } },
+  { path: '/', name: 'Home', component: () => import('@/views/home/Home.vue') },
+  { path: '/courses', name: 'CourseHome', component: () => import('@/views/course/CourseHome.vue') },
+  { path: '/courses/add', name: 'CourseAdd', component: () => import('@/views/course/CourseAdd.vue') },
+  { path: '/courses/:id', name: 'CourseDetail', component: () => import('@/views/course/CourseDetail.vue') },
+  { path: '/records', name: 'Records', component: () => import('@/views/course/RecordsView.vue') },
+  { path: '/workouts', name: 'WorkoutHome', component: () => import('@/views/workout/WorkoutHome.vue') },
+  { path: '/settings/users', name: 'UserManage', component: () => import('@/views/user/UserManage.vue'), meta: { permission: 'admin:users' } },
+
+  // 静态路径必须放在动态 /todos/:id 之前
+  { path: '/todos', name: 'TodoHome', component: () => import('@/views/todo/TodoHome.vue') },
+  { path: '/todos/all', name: 'TodoList', component: () => import('@/views/todo/TodoList.vue') },
+  { path: '/todos/new', name: 'TodoNew', component: () => import('@/views/todo/TodoEdit.vue') },
+  { path: '/todos/categories', name: 'CategoryManage', component: () => import('@/views/todo/CategoryManage.vue') },
+  { path: '/todos/tags', name: 'TagManage', component: () => import('@/views/todo/TagManage.vue') },
+  { path: '/todos/:id/edit', name: 'TodoEdit', component: () => import('@/views/todo/TodoEdit.vue') },
+  { path: '/todos/:id', name: 'TodoDetail', component: () => import('@/views/todo/TodoDetail.vue') },
+
+  { path: '/settings/rewards', name: 'RewardSettings', component: () => import('@/views/reward/RewardSettings.vue'), meta: { permission: 'reward:manage' } },
+  { path: '/rewards', name: 'RewardHome', component: () => import('@/views/reward/RewardHome.vue') },
+  { path: '/approvals', name: 'ApprovalCenter', component: () => import('@/views/approval/ApprovalCenter.vue'), meta: { permission: 'course:confirm' } },
   { path: '/pending-consumptions', redirect: '/approvals' },
   { path: '/rewards/confirm', redirect: '/approvals' },
   { path: '/:pathMatch(.*)*', redirect: '/' },
@@ -67,14 +50,13 @@ router.beforeEach(async (to) => {
 
   const isChild = auth.user?.Role === 'child'
 
-  // ===== 新增：/rewards 只给 child =====
+  // /rewards 只给 child
   const isRewardsRoute = to.path === '/rewards'
   if (isRewardsRoute && !isChild) {
     return '/'
   }
-  // ===== 结束新增 =====
 
-  // child 路由限制（原有）
+  // child 路由限制
   const CHILD_ALLOWED = [
     '/todos',
     '/todos/all',
@@ -84,8 +66,8 @@ router.beforeEach(async (to) => {
     '/rewards',
   ]
   if (isChild) {
-    const allowed = CHILD_ALLOWED.some(p =>
-      to.path === p || to.path.startsWith(p + '/')
+    const allowed = CHILD_ALLOWED.some(
+      (p) => to.path === p || to.path.startsWith(p + '/'),
     )
     const isTodoDetail = /^\/todos\/[^/]+(\/edit)?$/.test(to.path)
     if (!allowed && !isTodoDetail) {

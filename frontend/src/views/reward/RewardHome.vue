@@ -198,7 +198,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useRewardStore } from '@/stores/reward'
 import { redeem, useCredit, type RedemptionRule } from '@/api/credit'
 import { toast } from '@/composables/useToast'
-import RewardIcon from '@/components/RewardIcon.vue'
+import RewardIcon from '@/components/business/RewardIcon.vue'
 import { formatDateOnly } from '@/utils/date'
 
 const auth = useAuthStore()

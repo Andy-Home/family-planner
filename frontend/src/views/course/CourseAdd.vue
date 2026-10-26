@@ -200,7 +200,7 @@ import { useRouter } from 'vue-router'
 import { toast } from '@/composables/useToast'
 import { batchCreateCourse } from '@/api/course'
 import { listUsers, type User } from '@/api/auth'
-import DatePicker from '@/components/DatePicker.vue'
+import DatePicker from '@/components/ui/DatePicker.vue'
 
 const router = useRouter()
 

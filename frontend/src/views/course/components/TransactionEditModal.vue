@@ -63,9 +63,9 @@
 
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import Modal from './Modal.vue'
+import Modal from '@/components/ui/Modal.vue'
 import { updateTransaction, type CourseTransaction} from '@/api/course'
-import DatePicker from '@/components/DatePicker.vue'
+import DatePicker from '@/components/ui/DatePicker.vue'
 import { toast } from '@/composables/useToast'
 
 const props = defineProps<{

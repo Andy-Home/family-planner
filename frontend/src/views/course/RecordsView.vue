@@ -281,7 +281,7 @@ import {
   deleteVisit,
 } from '@/api/course'
 import { listUsers, type User } from '@/api/auth'
-import TransactionEditModal from '@/components/TransactionEditModal.vue'
+import TransactionEditModal from '@/views/course/components/TransactionEditModal.vue'
 import {
   getTransactionTypeLabel,
 } from '@/utils/transaction'

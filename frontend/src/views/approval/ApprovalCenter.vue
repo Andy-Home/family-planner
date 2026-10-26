@@ -63,8 +63,8 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import PendingConsumptionsPanel from '@/components/PendingConsumptionsPanel.vue'
-import CreditConfirmPanel from '@/components/CreditConfirmPanel.vue'
+import PendingConsumptionsPanel from '@/views/approval/components/PendingConsumptionsPanel.vue'
+import CreditConfirmPanel from '@/views/approval/components/CreditConfirmPanel.vue'
 import { getApprovalCount } from '@/api/approval'
 
 const tab = ref<'consumptions' | 'credits'>('consumptions')

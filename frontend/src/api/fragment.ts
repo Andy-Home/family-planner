@@ -1,4 +1,4 @@
-import api from './index'
+import api from './client'
 
 export interface FragmentType {
   ID: number
@@ -37,39 +37,61 @@ export interface FragmentBalance {
   Amount: number
 }
 
-// 碎片类型
+// ============ 请求 payload ============
+
+export interface FragmentTypePayload {
+  Name: string
+  Icon?: string
+  IconURL?: string
+  Color?: string
+}
+
+export interface FragmentRulePayload {
+  TodoTemplateID: number
+  FragmentTypeID: number
+  AmountPerCompletion?: number
+}
+
+export interface AwardFragmentPayload {
+  ChildUserID: number
+  FragmentTypeID: number
+  Amount: number
+  Note?: string
+}
+
+// ============ 碎片类型 ============
+
 export const listFragmentTypes = () => api.get<FragmentType[]>('/fragment-types')
-export const createFragmentType = (data: { Name: string; Icon?: string; IconURL?: string; Color?: string }) =>
+
+export const createFragmentType = (data: FragmentTypePayload) =>
   api.post<FragmentType>('/fragment-types', data)
-export const updateFragmentType = (id: number, data: { Name: string; Icon?: string; IconURL?: string; Color?: string }) =>
-  api.put(`/fragment-types/${id}`, data)
-export const deleteFragmentType = (id: number) => api.delete(`/fragment-types/${id}`)
 
-// 碎片规则
+export const updateFragmentType = (id: number, data: FragmentTypePayload) =>
+  api.put<void>(`/fragment-types/${id}`, data)
+
+export const deleteFragmentType = (id: number) => api.delete<void>(`/fragment-types/${id}`)
+
+// ============ 碎片规则 ============
+
 export const listFragmentRules = () => api.get<FragmentRule[]>('/fragment-rules')
-export const createFragmentRule = (data: {
-  TodoTemplateID: number
-  FragmentTypeID: number
-  AmountPerCompletion?: number
-}) => api.post<FragmentRule>('/fragment-rules', data)
-export const updateFragmentRule = (id: number, data: {
-  TodoTemplateID: number
-  FragmentTypeID: number
-  AmountPerCompletion?: number
-}) => api.put(`/fragment-rules/${id}`, data)
-export const deleteFragmentRule = (id: number) => api.delete(`/fragment-rules/${id}`)
 
-// 余额与流水
+export const createFragmentRule = (data: FragmentRulePayload) =>
+  api.post<FragmentRule>('/fragment-rules', data)
+
+export const updateFragmentRule = (id: number, data: FragmentRulePayload) =>
+  api.put<void>(`/fragment-rules/${id}`, data)
+
+export const deleteFragmentRule = (id: number) => api.delete<void>(`/fragment-rules/${id}`)
+
+// ============ 余额与流水 ============
+
 export const getFragmentBalances = (childUserId: number) =>
   api.get<FragmentBalance[]>('/fragments/balances', { params: { child_user_id: childUserId } })
+
 export const getFragmentLogs = (childUserId: number, typeId?: number, limit = 50) =>
   api.get<FragmentLog[]>('/fragments/logs', {
     params: { child_user_id: childUserId, type_id: typeId || 0, limit },
   })
 
-export const awardFragment = (data: {
-  ChildUserID: number
-  FragmentTypeID: number
-  Amount: number
-  Note?: string
-}) => api.post<FragmentLog>('/fragments/award', data)
+export const awardFragment = (data: AwardFragmentPayload) =>
+  api.post<FragmentLog>('/fragments/award', data)

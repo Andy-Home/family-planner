@@ -1,5 +1,4 @@
-import type { StringLiteralType } from 'typescript'
-import api from './index'
+import api from './client'
 
 // ============ 类型 ============
 
@@ -55,7 +54,7 @@ export interface Todo {
   IsCourseTask: boolean
   LinkedCourseID: number
   DefaultNote: string
-  TodoType: string 
+  TodoType: string
   HasAttachment?: boolean
   Template?: TodoTemplate | null
   Category?: TodoCategory | null
@@ -64,7 +63,9 @@ export interface Todo {
   CreatedAt: string
   UpdatedAt: string
 }
+
 export interface TodoFilter {
+  // query params 后端使用 snake_case
   status?: 'all' | 'pending' | 'completed' | 'abandoned'
   category_id?: number
   tag_id?: number
@@ -108,36 +109,9 @@ export interface TodoAttachment {
   CreatedAt: string
 }
 
-// ============ 分类 ============
+// ============ 请求 payload ============
 
-export const listCategories = () => api.get<TodoCategory[]>('/todo-categories')
-
-export const createCategory = (data: Partial<TodoCategory>) =>
-  api.post<TodoCategory>('/todo-categories', data)
-
-export const updateCategory = (id: number, data: Partial<TodoCategory>) =>
-  api.put(`/todo-categories/${id}`, data)
-
-export const deleteCategory = (id: number) => api.delete(`/todo-categories/${id}`)
-
-// ============ 标签 ============
-
-export const listTags = () => api.get<TodoTag[]>('/todo-tags')
-
-export const createTag = (data: { Name: string; Color?: string }) =>
-  api.post<TodoTag>('/todo-tags', data)
-
-export const updateTag = (id: number, data: { Name: string; Color?: string }) =>
-  api.put<TodoTag>(`/todo-tags/${id}`, data)
-
-export const deleteTag = (id: number) => api.delete(`/todo-tags/${id}`)
-
-// ============ TODO ============
-
-export const listTodos = (filter?: TodoFilter) =>
-  api.get<Todo[]>('/todos', { params: filter || {} })
-
-export const createTodo = (data: {
+export interface CreateTodoPayload {
   Title: string
   Description?: string
   CategoryID?: number
@@ -150,35 +124,26 @@ export const createTodo = (data: {
   LinkedCourseID?: number
   DefaultNote?: string
   TodoType?: string
-}) => api.post<Todo>('/todos', data)
+}
 
-export const getTodo = (id: number) => api.get<Todo>(`/todos/${id}`)
+export type UpdateTodoPayload = Partial<CreateTodoPayload>
 
-export const updateTodo = (id: number, data: Partial<Todo>) =>
-  api.put(`/todos/${id}`, data)
+export interface CreateCategoryPayload {
+  Name: string
+  Color?: string
+  Icon?: string
+  SortOrder?: number
+  IsDefault?: boolean
+}
 
-export const deleteTodo = (id: number) => api.delete(`/todos/${id}`)
+export type UpdateCategoryPayload = Partial<CreateCategoryPayload>
 
-export const completeTodo = (id: number) => api.patch(`/todos/${id}/complete`)
+export interface TagPayload {
+  Name: string
+  Color?: string
+}
 
-export const uncompleteTodo = (id: number) => api.patch(`/todos/${id}/uncomplete`)
-
-export const abandonTodo = (id: number) => api.patch(`/todos/${id}/abandon`)
-
-export const unabandonTodo = (id: number) => api.patch(`/todos/${id}/unabandon`)
-
-// 切换子任务状态
-export const toggleTodoItem = (todoId: number, itemId: number) => 
-  api.patch(`/todos/${todoId}/items/${itemId}/toggle`)
-
-export const updateTodoItem = (todoId: number, itemId: number, data: { Title?: string; Metadata?: string }) =>
-  api.put(`/todos/${todoId}/items/${itemId}`, data)
-
-// ============ 模板 ============
-
-export const listTemplates = () => api.get<TodoTemplate[]>('/todo-templates')
-
-export const createTemplate = (data: {
+export interface CreateTemplatePayload {
   Title: string
   Description?: string
   CategoryID?: number
@@ -193,15 +158,74 @@ export const createTemplate = (data: {
   PointsPerCompletion?: number
   IsCourseTask?: boolean
   LinkedCourseID?: number
-  DefaultNote?: StringLiteralType
+  DefaultNote?: string
   TodoType?: string
   Exercises?: string[]
-}) => api.post<{ Template: TodoTemplate; Todo: Todo }>('/todo-templates', data)
+}
+
+// ============ 分类 ============
+
+export const listCategories = () => api.get<TodoCategory[]>('/todo-categories')
+
+export const createCategory = (data: CreateCategoryPayload) =>
+  api.post<TodoCategory>('/todo-categories', data)
+
+export const updateCategory = (id: number, data: UpdateCategoryPayload) =>
+  api.put<void>(`/todo-categories/${id}`, data)
+
+export const deleteCategory = (id: number) => api.delete<void>(`/todo-categories/${id}`)
+
+// ============ 标签 ============
+
+export const listTags = () => api.get<TodoTag[]>('/todo-tags')
+
+export const createTag = (data: TagPayload) => api.post<TodoTag>('/todo-tags', data)
+
+export const updateTag = (id: number, data: TagPayload) =>
+  api.put<void>(`/todo-tags/${id}`, data)
+
+export const deleteTag = (id: number) => api.delete<void>(`/todo-tags/${id}`)
+
+// ============ TODO ============
+
+export const listTodos = (filter?: TodoFilter) =>
+  api.get<Todo[]>('/todos', { params: filter ?? {} })
+
+export const createTodo = (data: CreateTodoPayload) => api.post<Todo>('/todos', data)
+
+export const getTodo = (id: number) => api.get<Todo>(`/todos/${id}`)
+
+export const updateTodo = (id: number, data: UpdateTodoPayload) =>
+  api.put<Todo>(`/todos/${id}`, data)
+
+export const deleteTodo = (id: number) => api.delete<void>(`/todos/${id}`)
+
+export const completeTodo = (id: number) => api.patch<void>(`/todos/${id}/complete`)
+
+export const uncompleteTodo = (id: number) => api.patch<void>(`/todos/${id}/uncomplete`)
+
+export const abandonTodo = (id: number) => api.patch<void>(`/todos/${id}/abandon`)
+
+export const unabandonTodo = (id: number) => api.patch<void>(`/todos/${id}/unabandon`)
+
+// 切换子任务状态
+export const toggleTodoItem = (todoId: number, itemId: number) =>
+  api.patch<void>(`/todos/${todoId}/items/${itemId}/toggle`)
+
+export const updateTodoItem = (todoId: number, itemId: number, data: Partial<TodoItemPayload>) =>
+  api.put<void>(`/todos/${todoId}/items/${itemId}`, data)
+
+// ============ 模板 ============
+
+export const listTemplates = () => api.get<TodoTemplate[]>('/todo-templates')
+
+export const createTemplate = (data: CreateTemplatePayload) =>
+  api.post<{ Template: TodoTemplate; Todo: Todo }>('/todo-templates', data)
 
 export const updateTemplate = (id: number, data: Partial<TodoTemplate> & { TagIDs?: number[] }) =>
-  api.put(`/todo-templates/${id}`, data)
+  api.put<TodoTemplate>(`/todo-templates/${id}`, data)
 
-export const deleteTemplate = (id: number) => api.delete(`/todo-templates/${id}`)
+export const deleteTemplate = (id: number) => api.delete<void>(`/todo-templates/${id}`)
 
 // ============ 附件 ============
 
@@ -211,22 +235,18 @@ export const listAttachments = (todoId: number) =>
 export const uploadAttachment = (todoId: number, file: File) => {
   const formData = new FormData()
   formData.append('file', file)
-  return api.post<TodoAttachment>(`/todos/${todoId}/attachments`, formData, {
-    headers: { 'Content-Type': 'multipart/form-data' },
-  })
+  // 不要手动设 Content-Type，浏览器会自动加 multipart boundary
+  return api.post<TodoAttachment>(`/todos/${todoId}/attachments`, formData)
 }
 
 export const deleteAttachment = (todoId: number, attachmentId: number) =>
-  api.delete(`/todos/${todoId}/attachments/${attachmentId}`)
+  api.delete<void>(`/todos/${todoId}/attachments/${attachmentId}`)
 
-// 下载：用 fetch 带 token，返回 Blob URL
+// 下载：走 client 实例，带 token、blob 响应、401 统一处理
 export const downloadAttachment = async (attachmentId: number, fileName: string) => {
-  const token = localStorage.getItem('family_token')
-  const res = await fetch(`/api/v1/attachments/${attachmentId}/download`, {
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  const blob = await api.get<Blob>(`/attachments/${attachmentId}/download`, {
+    responseType: 'blob',
   })
-  if (!res.ok) throw new Error('下载失败')
-  const blob = await res.blob()
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url

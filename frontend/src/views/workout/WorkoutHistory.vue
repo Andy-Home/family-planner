@@ -210,8 +210,8 @@
 import { ref, computed, onMounted } from 'vue'
 import { getWorkouts, deleteWorkout, type WorkoutSession, type WorkoutSet } from '@/api/workout'
 import { calculateScore, getLevelLabel, getLevelName } from '@/utils/workout'
-import DatePicker from '@/components/DatePicker.vue'
-import WorkoutEditModal from '@/components/WorkoutEditModal.vue'
+import DatePicker from '@/components/ui/DatePicker.vue'
+import WorkoutEditModal from '@/views/workout/components/WorkoutEditModal.vue'
 import { toast } from '@/composables/useToast'
 
 const sessions = ref<WorkoutSession[]>([])

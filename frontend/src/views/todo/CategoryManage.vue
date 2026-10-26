@@ -84,7 +84,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
-import Modal from '@/components/Modal.vue'
+import Modal from '@/components/ui/Modal.vue'
 import { listCategories, createCategory, updateCategory, deleteCategory, type TodoCategory } from '@/api/todo'
 import { toast } from '@/composables/useToast'
 

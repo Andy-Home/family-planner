@@ -53,7 +53,7 @@ import { ref, computed, onMounted } from 'vue'
 import { listCredits, confirmCredit, rejectCredit, type RewardCredit } from '@/api/credit'
 import { listUsers, type User } from '@/api/auth'
 import { toast } from '@/composables/useToast'
-import RewardIcon from '@/components/RewardIcon.vue'
+import RewardIcon from '@/components/business/RewardIcon.vue'
 
 const emit = defineEmits<{ (e: 'updated'): void }>()
 

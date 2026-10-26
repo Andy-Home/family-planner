@@ -216,8 +216,8 @@ import {
 import { toast } from '@/composables/useToast'
 import { getPriorityInfo } from '@/utils/priority'
 import { getRepeatLabel } from '@/utils/repeat'
-import AttachmentPanel from '@/components/AttachmentPanel.vue'
-import TodoItemList from '@/components/TodoItemList.vue'
+import AttachmentPanel from '@/views/todo/components/AttachmentPanel.vue'
+import TodoItemList from '@/views/todo/components/TodoItemList.vue'
 
 const route = useRoute()
 const router = useRouter()

@@ -277,9 +277,9 @@ import { listAllCourses, getCoursesByChild, type Course } from '@/api/course'
 import { toast } from '@/composables/useToast'
 import { PRIORITIES } from '@/utils/priority'
 import { emptyRepeatForm, validateRepeatForm, getRepeatLabel, type RepeatForm } from '@/utils/repeat'
-import DatePicker from '@/components/DatePicker.vue'
-import RepeatPicker from '@/components/RepeatPicker.vue'
-import AttachmentPanel from '@/components/AttachmentPanel.vue'
+import DatePicker from '@/components/ui/DatePicker.vue'
+import RepeatPicker from '@/views/todo/components/RepeatPicker.vue'
+import AttachmentPanel from '@/views/todo/components/AttachmentPanel.vue'
 
 const route = useRoute()
 const router = useRouter()

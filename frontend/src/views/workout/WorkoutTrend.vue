@@ -3,15 +3,10 @@
     <!-- 动作切换 -->
     <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-4">
       <div class="flex flex-wrap gap-2">
-        <button
-          v-for="ex in EXERCISES"
-          :key="ex"
-          @click="selectedExercise = ex"
-          :class="[
-            'px-4 py-2 rounded-xl text-sm font-medium transition',
-            selectedExercise === ex ? 'bg-purple-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200',
-          ]"
-        >
+        <button v-for="ex in EXERCISES" :key="ex" @click="selectedExercise = ex" :class="[
+          'px-4 py-2 rounded-xl text-sm font-medium transition',
+          selectedExercise === ex ? 'bg-purple-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200',
+        ]">
           {{ ex }}
         </button>
       </div>
@@ -20,17 +15,14 @@
     <!-- 图表 -->
     <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-4">
       <div ref="chartRef" class="w-full h-96"></div>
+      <p v-if="error" class="mt-2 text-center text-sm text-red-500">{{ error }}</p>
     </div>
 
     <!-- 等级进阶历程 -->
     <div v-if="levelProgression.length > 0" class="bg-white rounded-2xl shadow-md border border-gray-100 p-4">
       <h3 class="font-bold text-sm text-gray-700 mb-3">🏆 进阶历程</h3>
       <div class="space-y-2">
-        <div
-          v-for="(item, idx) in levelProgression"
-          :key="idx"
-          class="flex items-center gap-3 text-sm"
-        >
+        <div v-for="(item, idx) in levelProgression" :key="item.level" class="flex items-center gap-3 text-sm">
           <span class="w-24 text-gray-500 flex-shrink-0">{{ item.date }}</span>
           <span class="px-2 py-0.5 rounded-full bg-purple-100 text-purple-700 font-semibold text-xs">
             （{{ getLevelLabel(item.level) }}）
@@ -69,21 +61,29 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, watch, nextTick } from 'vue'
-import * as echarts from 'echarts'
 import { getTrend, type TrendPoint } from '@/api/workout'
 import { EXERCISES, getLevelLabel, getLevelName } from '@/utils/workout'
+import { useECharts } from '@/composables/useECharts'
 
-const selectedExercise = ref('俯卧撑')
+// 等级上限，和后端/规则保持一致
+const MAX_LEVEL = 10
+
+const selectedExercise = ref<string>(EXERCISES[0] ?? '俯卧撑')
 const trendData = ref<TrendPoint[]>([])
-const chartRef = ref<HTMLElement>()
-let chart: echarts.ECharts | null = null
+const error = ref<string | null>(null)
+
+const chartRef = ref<HTMLElement | null>(null)
+const { setOption, showLoading, hideLoading } = useECharts(chartRef)
 
 const totalReps = computed(() => trendData.value.reduce((sum, d) => sum + d.TotalReps, 0))
 const totalScore = computed(() => Math.round(trendData.value.reduce((sum, d) => sum + d.TotalScore, 0)))
-const maxLevel = computed(() => trendData.value.length > 0 ? Math.max(...trendData.value.map(d => d.MaxLevel)) : 0)
-const maxLevelName = computed(() => getLevelName(selectedExercise.value, maxLevel.value))
+const maxLevel = computed(() =>
+  trendData.value.length > 0 ? Math.max(...trendData.value.map((d) => d.MaxLevel)) : 0,
+)
+const maxLevelName = computed(() =>
+  trendData.value.length > 0 ? getLevelName(selectedExercise.value, maxLevel.value) : '',
+)
 
-// 进阶历程：找出每个等级首次出现的日期
 interface LevelProgression {
   level: number
   date: string
@@ -91,13 +91,14 @@ interface LevelProgression {
 }
 
 const levelProgression = computed<LevelProgression[]>(() => {
+  // 防御：若后端不保证顺序，先按日期升序
+  const sorted = [...trendData.value].sort((a, b) => a.Date.localeCompare(b.Date))
   const firstAppear = new Map<number, string>()
-  for (const d of trendData.value) {
+  for (const d of sorted) {
     if (!firstAppear.has(d.MaxLevel)) {
       firstAppear.set(d.MaxLevel, d.Date)
     }
   }
-  // 按等级从高到低排序，最近突破的在前
   return Array.from(firstAppear.entries())
     .sort((a, b) => b[0] - a[0])
     .map(([level, date]) => ({
@@ -107,46 +108,66 @@ const levelProgression = computed<LevelProgression[]>(() => {
     }))
 })
 
-const loadTrend = async () => {
+// 请求序号：防止快速切换动作时旧响应覆盖新数据
+let reqSeq = 0
+
+async function loadTrend() {
+  const seq = ++reqSeq
+  error.value = null
+  showLoading()
+
   try {
-    trendData.value = await getTrend(selectedExercise.value)
+    const data = await getTrend(selectedExercise.value)
+    if (seq !== reqSeq) return // 已过期，丢弃
+    trendData.value = data ?? []
+    await nextTick()
     renderChart()
-  } catch (error) {
-    console.error('加载趋势失败', error)
+  } catch (e: unknown) {
+    if (seq !== reqSeq) return
+    error.value = e instanceof Error ? e.message : '加载趋势失败'
+    console.error('加载趋势失败', e)
+  } finally {
+    if (seq === reqSeq) hideLoading()
   }
 }
 
-const renderChart = async () => {
-  await nextTick()
+function renderChart() {
   if (!chartRef.value) return
-  if (!chart) {
-    chart = echarts.init(chartRef.value)
+
+  // 空数据：清空并显示占位
+  if (trendData.value.length === 0) {
+    setOption({
+      title: {
+        text: '暂无训练数据',
+        left: 'center',
+        top: 'middle',
+        textStyle: { color: '#9ca3af', fontSize: 14, fontWeight: 'normal' },
+      },
+    })
+    return
   }
 
-  const dates = trendData.value.map(d => d.Date)
-  const scores = trendData.value.map(d => Math.round(d.TotalScore * 10) / 10)
-  const levels = trendData.value.map(d => d.MaxLevel)
+  const dates = trendData.value.map((d) => d.Date)
+  const scores = trendData.value.map((d) => Math.round(d.TotalScore * 10) / 10)
+  const levels = trendData.value.map((d) => d.MaxLevel)
 
-  // 找出等级突破的日期（等级首次出现的点）
+  // 等级突破点：每个等级首次出现的日期
   const breakthroughPoints: { value: [string, number]; level: number }[] = []
   const seenLevels = new Set<number>()
-  for (let i = 0; i < trendData.value.length; i++) {
-    const d = trendData.value[i]
+  for (const d of trendData.value) {
     if (!seenLevels.has(d.MaxLevel)) {
       seenLevels.add(d.MaxLevel)
-      breakthroughPoints.push({
-        value: [d.Date, d.MaxLevel],
-        level: d.MaxLevel,
-      })
+      breakthroughPoints.push({ value: [d.Date, d.MaxLevel], level: d.MaxLevel })
     }
   }
 
-  chart.setOption({
+  setOption({
     tooltip: {
       trigger: 'axis',
       formatter: (params: any) => {
-        const idx = params[0].dataIndex
-        const p = trendData.value[idx]
+        const first = Array.isArray(params) ? params[0] : params
+        const p: TrendPoint | undefined = trendData.value[first?.dataIndex]
+        if (!p) return ''
         const levelName = getLevelName(selectedExercise.value, p.MaxLevel)
         return `<strong>${p.Date}</strong><br/>
                 积分：${p.TotalScore.toFixed(1)}<br/>
@@ -162,7 +183,7 @@ const renderChart = async () => {
       axisLabel: {
         rotate: 45,
         fontSize: 10,
-        formatter: (val: string) => val.slice(5),
+        formatter: (val: string) => (val.length >= 10 ? val.slice(5) : val),
       },
     },
     yAxis: [
@@ -178,16 +199,13 @@ const renderChart = async () => {
         name: '等级',
         position: 'right',
         min: 0,
-        max: 10,
+        max: MAX_LEVEL,
         interval: 1,
         axisLine: { lineStyle: { color: '#16a34a' } },
         axisLabel: {
           color: '#16a34a',
           fontSize: 10,
-          formatter: (val: number) => {
-            if (val < 1 || val > 10) return ''
-            return `（${getLevelLabel(val)}）`
-          },
+          formatter: (val: number) => (val < 1 || val > MAX_LEVEL ? '' : `（${getLevelLabel(val)}）`),
         },
       },
     ],
@@ -219,11 +237,10 @@ const renderChart = async () => {
         symbolSize: 8,
         itemStyle: { color: '#16a34a' },
         lineStyle: { type: 'dashed', width: 2 },
-        // 标记等级突破点
         markPoint: {
           symbol: 'pin',
           symbolSize: 40,
-          data: breakthroughPoints.map(bp => ({
+          data: breakthroughPoints.map((bp) => ({
             name: `(${getLevelLabel(bp.level)})`,
             value: bp.value[1],
             xAxis: bp.value[0],
@@ -243,9 +260,5 @@ const renderChart = async () => {
 }
 
 watch(selectedExercise, loadTrend)
-
-onMounted(() => {
-  loadTrend()
-  window.addEventListener('resize', () => chart?.resize())
-})
+onMounted(loadTrend)
 </script>

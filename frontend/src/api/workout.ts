@@ -1,4 +1,4 @@
-import api from './index'
+import api from './client'
 
 export interface WorkoutSet {
   ID?: number
@@ -19,26 +19,6 @@ export interface WorkoutSession {
   Sets: WorkoutSet[]
 }
 
-export const createWorkout = (data: WorkoutSession) => {
-  return api.post<WorkoutSession>('/workouts', data)
-}
-
-export const getWorkouts = (start: string, end: string) => {
-  return api.get<WorkoutSession[]>('/workouts', { params: { start, end } })
-}
-
-export const getWorkout = (id: number) => {
-  return api.get<WorkoutSession>(`/workouts/${id}`)
-}
-
-export const updateWorkout = (id: number, data: WorkoutSession) => {
-  return api.put(`/workouts/${id}`, data)
-}
-
-export const deleteWorkout = (id: number) => {
-  return api.delete(`/workouts/${id}`)
-}
-
 export interface TrendPoint {
   Date: string
   TotalScore: number
@@ -46,9 +26,25 @@ export interface TrendPoint {
   MaxLevel: number
 }
 
-export const getTrend = (exercise: string) => {
-  return api.get<TrendPoint[]>('/workouts/trend', { params: { exercise } })
-}
+// ============ 训练记录 ============
+
+export const createWorkout = (data: WorkoutSession) =>
+  api.post<WorkoutSession>('/workouts', data)
+
+export const getWorkouts = (start: string, end: string) =>
+  api.get<WorkoutSession[]>('/workouts', { params: { start, end } })
+
+export const getWorkout = (id: number) => api.get<WorkoutSession>(`/workouts/${id}`)
+
+export const updateWorkout = (id: number, data: WorkoutSession) =>
+  api.put<void>(`/workouts/${id}`, data)
+
+export const deleteWorkout = (id: number) => api.delete<void>(`/workouts/${id}`)
+
+// ============ 统计 ============
+
+export const getTrend = (exercise: string) =>
+  api.get<TrendPoint[]>('/workouts/trend', { params: { exercise } })
 
 export const getMaxLevels = () => api.get<Record<string, number>>('/workouts/stats/max-levels')
 

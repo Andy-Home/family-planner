@@ -113,7 +113,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { createWorkout, getMaxLevels } from '@/api/workout'
-import DatePicker from '@/components/DatePicker.vue'
+import DatePicker from '@/components/ui/DatePicker.vue'
 import {
   EXERCISES, LEVELS, MODIFIERS, calculateScore,
   getLevelLabel, getLevelName, generateWarmupSets, describeWarmup,

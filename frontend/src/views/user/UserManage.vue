@@ -72,7 +72,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
-import Modal from '@/components/Modal.vue'
+import Modal from '@/components/ui/Modal.vue'
 import { useAuthStore } from '@/stores/auth'
 import { listUsers, createUser, updateUser, deleteUser, type User } from '@/api/auth'
 import { toast } from '@/composables/useToast'

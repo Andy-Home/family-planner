@@ -1,4 +1,6 @@
-import api from './index'
+import api from './client'
+
+export type PendingStatus = 'pending' | 'confirmed' | 'rejected'
 
 export interface PendingConsumption {
   ID: number
@@ -8,7 +10,7 @@ export interface PendingConsumption {
   ChildUserID: number
   Amount: number
   Note: string
-  Status: 'pending' | 'confirmed' | 'rejected'
+  Status: PendingStatus
   CreatedBy: number
   ConfirmedBy: number
   ConfirmedAt: string | null
@@ -19,17 +21,23 @@ export interface PendingConsumption {
   ChildName: string
 }
 
-export const listPending = (status = 'pending') =>
+export interface UpdatePendingPayload {
+  CourseID?: number
+  Amount?: number
+  Note?: string
+}
+
+export const listPending = (status: PendingStatus | 'all' = 'pending') =>
   api.get<PendingConsumption[]>('/pending-consumptions', { params: { status } })
 
 export const countPending = () =>
   api.get<{ Count: number }>('/pending-consumptions/count')
 
-export const updatePending = (id: number, data: { CourseID?: number; Amount?: number; Note?: string }) =>
-  api.put(`/pending-consumptions/${id}`, data)
+export const updatePending = (id: number, data: UpdatePendingPayload) =>
+  api.put<void>(`/pending-consumptions/${id}`, data)
 
 export const confirmPending = (id: number) =>
-  api.post(`/pending-consumptions/${id}/confirm`)
+  api.post<void>(`/pending-consumptions/${id}/confirm`)
 
 export const rejectPending = (id: number) =>
-  api.post(`/pending-consumptions/${id}/reject`)
+  api.post<void>(`/pending-consumptions/${id}/reject`)

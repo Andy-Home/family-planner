@@ -19,7 +19,7 @@
 </template>
 
 <script setup lang="ts">
-import ModuleCard from '@/components/ModuleCard.vue'
+import ModuleCard from '@/views/home/components/ModuleCard.vue'
 
 import { useAuthStore } from '@/stores/auth'
 

@@ -426,8 +426,8 @@
 
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue'
-import Modal from '@/components/Modal.vue'
-import RewardIcon from '@/components/RewardIcon.vue'
+import Modal from '@/components/ui/Modal.vue'
+import RewardIcon from '@/components/business/RewardIcon.vue'
 import { toast } from '@/composables/useToast'
 import {
   listFragmentTypes, createFragmentType, updateFragmentType, deleteFragmentType,

@@ -132,7 +132,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
-import Modal from './Modal.vue'
+import Modal from './Modal.vue/index.js'
 import DatePicker from './DatePicker.vue'
 import { updateWorkout, type WorkoutSession } from '@/api/workout'
 import {
