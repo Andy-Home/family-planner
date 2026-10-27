@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"family-planner/backend/internal/dto"
 	"family-planner/backend/internal/util"
 	"fmt"
 	"io"
@@ -36,24 +37,24 @@ type UploadImageResp struct {
 func (h *RewardImageHandler) Upload(c *gin.Context) {
 	fileHeader, err := c.FormFile("file")
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "请选择文件"})
+		util.Error(c, http.StatusBadRequest, "请选择文件")
 		return
 	}
 
 	if fileHeader.Size > 5*1024*1024 {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "图片大小不能超过 5MB"})
+		util.Error(c, http.StatusBadRequest, "图片大小不能超过 5MB")
 		return
 	}
 
 	contentType := fileHeader.Header.Get("Content-Type")
 	if !allowedRewardImageTypes[contentType] {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "仅支持 jpg/png/gif/webp/svg"})
+		util.Error(c, http.StatusBadRequest, "仅支持 jpg/png/gif/webp/svg")
 		return
 	}
 
 	src, err := fileHeader.Open()
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		util.Error(c, http.StatusInternalServerError, err.Error())
 		return
 	}
 	defer src.Close()
@@ -65,26 +66,23 @@ func (h *RewardImageHandler) Upload(c *gin.Context) {
 	absPath := filepath.Join(h.uploadDir, relativePath)
 
 	if err := os.MkdirAll(filepath.Dir(absPath), 0755); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		util.Error(c, http.StatusInternalServerError, err.Error())
 		return
 	}
 	dst, err := os.Create(absPath)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		util.Error(c, http.StatusInternalServerError, err.Error())
 		return
 	}
 	defer dst.Close()
 	if _, err := io.Copy(dst, src); err != nil {
 		os.Remove(absPath)
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		util.Error(c, http.StatusInternalServerError, err.Error())
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"code": 0,
-		"data": UploadImageResp{
-			URL: "/api/v1/public/uploads/" + filepath.ToSlash(relativePath),
-		},
+	util.Success(c, dto.UploadImageResp{
+		URL: "/api/v1/public/uploads/" + filepath.ToSlash(relativePath),
 	})
 }
 

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"time"
 
+	"family-planner/backend/internal/dto"
 	"family-planner/backend/internal/model"
 	"family-planner/backend/internal/repository"
 	"family-planner/backend/internal/util"
@@ -24,14 +25,7 @@ func NewAuthService(ur *repository.UserRepo, fr *repository.FamilyRepo, sr *repo
 	return &AuthService{userRepo: ur, familyRepo: fr, settingsRepo: sr, jwtSecret: secret}
 }
 
-type RegisterReq struct {
-	FamilyName  string
-	Username    string
-	Password    string
-	DisplayName string
-}
-
-func (s *AuthService) Register(req RegisterReq) (*model.User, string, error) {
+func (s *AuthService) Register(req dto.RegisterReq) (*model.User, string, error) {
 	if existing, _ := s.userRepo.FindByUsername(req.Username); existing != nil && existing.ID > 0 {
 		return nil, "", errors.New("用户名已存在")
 	}

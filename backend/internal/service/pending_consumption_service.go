@@ -4,6 +4,7 @@ import (
 	"errors"
 	"time"
 
+	"family-planner/backend/internal/dto"
 	"family-planner/backend/internal/model"
 	"family-planner/backend/internal/repository"
 	"family-planner/backend/internal/util"
@@ -86,14 +87,7 @@ func (s *PendingConsumptionService) CountPending(familyID uint) (int64, error) {
 	return s.repo.CountPending(familyID)
 }
 
-// Update 家长编辑待确认记录
-type UpdatePendingReq struct {
-	CourseID uint
-	Amount   float64
-	Note     string
-}
-
-func (s *PendingConsumptionService) Update(familyID, id uint, req UpdatePendingReq) error {
+func (s *PendingConsumptionService) Update(familyID, id uint, req dto.UpdatePendingReq) error {
 	p, err := s.repo.FindByID(familyID, id)
 	if err != nil {
 		return errors.New("待确认记录不存在")

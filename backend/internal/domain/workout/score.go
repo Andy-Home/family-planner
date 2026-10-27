@@ -1,4 +1,4 @@
-package util
+package workout
 
 var LevelWeights = map[int]float64{
 	1: 1.0, 2: 2.0, 3: 4.0, 4: 7.0, 5: 12.0,

@@ -3,6 +3,7 @@ package service
 import (
 	"errors"
 
+	"family-planner/backend/internal/dto"
 	"family-planner/backend/internal/model"
 	"family-planner/backend/internal/repository"
 )
@@ -17,14 +18,7 @@ func NewFragmentService(repo *repository.FragmentRepo) *FragmentService {
 
 // ============ 碎片类型 ============
 
-type FragmentTypeReq struct {
-	Name    string
-	Icon    string
-	IconURL string `json:"IconURL"`
-	Color   string
-}
-
-func (s *FragmentService) CreateType(familyID uint, req FragmentTypeReq) (*model.FragmentType, error) {
+func (s *FragmentService) CreateType(familyID uint, req dto.FragmentTypeReq) (*model.FragmentType, error) {
 	t := &model.FragmentType{
 		FamilyID: familyID,
 		Name:     req.Name,
@@ -42,7 +36,7 @@ func (s *FragmentService) ListTypes(familyID uint) ([]model.FragmentType, error)
 	return s.repo.ListTypes(familyID)
 }
 
-func (s *FragmentService) UpdateType(familyID, id uint, req FragmentTypeReq) error {
+func (s *FragmentService) UpdateType(familyID, id uint, req dto.FragmentTypeReq) error {
 	t, err := s.repo.FindTypeByID(familyID, id)
 	if err != nil {
 		return errors.New("碎片类型不存在")
@@ -60,13 +54,7 @@ func (s *FragmentService) DeleteType(familyID, id uint) error {
 
 // ============ 碎片规则 ============
 
-type FragmentRuleReq struct {
-	TodoTemplateID      uint
-	FragmentTypeID      uint
-	AmountPerCompletion int
-}
-
-func (s *FragmentService) CreateRule(familyID uint, req FragmentRuleReq) (*model.FragmentRule, error) {
+func (s *FragmentService) CreateRule(familyID uint, req dto.FragmentRuleReq) (*model.FragmentRule, error) {
 	if req.AmountPerCompletion <= 0 {
 		req.AmountPerCompletion = 1
 	}
@@ -86,7 +74,7 @@ func (s *FragmentService) ListRules(familyID uint) ([]model.FragmentRule, error)
 	return s.repo.ListRules(familyID)
 }
 
-func (s *FragmentService) UpdateRule(familyID, id uint, req FragmentRuleReq) error {
+func (s *FragmentService) UpdateRule(familyID, id uint, req dto.FragmentRuleReq) error {
 	rule, err := s.repo.FindRuleByID(familyID, id)
 	if err != nil {
 		return errors.New("碎片规则不存在")
@@ -149,16 +137,7 @@ func (s *FragmentService) RevokeFragments(familyID uint, todo *model.Todo) error
 
 // ============ 余额与流水 ============
 
-type FragmentBalance struct {
-	TypeID  uint   `json:"TypeID"`
-	Name    string `json:"Name"`
-	Icon    string `json:"Icon"`
-	IconURL string `json:"IconURL"`
-	Color   string `json:"Color"`
-	Amount  int    `json:"Amount"`
-}
-
-func (s *FragmentService) GetBalances(familyID, childUserID uint) ([]FragmentBalance, error) {
+func (s *FragmentService) GetBalances(familyID, childUserID uint) ([]dto.FragmentBalanceResponse, error) {
 	types, err := s.repo.ListTypes(familyID)
 	if err != nil {
 		return nil, err
@@ -167,9 +146,9 @@ func (s *FragmentService) GetBalances(familyID, childUserID uint) ([]FragmentBal
 	if err != nil {
 		return nil, err
 	}
-	result := make([]FragmentBalance, 0, len(types))
+	result := make([]dto.FragmentBalanceResponse, 0, len(types))
 	for _, t := range types {
-		result = append(result, FragmentBalance{
+		result = append(result, dto.FragmentBalanceResponse{
 			TypeID:  t.ID,
 			Name:    t.Name,
 			Icon:    t.Icon,

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"time"
 
+	"family-planner/backend/internal/dto"
 	"family-planner/backend/internal/model"
 	"family-planner/backend/internal/repository"
 	"family-planner/backend/internal/util"
@@ -21,11 +22,25 @@ func NewCourseService(repo *repository.CourseRepo, userRepo *repository.UserRepo
 	return &CourseService{repo: repo, userRepo: userRepo}
 }
 
-func (s *CourseService) Create(familyID uint, course *model.Course) error {
-	course.FamilyID = familyID
-	if err := s.repo.Create(course); err != nil {
-		return err
+func (s *CourseService) Create(familyID uint, req dto.CreateCourseReq) (*model.Course, error) {
+	// 1. 组装 Model
+	course := &model.Course{
+		FamilyID:     familyID,
+		ChildUserID:  req.ChildUserID,
+		CourseName:   req.CourseName,
+		TotalHours:   req.TotalHours,
+		PricePerHour: req.PricePerHour,
+		TotalPrice:   req.TotalPrice,
+		Teacher:      req.Teacher,
+		Location:     req.Location,
 	}
+
+	// 2. 创建课程
+	if err := s.repo.Create(course); err != nil {
+		return nil, err
+	}
+
+	// 3. 生成初始购买交易记录
 	if course.TotalHours > 0 {
 		tx := &model.CourseTransaction{
 			CourseID:        course.ID,
@@ -36,10 +51,16 @@ func (s *CourseService) Create(familyID uint, course *model.Course) error {
 			PaidAmount:      course.TotalPrice,
 		}
 		if err := s.repo.CreateTransaction(tx); err != nil {
-			return err
+			return nil, err
 		}
 	}
-	return s.recalculateCourse(course)
+
+	// 4. 重新计算并更新课程状态
+	if err := s.recalculateCourse(course); err != nil {
+		return nil, err
+	}
+
+	return course, nil
 }
 
 func (s *CourseService) GetByChildUser(familyID, childUserID uint) ([]model.Course, error) {
@@ -50,10 +71,26 @@ func (s *CourseService) GetByID(familyID, id uint) (*model.Course, error) {
 	return s.repo.FindByID(familyID, id)
 }
 
-func (s *CourseService) Update(familyID uint, course *model.Course) error {
-	if _, err := s.repo.FindByID(familyID, course.ID); err != nil {
+func (s *CourseService) Update(familyID, id uint, req dto.UpdateCourseReq) error {
+	course, err := s.repo.FindByID(familyID, id)
+	if err != nil {
 		return errors.New("课程不存在或无权访问")
 	}
+
+	// 只更新允许修改的元数据字段
+	course.CourseName = req.CourseName
+	course.Teacher = req.Teacher
+	course.Location = req.Location
+	if req.PeriodStart != nil {
+		course.PeriodStart = req.PeriodStart
+	}
+	if req.PeriodEnd != nil {
+		course.PeriodEnd = req.PeriodEnd
+	}
+
+	// ⚠️ 注意：绝不在这里更新 TotalHours, RemainingHours, TotalPrice, PricePerHour
+	// 这些字段只能通过 AddHours / ConsumeHours / UpdateTransaction 触发 recalculate 来更新
+
 	return s.repo.Update(course)
 }
 
@@ -247,22 +284,8 @@ func (s *CourseService) fillChildNames(familyID uint, courses []model.Course) {
 	}
 }
 
-// BatchCreateReq 批量创建请求
-type BatchCreateReq struct {
-	ChildUserIDs []uint
-	CourseName   string
-	CourseType   string  // hourly / period
-	TotalHours   float64 // hourly 用
-	TotalPrice   float64
-	PricePerHour float64    // hourly 用
-	PeriodStart  *time.Time // period 用
-	PeriodEnd    *time.Time // period 用
-	Teacher      string
-	Location     string
-}
-
 // BatchCreate 为多个孩子批量创建同名课程
-func (s *CourseService) BatchCreate(familyID uint, req BatchCreateReq) ([]model.Course, error) {
+func (s *CourseService) BatchCreate(familyID uint, req dto.BatchCreateCourseReq) ([]model.Course, error) {
 	if len(req.ChildUserIDs) == 0 {
 		return nil, errors.New("至少选择一个孩子")
 	}
@@ -338,14 +361,8 @@ func (s *CourseService) BatchCreate(familyID uint, req BatchCreateReq) ([]model.
 
 // ============ 周期卡打卡 ============
 
-// CheckInReq 打卡请求
-type CheckInReq struct {
-	VisitDate time.Time
-	Note      string
-}
-
 // CheckIn 周期卡打卡
-func (s *CourseService) CheckIn(familyID, currentUserID, courseID uint, req CheckInReq) (*model.CourseVisit, error) {
+func (s *CourseService) CheckIn(familyID, currentUserID, courseID uint, req dto.CheckInReq) (*model.CourseVisit, error) {
 	// 查课程
 	course, err := s.repo.FindByID(familyID, courseID)
 	if err != nil {
@@ -355,7 +372,7 @@ func (s *CourseService) CheckIn(familyID, currentUserID, courseID uint, req Chec
 		return nil, errors.New("该课程不是周期卡，不能打卡")
 	}
 
-	// 检查是否在有效期内
+	// 检查是否在有效期内 (当前时间)
 	today := util.Now()
 	if course.PeriodStart != nil && today.Before(*course.PeriodStart) {
 		return nil, errors.New("课程尚未开始")
@@ -364,10 +381,15 @@ func (s *CourseService) CheckIn(familyID, currentUserID, courseID uint, req Chec
 		return nil, errors.New("课程已过期")
 	}
 
-	// 补录日期也不能超出有效期
-	visitDate := req.VisitDate
-	if visitDate.IsZero() {
+	// ⬇️ 解析打卡日期（原本在 Handler 的逻辑）
+	var visitDate time.Time
+	if req.VisitDate == "" {
 		visitDate = util.Now()
+	} else {
+		visitDate, err = util.ParseDateTime(req.VisitDate)
+		if err != nil {
+			return nil, errors.New("日期格式错误")
+		}
 	}
 	visitDate = util.StartOfDay(visitDate)
 
@@ -378,7 +400,7 @@ func (s *CourseService) CheckIn(familyID, currentUserID, courseID uint, req Chec
 		return nil, errors.New("打卡日期晚于课程结束日期")
 	}
 
-	// 一天一次检查（预留扩展：将来去掉这段支持一天多次）
+	// 一天一次检查
 	has, err := s.repo.HasVisitOnDate(courseID, visitDate)
 	if err != nil {
 		return nil, err
@@ -419,15 +441,7 @@ func (s *CourseService) DeleteVisit(familyID, courseID, visitID uint) error {
 	return s.repo.DeleteVisit(familyID, visitID)
 }
 
-// GetVisitStats 打卡统计
-type VisitStats struct {
-	TotalVisits   int64   `json:"TotalVisits"`
-	TotalDays     int64   `json:"TotalDays"`
-	RemainingDays int64   `json:"RemainingDays"`
-	ProgressPct   float64 `json:"ProgressPct"` // 有效期进度 0-100
-}
-
-func (s *CourseService) GetVisitStats(familyID, courseID uint) (*VisitStats, error) {
+func (s *CourseService) GetVisitStats(familyID, courseID uint) (*dto.VisitStatsResponse, error) {
 	course, err := s.repo.FindByID(familyID, courseID)
 	if err != nil {
 		return nil, errors.New("课程不存在")
@@ -438,7 +452,7 @@ func (s *CourseService) GetVisitStats(familyID, courseID uint) (*VisitStats, err
 
 	totalVisits, _ := s.repo.CountVisits(courseID)
 
-	stats := &VisitStats{TotalVisits: totalVisits}
+	stats := &dto.VisitStatsResponse{TotalVisits: totalVisits}
 
 	if course.PeriodStart != nil && course.PeriodEnd != nil {
 		totalDays := int64(course.PeriodEnd.Sub(*course.PeriodStart).Hours()/24) + 1

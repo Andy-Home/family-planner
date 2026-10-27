@@ -4,8 +4,9 @@ import (
 	"net/http"
 	"regexp"
 
-	"family-planner/backend/internal/model"
+	"family-planner/backend/internal/dto"
 	"family-planner/backend/internal/service"
+	"family-planner/backend/internal/util"
 
 	"github.com/gin-gonic/gin"
 )
@@ -16,84 +17,53 @@ func NewAuthHandler(svc *service.AuthService) *AuthHandler { return &AuthHandler
 
 var usernamePattern = regexp.MustCompile(`^[a-zA-Z0-9_]{3,50}$`)
 
-type RegisterReq struct {
-	FamilyName  string `json:"FamilyName" binding:"required"`
-	Username    string `json:"Username" binding:"required"`
-	Password    string `json:"Password" binding:"required"`
-	DisplayName string `json:"DisplayName" binding:"required"`
-}
-
 func (h *AuthHandler) Register(c *gin.Context) {
-	var req RegisterReq
+	var req dto.RegisterReq // ⬅️ 使用 dto
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		util.Error(c, http.StatusBadRequest, err.Error())
 		return
 	}
 	if !usernamePattern.MatchString(req.Username) {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "用户名只能包含字母、数字、下划线，长度3-50"})
+		util.Error(c, http.StatusBadRequest, "用户名只能包含字母、数字、下划线，长度3-50")
 		return
 	}
-	user, token, err := h.svc.Register(service.RegisterReq{
-		FamilyName:  req.FamilyName,
-		Username:    req.Username,
-		Password:    req.Password,
-		DisplayName: req.DisplayName,
-	})
+	user, token, err := h.svc.Register(req) // ⬅️ 直接传入 req
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		util.Error(c, http.StatusBadRequest, err.Error())
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"code": 0, "data": gin.H{
+	util.Success(c, gin.H{
 		"Token": token,
-		"User":  sanitizeUser(user),
-	}})
-}
-
-type LoginReq struct {
-	Username string `json:"Username" binding:"required"`
-	Password string `json:"Password" binding:"required"`
+		"User":  dto.ToUserResponse(user),
+	})
 }
 
 func (h *AuthHandler) Login(c *gin.Context) {
-	var req LoginReq
+	var req dto.LoginReq // ⬅️ 使用 dto
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		util.Error(c, http.StatusBadRequest, err.Error())
 		return
 	}
 	user, token, err := h.svc.Login(req.Username, req.Password)
 	if err != nil {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
+		util.Error(c, http.StatusUnauthorized, err.Error())
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"code": 0, "data": gin.H{
+	util.Success(c, gin.H{
 		"Token": token,
-		"User":  sanitizeUser(user),
-	}})
+		"User":  dto.ToUserResponse(user),
+	})
 }
 
 func (h *AuthHandler) Me(c *gin.Context) {
 	userID := c.GetUint("user_id")
 	user, err := h.svc.GetUser(userID)
 	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "用户不存在"})
+		util.Error(c, http.StatusNotFound, "用户不存在")
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"code": 0, "data": gin.H{
-		"User":        sanitizeUser(user),
+	util.Success(c, gin.H{
+		"User":        dto.ToUserResponse(user),
 		"Permissions": h.svc.GetUserPermissions(user),
-	}})
-}
-
-func sanitizeUser(u *model.User) map[string]interface{} {
-	if u == nil {
-		return nil
-	}
-	return map[string]interface{}{
-		"ID":          u.ID,
-		"FamilyID":    u.FamilyID,
-		"Username":    u.Username,
-		"DisplayName": u.DisplayName,
-		"Role":        u.Role,
-		"Permissions": u.Permissions,
-	}
+	})
 }

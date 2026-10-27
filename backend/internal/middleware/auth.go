@@ -15,7 +15,7 @@ func JWTAuth(secret string, userRepo *repository.UserRepo) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		authHeader := c.GetHeader("Authorization")
 		if authHeader == "" {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "未登录"})
+			c.AbortWithStatusJSON(http.StatusUnauthorized, util.Response{Code: http.StatusUnauthorized, Message: "未登录"})
 			return
 		}
 		parts := strings.SplitN(authHeader, " ", 2)

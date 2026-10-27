@@ -5,6 +5,7 @@ import (
 	"errors"
 	"strings"
 
+	"family-planner/backend/internal/dto"
 	"family-planner/backend/internal/model"
 	"family-planner/backend/internal/repository"
 	"family-planner/backend/internal/util"
@@ -26,15 +27,7 @@ type Tier struct {
 	Amount int `json:"amount"`
 }
 
-type RuleReq struct {
-	FragmentTypeID uint   `json:"FragmentTypeID" binding:"required"`
-	RewardName     string `json:"RewardName" binding:"required"`
-	RewardImage    string `json:"RewardImage"` // 新增
-	Tiers          []Tier `json:"Tiers" binding:"required"`
-	Active         bool   `json:"Active"`
-}
-
-func (s *RewardCreditService) CreateRule(familyID uint, req RuleReq) (*model.RewardRedemptionRule, error) {
+func (s *RewardCreditService) CreateRule(familyID uint, req dto.RewardRuleReq) (*model.RewardRedemptionRule, error) {
 	tiersJSON, _ := json.Marshal(req.Tiers)
 	rule := &model.RewardRedemptionRule{
 		FamilyID:       familyID,
@@ -54,7 +47,7 @@ func (s *RewardCreditService) ListRules(familyID uint) ([]model.RewardRedemption
 	return s.creditRepo.ListRules(familyID)
 }
 
-func (s *RewardCreditService) UpdateRule(familyID, id uint, req RuleReq) error {
+func (s *RewardCreditService) UpdateRule(familyID, id uint, req dto.RewardRuleReq) error {
 	rule, err := s.creditRepo.FindRuleByID(familyID, id)
 	if err != nil {
 		return errors.New("兑换规则不存在")
@@ -259,17 +252,7 @@ func (s *RewardCreditService) GetStatusCount(familyID, childUserID uint) (map[st
 	return result, nil
 }
 
-// AwardManual 手动发券（admin 操作）
-type AwardManualReq struct {
-	ChildUserID uint
-	RuleID      uint   // 从规则发（可选）
-	RewardName  string // 自定义券名（RuleID=0 时用）
-	RewardImage string // 自定义图片（RuleID=0 时用）
-	Count       int
-	Note        string
-}
-
-func (s *RewardCreditService) AwardManual(familyID, adminID uint, req AwardManualReq) ([]model.RewardCredit, error) {
+func (s *RewardCreditService) AwardManual(familyID, adminID uint, req dto.AwardManualCreditReq) ([]model.RewardCredit, error) {
 	if req.Count <= 0 {
 		return nil, errors.New("数量必须大于 0")
 	}

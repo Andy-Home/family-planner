@@ -1,9 +1,8 @@
 package handler
 
 import (
-	"net/http"
-
 	"family-planner/backend/internal/service"
+	"family-planner/backend/internal/util"
 
 	"github.com/gin-gonic/gin"
 )
@@ -25,18 +24,14 @@ func (h *ApprovalHandler) GetCount(c *gin.Context) {
 	familyID := c.GetUint("family_id")
 
 	pendingCount, _ := h.pendingSvc.CountPending(familyID)
-
 	creditCounts, _ := h.creditSvc.GetStatusCount(familyID, 0)
 	var creditUsed int64
 	if creditCounts != nil {
 		creditUsed = creditCounts["used"]
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"code": 0,
-		"data": gin.H{
-			"PendingConsumptions": pendingCount,
-			"PendingCredits":      creditUsed,
-		},
+	util.Success(c, gin.H{
+		"PendingConsumptions": pendingCount,
+		"PendingCredits":      creditUsed,
 	})
 }

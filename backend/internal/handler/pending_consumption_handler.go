@@ -4,7 +4,9 @@ import (
 	"net/http"
 	"strconv"
 
+	"family-planner/backend/internal/dto"
 	"family-planner/backend/internal/service"
+	"family-planner/backend/internal/util"
 
 	"github.com/gin-gonic/gin"
 )
@@ -22,49 +24,39 @@ func (h *PendingConsumptionHandler) List(c *gin.Context) {
 	status := c.DefaultQuery("status", "pending")
 	list, err := h.svc.List(familyID, status)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		util.Error(c, http.StatusInternalServerError, err.Error())
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"code": 0, "data": list})
+	util.Success(c, list)
 }
 
 func (h *PendingConsumptionHandler) CountPending(c *gin.Context) {
 	familyID := c.GetUint("family_id")
 	count, err := h.svc.CountPending(familyID)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		util.Error(c, http.StatusInternalServerError, err.Error())
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"code": 0, "data": gin.H{"Count": count}})
-}
-
-type UpdateReq struct {
-	CourseID uint    `json:"CourseID"`
-	Amount   float64 `json:"Amount"`
-	Note     string  `json:"Note"`
+	util.Success(c, gin.H{"Count": count})
 }
 
 func (h *PendingConsumptionHandler) Update(c *gin.Context) {
 	familyID := c.GetUint("family_id")
 	id, err := strconv.Atoi(c.Param("id"))
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid id"})
+		util.Error(c, http.StatusBadRequest, "invalid id")
 		return
 	}
-	var req UpdateReq
+	var req dto.UpdatePendingReq
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		util.Error(c, http.StatusBadRequest, err.Error())
 		return
 	}
-	if err := h.svc.Update(familyID, uint(id), service.UpdatePendingReq{
-		CourseID: req.CourseID,
-		Amount:   req.Amount,
-		Note:     req.Note,
-	}); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+	if err := h.svc.Update(familyID, uint(id), req); err != nil {
+		util.Error(c, http.StatusBadRequest, err.Error())
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"code": 0, "message": "已更新"})
+	util.SuccessMsg(c, "已更新")
 }
 
 func (h *PendingConsumptionHandler) Confirm(c *gin.Context) {
@@ -72,26 +64,26 @@ func (h *PendingConsumptionHandler) Confirm(c *gin.Context) {
 	adminID := c.GetUint("user_id")
 	id, err := strconv.Atoi(c.Param("id"))
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid id"})
+		util.Error(c, http.StatusBadRequest, "invalid id")
 		return
 	}
 	if err := h.svc.Confirm(familyID, adminID, uint(id)); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		util.Error(c, http.StatusBadRequest, err.Error())
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"code": 0, "message": "已确认"})
+	util.SuccessMsg(c, "已确认")
 }
 
 func (h *PendingConsumptionHandler) Reject(c *gin.Context) {
 	familyID := c.GetUint("family_id")
 	id, err := strconv.Atoi(c.Param("id"))
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid id"})
+		util.Error(c, http.StatusBadRequest, "invalid id")
 		return
 	}
 	if err := h.svc.Reject(familyID, uint(id)); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		util.Error(c, http.StatusBadRequest, err.Error())
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"code": 0, "message": "已拒绝"})
+	util.SuccessMsg(c, "已拒绝")
 }

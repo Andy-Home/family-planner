@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 
+	"family-planner/backend/internal/dto"
 	"family-planner/backend/internal/model"
 	"family-planner/backend/internal/repository"
 
@@ -14,15 +15,7 @@ type UserService struct{ repo *repository.UserRepo }
 
 func NewUserService(repo *repository.UserRepo) *UserService { return &UserService{repo: repo} }
 
-type CreateUserReq struct {
-	Username    string
-	Password    string
-	DisplayName string
-	Role        string
-	Permissions []string
-}
-
-func (s *UserService) CreateInFamily(familyID uint, req CreateUserReq) (*model.User, error) {
+func (s *UserService) CreateInFamily(familyID uint, req dto.CreateUserReq) (*model.User, error) {
 	if existing, _ := s.repo.FindByUsername(req.Username); existing != nil && existing.ID > 0 {
 		return nil, errors.New("用户名已存在")
 	}
@@ -53,14 +46,7 @@ func (s *UserService) ListFamilyUsers(familyID uint, roleFilter string) ([]model
 	return s.repo.FindByFamily(familyID, roleFilter)
 }
 
-type UpdateUserReq struct {
-	DisplayName *string
-	Role        *string
-	Permissions *[]string
-	Password    *string
-}
-
-func (s *UserService) UpdateInFamily(familyID, userID uint, req UpdateUserReq) error {
+func (s *UserService) UpdateInFamily(familyID, userID uint, req dto.UpdateUserReq) error {
 	user, err := s.repo.FindByID(userID)
 	if err != nil {
 		return err
