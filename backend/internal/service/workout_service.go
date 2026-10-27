@@ -2,11 +2,12 @@ package service
 
 import (
 	"errors"
+	"time"
+
 	"family-planner/backend/internal/domain/workout"
 	"family-planner/backend/internal/dto"
 	"family-planner/backend/internal/model"
 	"family-planner/backend/internal/repository"
-	"time"
 )
 
 type WorkoutService struct{ repo *repository.WorkoutRepo }

@@ -3,22 +3,31 @@
     <!-- 面包屑 + 工具入口 -->
     <div class="flex items-center justify-between flex-wrap gap-3">
       <div class="flex items-center gap-2 text-sm text-gray-500">
-        <router-link to="/" class="hover:text-purple-600">🏠 首页</router-link>
+        <router-link to="/" class="hover:text-purple-600"> 🏠 首页 </router-link>
         <span>/</span>
         <span class="text-gray-700 font-medium">📝 待办事项</span>
       </div>
 
       <div class="flex items-center gap-1.5">
-        <router-link v-if="auth.user?.Role !== 'child'" to="/todos/categories"
-          class="text-xs px-3 py-1.5 rounded-lg bg-white border border-gray-200 text-gray-600 hover:border-purple-300 hover:text-purple-600 transition">
+        <router-link
+          v-if="auth.user?.Role !== 'child'"
+          to="/todos/categories"
+          class="text-xs px-3 py-1.5 rounded-lg bg-white border border-gray-200 text-gray-600 hover:border-purple-300 hover:text-purple-600 transition"
+        >
           📚 分类
         </router-link>
-        <router-link v-if="auth.user?.Role !== 'child'" to="/todos/tags"
-          class="text-xs px-3 py-1.5 rounded-lg bg-white border border-gray-200 text-gray-600 hover:border-purple-300 hover:text-purple-600 transition">
+        <router-link
+          v-if="auth.user?.Role !== 'child'"
+          to="/todos/tags"
+          class="text-xs px-3 py-1.5 rounded-lg bg-white border border-gray-200 text-gray-600 hover:border-purple-300 hover:text-purple-600 transition"
+        >
           🏷️ 标签
         </router-link>
-        <router-link v-if="auth.hasPermission('reward:manage') && auth.user?.Role !== 'child'" to="/settings/rewards"
-          class="text-xs px-3 py-1.5 rounded-lg bg-white border border-gray-200 text-gray-600 hover:border-purple-300 hover:text-purple-600 transition flex items-center gap-1">
+        <router-link
+          v-if="auth.hasPermission('reward:manage') && auth.user?.Role !== 'child'"
+          to="/settings/rewards"
+          class="text-xs px-3 py-1.5 rounded-lg bg-white border border-gray-200 text-gray-600 hover:border-purple-300 hover:text-purple-600 transition flex items-center gap-1"
+        >
           ⚙️ 奖励设置
         </router-link>
       </div>
@@ -27,10 +36,17 @@
     <!-- 快速添加 -->
     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4">
       <div class="flex items-center gap-2">
-        <input v-model="quickTitle" type="text" placeholder="快速添加到收集箱..." @keyup.enter="handleQuickAdd"
-          class="flex-1 rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 p-2.5 text-sm" />
-        <button @click="router.push('/todos/new')"
-          class="px-4 py-2.5 rounded-xl bg-purple-600 text-white text-sm font-medium hover:bg-purple-700 shadow-md flex items-center gap-1 flex-shrink-0">
+        <input
+          v-model="quickTitle"
+          type="text"
+          placeholder="快速添加到收集箱..."
+          class="flex-1 rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 p-2.5 text-sm"
+          @keyup.enter="handleQuickAdd"
+        />
+        <button
+          class="px-4 py-2.5 rounded-xl bg-purple-600 text-white text-sm font-medium hover:bg-purple-700 shadow-md flex items-center gap-1 flex-shrink-0"
+          @click="router.push('/todos/new')"
+        >
           ➕ 详细添加
         </button>
       </div>
@@ -58,84 +74,153 @@
               ⚠️ 逾期（{{ todayBucket.myOverdue.length }}）
             </div>
             <div class="space-y-2">
-              <TodoItem v-for="todo in todayBucket.myOverdue" :key="todo.ID" :todo="todo"
-                :current-user-id="currentUserId" :family-users="familyUsers" @view="goDetail" @edit="goEdit"
-                @toggle="handleToggle" @delete="handleDelete" @postpone="handlePostpone" @abandon="handleAbandon" />
+              <TodoItem
+                v-for="todo in todayBucket.myOverdue"
+                :key="todo.ID"
+                :todo="todo"
+                :current-user-id="currentUserId"
+                :family-users="familyUsers"
+                @view="goDetail"
+                @edit="goEdit"
+                @toggle="handleToggle"
+                @delete="handleDelete"
+                @postpone="handlePostpone"
+                @abandon="handleAbandon"
+              />
             </div>
           </div>
 
           <!-- 我的今天 -->
-          <div v-if="todayBucket.myToday.length > 0"
-            :class="todayBucket.myOverdue.length > 0 ? 'border-t border-dashed border-gray-200 mt-3 pt-3' : ''">
+          <div
+            v-if="todayBucket.myToday.length > 0"
+            :class="
+              todayBucket.myOverdue.length > 0
+                ? 'border-t border-dashed border-gray-200 mt-3 pt-3'
+                : ''
+            "
+          >
             <div class="text-xs text-orange-500 font-medium mb-2">
               📌 今天（{{ todayBucket.myToday.length }}）
             </div>
             <div class="space-y-2">
-              <TodoItem v-for="todo in todayBucket.myToday" :key="todo.ID" :todo="todo" :current-user-id="currentUserId"
-                :family-users="familyUsers" @view="goDetail" @edit="goEdit" @toggle="handleToggle"
-                @delete="handleDelete" @postpone="handlePostpone" @abandon="handleAbandon" />
+              <TodoItem
+                v-for="todo in todayBucket.myToday"
+                :key="todo.ID"
+                :todo="todo"
+                :current-user-id="currentUserId"
+                :family-users="familyUsers"
+                @view="goDetail"
+                @edit="goEdit"
+                @toggle="handleToggle"
+                @delete="handleDelete"
+                @postpone="handlePostpone"
+                @abandon="handleAbandon"
+              />
             </div>
           </div>
 
           <!-- 分配出去的逾期 -->
-          <AssignedOutSection v-if="todayBucket.assignedOutOverdueCount > 0" title="分配出去的逾期"
-            :groups="todayBucket.assignedOutOverdue" :total-count="todayBucket.assignedOutOverdueCount"
-            :current-user-id="currentUserId" :family-users="familyUsers" @view="goDetail" @edit="goEdit"
-            @toggle="handleToggle" @delete="handleDelete" @postpone="handlePostpone" @abandon="handleAbandon" />
+          <AssignedOutSection
+            v-if="todayBucket.assignedOutOverdueCount > 0"
+            title="分配出去的逾期"
+            :groups="todayBucket.assignedOutOverdue"
+            :total-count="todayBucket.assignedOutOverdueCount"
+            :current-user-id="currentUserId"
+            :family-users="familyUsers"
+            @view="goDetail"
+            @edit="goEdit"
+            @toggle="handleToggle"
+            @delete="handleDelete"
+            @postpone="handlePostpone"
+            @abandon="handleAbandon"
+          />
 
           <!-- 分配出去的今天 -->
-          <AssignedOutSection v-if="todayBucket.assignedOutTodayCount > 0" title="分配出去的今天"
-            :groups="todayBucket.assignedOutToday" :total-count="todayBucket.assignedOutTodayCount"
-            :current-user-id="currentUserId" :family-users="familyUsers" @view="goDetail" @edit="goEdit"
-            @toggle="handleToggle" @delete="handleDelete" @postpone="handlePostpone" @abandon="handleAbandon" />
+          <AssignedOutSection
+            v-if="todayBucket.assignedOutTodayCount > 0"
+            title="分配出去的今天"
+            :groups="todayBucket.assignedOutToday"
+            :total-count="todayBucket.assignedOutTodayCount"
+            :current-user-id="currentUserId"
+            :family-users="familyUsers"
+            @view="goDetail"
+            @edit="goEdit"
+            @toggle="handleToggle"
+            @delete="handleDelete"
+            @postpone="handlePostpone"
+            @abandon="handleAbandon"
+          />
         </template>
         <!-- ===== 今日已处理（新增）===== -->
-        <div v-if="todayBucket.processedTodayCount > 0" class="border-t border-dashed border-gray-200 mt-3 pt-3">
-          <button @click="showTodayCompleted = !showTodayCompleted"
-            class="w-full flex items-center justify-between mb-2 hover:bg-gray-50 rounded-lg px-1 py-1 transition">
+        <div
+          v-if="todayBucket.processedTodayCount > 0"
+          class="border-t border-dashed border-gray-200 mt-3 pt-3"
+        >
+          <button
+            class="w-full flex items-center justify-between mb-2 hover:bg-gray-50 rounded-lg px-1 py-1 transition"
+            @click="showTodayCompleted = !showTodayCompleted"
+          >
             <span class="text-xs text-gray-500 font-medium flex items-center gap-1">
               ✅ 今日已处理（{{ todayBucket.processedTodayCount }}）
             </span>
-            <span class="text-xs text-gray-400">{{ showTodayCompleted ? '▲ 收起' : '▼ 展开' }}</span>
+            <span class="text-xs text-gray-400">{{
+              showTodayCompleted ? '▲ 收起' : '▼ 展开'
+            }}</span>
           </button>
 
           <div v-if="showTodayCompleted" class="space-y-1.5">
-            <div v-for="todo in todayBucket.processedToday" :key="todo.ID" :class="[
-              'flex items-center gap-2 p-2 rounded-lg border transition group',
-              getProcessedStyle(todo).bg,
-              getProcessedStyle(todo).border,
-            ]">
+            <div
+              v-for="todo in todayBucket.processedToday"
+              :key="todo.ID"
+              :class="[
+                'flex items-center gap-2 p-2 rounded-lg border transition group',
+                getProcessedStyle(todo).bg,
+                getProcessedStyle(todo).border,
+              ]"
+            >
               <!-- 图标 -->
-              <span :class="['text-sm flex-shrink-0 w-4 text-center', getProcessedStyle(todo).icon]">
+              <span
+                :class="['text-sm flex-shrink-0 w-4 text-center', getProcessedStyle(todo).icon]"
+              >
                 {{ getProcessedIcon(todo) }}
               </span>
 
               <!-- 主体（点击进详情） -->
               <div class="flex-1 min-w-0 cursor-pointer" @click="goDetail(todo)">
                 <div class="flex items-center gap-1.5 flex-wrap">
-                  <span :class="[
-                    'text-sm truncate',
-                    todo.Completed ? 'text-gray-500' : 'text-gray-400 italic',
-                  ]">
+                  <span
+                    :class="[
+                      'text-sm truncate',
+                      todo.Completed ? 'text-gray-500' : 'text-gray-400 italic',
+                    ]"
+                  >
                     {{ todo.Title }}
                   </span>
-                  <span v-if="todo.IsCourseTask"
-                    class="text-[10px] px-1.5 py-0.5 rounded bg-purple-50 text-purple-600 flex-shrink-0">
+                  <span
+                    v-if="todo.IsCourseTask"
+                    class="text-[10px] px-1.5 py-0.5 rounded bg-purple-50 text-purple-600 flex-shrink-0"
+                  >
                     课程
                   </span>
                 </div>
                 <div class="text-xs text-gray-400 flex items-center gap-2 mt-0.5">
                   <span v-if="todo.AssigneeID !== currentUserId">
-                    👤 {{familyUsers.find(u => u.ID === todo.AssigneeID)?.DisplayName || '未知'}}
+                    👤
+                    {{ familyUsers.find((u) => u.ID === todo.AssigneeID)?.DisplayName || '未知' }}
                   </span>
-                  <span>{{ formatTime(getProcessedTime(todo)) }} {{ getProcessedLabel(todo) }}</span>
+                  <span
+                    >{{ formatTime(getProcessedTime(todo)) }} {{ getProcessedLabel(todo) }}</span
+                  >
                 </div>
               </div>
 
               <!-- 已放弃的可以恢复 -->
-              <button v-if="todo.Abandoned" @click="handleRestore(todo)"
+              <button
+                v-if="todo.Abandoned"
                 class="text-xs text-blue-500 hover:text-blue-700 transition px-1.5 py-0.5 rounded hover:bg-blue-50 flex-shrink-0 opacity-0 group-hover:opacity-100"
-                :title="todo.IsCourseTask ? '撤销未上课' : '恢复'">
+                :title="todo.IsCourseTask ? '撤销未上课' : '恢复'"
+                @click="handleRestore(todo)"
+              >
                 ↩️
               </button>
             </div>
@@ -153,56 +238,100 @@
         <template v-else>
           <!-- 我的任务 -->
           <div v-if="weekBucket.mine.length > 0" class="space-y-2">
-            <TodoItem v-for="todo in weekBucket.mine" :key="todo.ID" :todo="todo" :current-user-id="currentUserId"
-              :family-users="familyUsers" @view="goDetail" @edit="goEdit" @toggle="handleToggle" @delete="handleDelete"
-              @postpone="handlePostpone" @abandon="handleAbandon" />
+            <TodoItem
+              v-for="todo in weekBucket.mine"
+              :key="todo.ID"
+              :todo="todo"
+              :current-user-id="currentUserId"
+              :family-users="familyUsers"
+              @view="goDetail"
+              @edit="goEdit"
+              @toggle="handleToggle"
+              @delete="handleDelete"
+              @postpone="handlePostpone"
+              @abandon="handleAbandon"
+            />
           </div>
 
           <!-- 分配出去的 -->
-          <AssignedOutSection v-if="weekBucket.assignedOutCount > 0" title="分配出去的" :groups="weekBucket.assignedOut"
-            :total-count="weekBucket.assignedOutCount" :current-user-id="currentUserId" :family-users="familyUsers"
-            @view="goDetail" @edit="goEdit" @toggle="handleToggle" @delete="handleDelete" @postpone="handlePostpone"
-            @abandon="handleAbandon" />
+          <AssignedOutSection
+            v-if="weekBucket.assignedOutCount > 0"
+            title="分配出去的"
+            :groups="weekBucket.assignedOut"
+            :total-count="weekBucket.assignedOutCount"
+            :current-user-id="currentUserId"
+            :family-users="familyUsers"
+            @view="goDetail"
+            @edit="goEdit"
+            @toggle="handleToggle"
+            @delete="handleDelete"
+            @postpone="handlePostpone"
+            @abandon="handleAbandon"
+          />
         </template>
       </SectionCard>
 
       <!-- 奖励池 + 收集箱 -->
       <div class="space-y-4">
-        <SectionCard v-if="auth.user?.Role === 'child'" title="🏆 奖励池" :show-count="false" accent="purple">
+        <SectionCard
+          v-if="auth.user?.Role === 'child'"
+          title="🏆 奖励池"
+          :show-count="false"
+          accent="purple"
+        >
           <div class="space-y-3 py-1">
             <!-- 积分 -->
             <div class="text-center">
-              <div class="text-3xl font-bold text-purple-600">{{ rewardStore.balance }}</div>
+              <div class="text-3xl font-bold text-purple-600">
+                {{ rewardStore.balance }}
+              </div>
               <div class="text-xs text-gray-500 mt-1">我的积分</div>
             </div>
 
             <!-- 碎片 -->
             <div v-if="hasFragments" class="pt-2 border-t border-gray-100 space-y-1.5">
-              <div v-for="f in rewardStore.fragmentBalances" :key="f.TypeID"
-                class="flex items-center justify-between text-sm">
+              <div
+                v-for="f in rewardStore.fragmentBalances"
+                :key="f.TypeID"
+                class="flex items-center justify-between text-sm"
+              >
                 <span class="flex items-center gap-1.5">
                   <RewardIcon :image-url="f.IconURL" :emoji="f.Icon" size="sm" />
                   <span class="text-gray-600 text-xs">{{ f.Name }}</span>
                 </span>
-                <span class="font-semibold" :style="{ color: f.Color || '#7c3aed' }">{{ f.Amount }}</span>
+                <span class="font-semibold" :style="{ color: f.Color || '#7c3aed' }">{{
+                  f.Amount
+                }}</span>
               </div>
             </div>
 
             <!-- 券 -->
             <div v-if="hasCredits" class="pt-2 border-t border-gray-100 space-y-1.5">
-              <div v-if="rewardStore.creditCounts.available > 0" class="flex items-center justify-between text-sm">
+              <div
+                v-if="rewardStore.creditCounts.available > 0"
+                class="flex items-center justify-between text-sm"
+              >
                 <span class="text-gray-600 text-xs">🎫 待使用</span>
-                <span class="font-semibold text-orange-500">{{ rewardStore.creditCounts.available }} 张</span>
+                <span class="font-semibold text-orange-500"
+                  >{{ rewardStore.creditCounts.available }} 张</span
+                >
               </div>
-              <div v-if="rewardStore.creditCounts.used > 0" class="flex items-center justify-between text-sm">
+              <div
+                v-if="rewardStore.creditCounts.used > 0"
+                class="flex items-center justify-between text-sm"
+              >
                 <span class="text-gray-600 text-xs">⏳ 待核销</span>
-                <span class="font-semibold text-blue-500">{{ rewardStore.creditCounts.used }} 张</span>
+                <span class="font-semibold text-blue-500"
+                  >{{ rewardStore.creditCounts.used }} 张</span
+                >
               </div>
             </div>
 
             <!-- 查看详情 -->
-            <router-link to="/rewards"
-              class="block text-center text-xs py-2 rounded-lg bg-purple-50 text-purple-600 hover:bg-purple-100 transition font-medium">
+            <router-link
+              to="/rewards"
+              class="block text-center text-xs py-2 rounded-lg bg-purple-50 text-purple-600 hover:bg-purple-100 transition font-medium"
+            >
               查看详情 →
             </router-link>
           </div>
@@ -216,15 +345,35 @@
 
           <template v-else>
             <div v-if="inboxBucket.mine.length > 0" class="space-y-2">
-              <TodoItem v-for="todo in inboxBucket.mine" :key="todo.ID" :todo="todo" :current-user-id="currentUserId"
-                :family-users="familyUsers" @view="goDetail" @edit="goEdit" @toggle="handleToggle"
-                @delete="handleDelete" @postpone="handlePostpone" @abandon="handleAbandon" />
+              <TodoItem
+                v-for="todo in inboxBucket.mine"
+                :key="todo.ID"
+                :todo="todo"
+                :current-user-id="currentUserId"
+                :family-users="familyUsers"
+                @view="goDetail"
+                @edit="goEdit"
+                @toggle="handleToggle"
+                @delete="handleDelete"
+                @postpone="handlePostpone"
+                @abandon="handleAbandon"
+              />
             </div>
 
-            <AssignedOutSection v-if="inboxBucket.assignedOutCount > 0" title="分配出去的" :groups="inboxBucket.assignedOut"
-              :total-count="inboxBucket.assignedOutCount" :current-user-id="currentUserId" :family-users="familyUsers"
-              @view="goDetail" @edit="goEdit" @toggle="handleToggle" @delete="handleDelete" @postpone="handlePostpone"
-              @abandon="handleAbandon" />
+            <AssignedOutSection
+              v-if="inboxBucket.assignedOutCount > 0"
+              title="分配出去的"
+              :groups="inboxBucket.assignedOut"
+              :total-count="inboxBucket.assignedOutCount"
+              :current-user-id="currentUserId"
+              :family-users="familyUsers"
+              @view="goDetail"
+              @edit="goEdit"
+              @toggle="handleToggle"
+              @delete="handleDelete"
+              @postpone="handlePostpone"
+              @abandon="handleAbandon"
+            />
           </template>
         </SectionCard>
       </div>
@@ -232,7 +381,10 @@
 
     <!-- 底部入口 -->
     <div class="text-center pt-2">
-      <router-link to="/todos/all" class="inline-flex items-center gap-1 text-sm text-purple-600 hover:underline">
+      <router-link
+        to="/todos/all"
+        class="inline-flex items-center gap-1 text-sm text-purple-600 hover:underline"
+      >
         📋 查看全部待办 →
       </router-link>
     </div>
@@ -254,12 +406,7 @@ import SectionCard from '@/views/todo/components/SectionCard.vue'
 import CardSkeleton from '@/views/todo/components/CardSkeleton.vue'
 import type { Todo } from '@/api/todo'
 import { formatTime } from '@/utils/date'
-import {
-  sortByDue,
-  sortByProcessedTime,
-  sortByInbox,
-  getProcessedTime
-} from '@/utils/todoSort'
+import { sortByDue, sortByProcessedTime, sortByInbox, getProcessedTime } from '@/utils/todoSort'
 
 const auth = useAuthStore()
 const store = useTodoStore()
@@ -275,9 +422,7 @@ const currentUserId = computed(() => auth.user?.ID || 0)
 
 // ============ 基础拆分 ============
 
-const allPending = computed(() =>
-  store.todos.filter(t => !t.Completed && !t.Abandoned)
-)
+const allPending = computed(() => store.todos.filter((t) => !t.Completed && !t.Abandoned))
 
 // 拆分为「我的」「分配出去的」
 function splitByAssignee(todos: Todo[]) {
@@ -298,7 +443,7 @@ function groupByAssignee(todos: Todo[]) {
   const groups: Record<number, { userId: number; userName: string; todos: Todo[] }> = {}
   for (const t of todos) {
     if (!groups[t.AssigneeID]) {
-      const u = familyUsers.value.find(u => u.ID === t.AssigneeID)
+      const u = familyUsers.value.find((u) => u.ID === t.AssigneeID)
       groups[t.AssigneeID] = {
         userId: t.AssigneeID,
         userName: u?.DisplayName || '未知',
@@ -358,11 +503,11 @@ const todayBucket = computed(() => {
   tomorrow.setDate(tomorrow.getDate() + 1)
 
   // ===== 未完成（原有）=====
-  const overdueTodos = allPending.value.filter(t => {
+  const overdueTodos = allPending.value.filter((t) => {
     if (!t.DueDate) return false
     return new Date(t.DueDate) < today
   })
-  const todayOnlyTodos = allPending.value.filter(t => {
+  const todayOnlyTodos = allPending.value.filter((t) => {
     if (!t.DueDate) return false
     const due = new Date(t.DueDate)
     return due >= today && due < tomorrow
@@ -370,7 +515,7 @@ const todayBucket = computed(() => {
 
   // ===== 今日已处理（已完成 + 已放弃/未上课）=====
   const processedToday = store.todos
-    .filter(t => {
+    .filter((t) => {
       if (t.CreatorID !== currentUserId.value && t.AssigneeID !== currentUserId.value) {
         return false
       }
@@ -399,8 +544,10 @@ const todayBucket = computed(() => {
     processedToday,
     processedTodayCount: processedToday.length,
     totalCount:
-      overdueSplit.mine.length + todaySplit.mine.length +
-      overdueSplit.assignedOut.length + todaySplit.assignedOut.length,
+      overdueSplit.mine.length +
+      todaySplit.mine.length +
+      overdueSplit.assignedOut.length +
+      todaySplit.assignedOut.length,
   }
 })
 
@@ -412,7 +559,7 @@ const weekBucket = computed(() => {
   const dayAfter7 = new Date(tomorrow)
   dayAfter7.setDate(dayAfter7.getDate() + 7)
 
-  const todos = allPending.value.filter(t => {
+  const todos = allPending.value.filter((t) => {
     if (!t.DueDate) return false
     const due = new Date(t.DueDate)
     return due >= tomorrow && due < dayAfter7
@@ -429,7 +576,7 @@ const weekBucket = computed(() => {
 
 // 收集箱
 const inboxBucket = computed(() => {
-  const todos = allPending.value.filter(t => !t.DueDate)
+  const todos = allPending.value.filter((t) => !t.DueDate)
   const s = splitByAssignee(todos)
   return {
     mine: s.mine.sort(sortByInbox),
@@ -441,23 +588,16 @@ const inboxBucket = computed(() => {
 
 // ============ 奖励池 ============
 
-const hasFragments = computed(() =>
-  rewardStore.fragmentBalances.some(f => f.Amount > 0)
-)
+const hasFragments = computed(() => rewardStore.fragmentBalances.some((f) => f.Amount > 0))
 
-const hasCredits = computed(() =>
-  rewardStore.creditCounts.available > 0 ||
-  rewardStore.creditCounts.used > 0
+const hasCredits = computed(
+  () => rewardStore.creditCounts.available > 0 || rewardStore.creditCounts.used > 0,
 )
 
 // ============ 加载 ============
 
 async function loadAll() {
-  await Promise.all([
-    store.loadTodos({ status: 'all' }),
-    store.loadCategories(),
-    store.loadTags(),
-  ])
+  await Promise.all([store.loadTodos({ status: 'all' }), store.loadCategories(), store.loadTags()])
 }
 
 async function loadFamilyUsers() {
@@ -471,7 +611,7 @@ async function loadFamilyUsers() {
 async function loadMyReward() {
   const uid = auth.user?.ID
   if (!uid) return
-  await rewardStore.loadRewardOverview(uid).catch(() => { })
+  await rewardStore.loadRewardOverview(uid).catch(() => {})
 }
 
 // ============ 操作 ============
@@ -494,9 +634,9 @@ async function handleToggle(todo: Todo) {
       const fragmentDesc = rewardStore.describeFragmentsForTemplate(todo.TemplateID)
 
       if (isForMe) {
-        toast.success(fragmentDesc
-          ? `已完成 +${points} 积分 ${fragmentDesc}`
-          : `已完成 +${points} 积分`)
+        toast.success(
+          fragmentDesc ? `已完成 +${points} 积分 ${fragmentDesc}` : `已完成 +${points} 积分`,
+        )
         if (auth.user?.ID) {
           await Promise.all([
             rewardStore.loadBalance(auth.user.ID),
@@ -504,7 +644,7 @@ async function handleToggle(todo: Todo) {
           ])
         }
       } else {
-        const assignee = familyUsers.value.find(u => u.ID === todo.AssigneeID)
+        const assignee = familyUsers.value.find((u) => u.ID === todo.AssigneeID)
         toast.success(`已完成，${assignee?.DisplayName || '孩子'} +${points} 积分`)
       }
     } else {

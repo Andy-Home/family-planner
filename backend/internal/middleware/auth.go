@@ -56,7 +56,10 @@ func RequirePermission(perm string) gin.HandlerFunc {
 			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "无权限"})
 			return
 		}
-		perms := permsAny.(map[string]bool)
+		perms, ok := permsAny.(map[string]bool)
+		if !ok {
+			return // 或抛出错误
+		}
 		if !perms[perm] {
 			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "无权限"})
 			return

@@ -51,7 +51,15 @@ export const useAuthStore = defineStore('auth', () => {
   const hasPermission = (perm: string) => permissions.value.includes(perm)
 
   return {
-    token, user, permissions, isLoggedIn,
-    login, register, fetchMe, logout, hasPermission, setToken,
+    token,
+    user,
+    permissions,
+    isLoggedIn,
+    login,
+    register,
+    fetchMe,
+    logout,
+    hasPermission,
+    setToken,
   }
 })

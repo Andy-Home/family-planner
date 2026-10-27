@@ -4,8 +4,8 @@
       <h3 class="font-bold text-gray-800">待确认的课时消耗</h3>
       <button
         v-if="list.length > 1"
-        @click="handleConfirmAll"
         class="text-xs px-3 py-1.5 rounded-lg bg-green-500 text-white hover:bg-green-600 transition"
+        @click="handleConfirmAll"
       >
         ✓ 全部确认
       </button>
@@ -38,35 +38,50 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label class="block text-xs text-gray-500 mb-1">课程</label>
-              <select v-model.number="p.CourseID" class="w-full rounded-lg border-gray-200 p-2 text-sm">
-                <option v-for="c in courses" :key="c.ID" :value="c.ID">{{ c.CourseName }}</option>
+              <select
+                v-model.number="p.CourseID"
+                class="w-full rounded-lg border-gray-200 p-2 text-sm"
+              >
+                <option v-for="c in courses" :key="c.ID" :value="c.ID">
+                  {{ c.CourseName }}
+                </option>
               </select>
             </div>
             <div>
               <label class="block text-xs text-gray-500 mb-1">课时数</label>
-              <input v-model.number="p.Amount" type="number" step="0.5" min="0.5" class="w-full rounded-lg border-gray-200 p-2 text-sm" />
+              <input
+                v-model.number="p.Amount"
+                type="number"
+                step="0.5"
+                min="0.5"
+                class="w-full rounded-lg border-gray-200 p-2 text-sm"
+              />
             </div>
           </div>
           <div>
             <label class="block text-xs text-gray-500 mb-1">备注</label>
-            <input v-model="p.Note" type="text" class="w-full rounded-lg border-gray-200 p-2 text-sm" />
+            <input
+              v-model="p.Note"
+              type="text"
+              class="w-full rounded-lg border-gray-200 p-2 text-sm"
+            />
           </div>
           <div class="flex gap-2 pt-1">
             <button
-              @click="handleSave(p)"
               class="px-4 py-2 rounded-lg text-sm font-medium bg-gray-100 text-gray-600 hover:bg-gray-200 transition"
+              @click="handleSave(p)"
             >
               💾 保存
             </button>
             <button
-              @click="handleConfirm(p)"
               class="flex-1 py-2 rounded-lg text-sm font-medium bg-green-500 text-white hover:bg-green-600 transition"
+              @click="handleConfirm(p)"
             >
               ✓ 确认消耗
             </button>
             <button
-              @click="handleReject(p)"
               class="flex-1 py-2 rounded-lg text-sm font-medium bg-red-50 text-red-600 hover:bg-red-100 transition"
+              @click="handleReject(p)"
             >
               ✗ 拒绝
             </button>

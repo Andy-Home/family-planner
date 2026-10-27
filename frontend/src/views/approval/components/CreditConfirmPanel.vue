@@ -4,8 +4,11 @@
       <h3 class="font-bold text-gray-800">待核销的券</h3>
       <div class="flex items-center gap-2">
         <span class="text-sm text-gray-500">{{ pendingCredits.length }} 张</span>
-        <button v-if="pendingCredits.length > 1" @click="handleConfirmAll"
-          class="text-xs px-3 py-1.5 rounded-lg bg-green-500 text-white hover:bg-green-600 transition">
+        <button
+          v-if="pendingCredits.length > 1"
+          class="text-xs px-3 py-1.5 rounded-lg bg-green-500 text-white hover:bg-green-600 transition"
+          @click="handleConfirmAll"
+        >
           ✓ 全部核销
         </button>
       </div>
@@ -17,15 +20,23 @@
       <div class="text-sm">没有待核销的券</div>
     </div>
     <div v-else class="space-y-3">
-      <div v-for="c in pendingCredits" :key="c.ID" class="border border-orange-100 bg-orange-50/30 rounded-xl p-4">
+      <div
+        v-for="c in pendingCredits"
+        :key="c.ID"
+        class="border border-orange-100 bg-orange-50/30 rounded-xl p-4"
+      >
         <div class="flex items-center gap-3 mb-3">
           <!-- 券图片 -->
-          <div class="w-16 h-16 rounded-xl flex items-center justify-center overflow-hidden flex-shrink-0 bg-white">
+          <div
+            class="w-16 h-16 rounded-xl flex items-center justify-center overflow-hidden flex-shrink-0 bg-white"
+          >
             <RewardIcon :image-url="c.RewardImage" emoji="🎫" size="xl" />
           </div>
 
           <div class="flex-1 min-w-0">
-            <div class="font-bold text-gray-800">{{ c.RewardName }}</div>
+            <div class="font-bold text-gray-800">
+              {{ c.RewardName }}
+            </div>
             <div class="text-xs text-gray-500 mt-0.5">
               {{ getUserName(c.ChildUserID) }} ·
               {{ c.UsedAt ? formatDateTime(c.UsedAt) : '已使用' }}
@@ -34,12 +45,16 @@
         </div>
 
         <div class="flex gap-2">
-          <button @click="handleConfirm(c)"
-            class="flex-1 py-2 rounded-lg text-sm font-medium bg-green-500 text-white hover:bg-green-600 transition">
+          <button
+            class="flex-1 py-2 rounded-lg text-sm font-medium bg-green-500 text-white hover:bg-green-600 transition"
+            @click="handleConfirm(c)"
+          >
             ✓ 确认核销
           </button>
-          <button @click="handleReject(c)"
-            class="flex-1 py-2 rounded-lg text-sm font-medium bg-red-50 text-red-600 hover:bg-red-100 transition">
+          <button
+            class="flex-1 py-2 rounded-lg text-sm font-medium bg-red-50 text-red-600 hover:bg-red-100 transition"
+            @click="handleReject(c)"
+          >
             ✗ 拒绝
           </button>
         </div>
@@ -61,10 +76,10 @@ const credits = ref<RewardCredit[]>([])
 const familyUsers = ref<User[]>([])
 const loading = ref(false)
 
-const pendingCredits = computed(() => credits.value.filter(c => c.Status === 'used'))
+const pendingCredits = computed(() => credits.value.filter((c) => c.Status === 'used'))
 
 function getUserName(id: number): string {
-  const u = familyUsers.value.find(u => u.ID === id)
+  const u = familyUsers.value.find((u) => u.ID === id)
   return u ? u.DisplayName : '未知'
 }
 

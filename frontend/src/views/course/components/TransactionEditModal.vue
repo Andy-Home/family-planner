@@ -45,7 +45,7 @@
       <div>
         <label class="block text-sm font-medium text-gray-700">日期</label>
         <div class="w-full">
-        <DatePicker v-model="form.TransactionDate" />
+          <DatePicker v-model="form.TransactionDate" />
         </div>
       </div>
 
@@ -64,7 +64,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import Modal from '@/components/ui/Modal.vue'
-import { updateTransaction, type CourseTransaction} from '@/api/course'
+import { updateTransaction, type CourseTransaction } from '@/api/course'
 import DatePicker from '@/components/ui/DatePicker.vue'
 import { toast } from '@/composables/useToast'
 
@@ -103,7 +103,7 @@ watch(
       PaidAmount: tx.PaidAmount || 0,
     }
   },
-  { immediate: true }
+  { immediate: true },
 )
 
 const handleConfirm = async () => {
@@ -122,7 +122,7 @@ const handleConfirm = async () => {
     await updateTransaction(props.courseId, props.transaction.ID, {
       ChangeAmount: changeAmount,
       TransactionType: form.value.TransactionType,
-      TransactionDate: form.value.TransactionDate,   // ← 用纯日期
+      TransactionDate: form.value.TransactionDate, // ← 用纯日期
       Note: form.value.Note,
       PaidAmount: form.value.TransactionType === 'add' ? form.value.PaidAmount : 0,
     })

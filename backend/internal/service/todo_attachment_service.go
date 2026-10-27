@@ -2,15 +2,16 @@ package service
 
 import (
 	"errors"
-	"family-planner/backend/internal/dto"
-	"family-planner/backend/internal/model"
-	"family-planner/backend/internal/util"
 	"fmt"
 	"io"
 	"mime/multipart"
 	"os"
 	"path/filepath"
 	"strings"
+
+	"family-planner/backend/internal/dto"
+	"family-planner/backend/internal/model"
+	"family-planner/backend/internal/util"
 )
 
 const (
@@ -53,7 +54,7 @@ func (s *TodoService) UploadAttachment(familyID, currentUserID, todoID uint, fil
 	if err != nil {
 		return nil, err
 	}
-	defer src.Close()
+	defer func() { _ = src.Close() }()
 
 	now := util.Now()
 	relativeDir := filepath.Join(
@@ -72,9 +73,9 @@ func (s *TodoService) UploadAttachment(familyID, currentUserID, todoID uint, fil
 	if err != nil {
 		return nil, err
 	}
-	defer dst.Close()
+	defer func() { _ = dst.Close() }()
 	if _, err := io.Copy(dst, src); err != nil {
-		os.Remove(absPath)
+		_ = os.Remove(absPath)
 		return nil, err
 	}
 
@@ -88,7 +89,7 @@ func (s *TodoService) UploadAttachment(familyID, currentUserID, todoID uint, fil
 		UploadedBy: currentUserID,
 	}
 	if err := s.repo.CreateAttachment(att); err != nil {
-		os.Remove(absPath)
+		_ = os.Remove(absPath)
 		return nil, err
 	}
 	return &dto.AttachmentResult{

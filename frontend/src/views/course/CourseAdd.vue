@@ -2,9 +2,9 @@
   <div class="max-w-2xl mx-auto space-y-4">
     <!-- 面包屑 -->
     <div class="flex items-center gap-2 text-sm text-gray-500">
-      <router-link to="/" class="hover:text-purple-600">🏠 首页</router-link>
+      <router-link to="/" class="hover:text-purple-600"> 🏠 首页 </router-link>
       <span>/</span>
-      <router-link to="/courses" class="hover:text-purple-600">📚 课时管理</router-link>
+      <router-link to="/courses" class="hover:text-purple-600"> 📚 课时管理 </router-link>
       <span>/</span>
       <span class="text-gray-700 font-medium">添加课程</span>
     </div>
@@ -14,7 +14,7 @@
         <span class="text-2xl">➕</span> 添加课程
       </h1>
 
-      <form @submit.prevent="handleSubmit" class="space-y-4">
+      <form class="space-y-4" @submit.prevent="handleSubmit">
         <!-- 课程类型 -->
         <div class="flex items-start gap-4">
           <label class="w-24 text-right text-sm font-medium text-gray-700 flex-shrink-0 pt-3">
@@ -23,25 +23,25 @@
           <div class="flex-1 flex gap-2">
             <button
               type="button"
-              @click="form.CourseType = 'hourly'"
               :class="[
                 'flex-1 py-3 rounded-xl text-sm font-medium border-2 transition',
                 form.CourseType === 'hourly'
                   ? 'bg-purple-600 text-white border-purple-600 shadow'
                   : 'bg-white text-gray-600 border-gray-200 hover:border-purple-300',
               ]"
+              @click="form.CourseType = 'hourly'"
             >
               📚 课时卡（按次）
             </button>
             <button
               type="button"
-              @click="form.CourseType = 'period'"
               :class="[
                 'flex-1 py-3 rounded-xl text-sm font-medium border-2 transition',
                 form.CourseType === 'period'
                   ? 'bg-purple-600 text-white border-purple-600 shadow'
                   : 'bg-white text-gray-600 border-gray-200 hover:border-purple-300',
               ]"
+              @click="form.CourseType = 'period'"
             >
               📅 周期卡（按时间）
             </button>
@@ -117,7 +117,7 @@
           v-if="form.CourseType === 'hourly' && form.TotalHours && form.TotalPrice"
           class="flex items-center gap-4"
         >
-          <div class="w-24"></div>
+          <div class="w-24" />
           <div class="flex-1 text-sm text-gray-500 bg-gray-50 p-2.5 rounded-xl">
             单价：¥{{ (form.TotalPrice / form.TotalHours).toFixed(2) }} / 节
           </div>
@@ -129,7 +129,10 @@
             分配给 <span class="text-red-500">*</span>
           </label>
           <div class="flex-1">
-            <div v-if="childUsers.length === 0" class="text-sm text-gray-400 bg-yellow-50 p-3 rounded-xl">
+            <div
+              v-if="childUsers.length === 0"
+              class="text-sm text-gray-400 bg-yellow-50 p-3 rounded-xl"
+            >
               还没有孩子账号，请先到用户管理中添加
             </div>
             <div v-else class="flex flex-wrap gap-2">
@@ -137,13 +140,13 @@
                 v-for="c in childUsers"
                 :key="c.ID"
                 type="button"
-                @click="toggleChild(c.ID)"
                 :class="[
                   'px-4 py-2 rounded-xl text-sm font-medium border transition',
                   form.ChildUserIDs.includes(c.ID)
                     ? 'bg-purple-600 text-white border-purple-600 shadow-sm'
                     : 'bg-white text-gray-600 border-gray-200 hover:border-purple-300',
                 ]"
+                @click="toggleChild(c.ID)"
               >
                 {{ c.DisplayName }}
               </button>
@@ -180,7 +183,7 @@
 
         <!-- 提交 -->
         <div class="flex items-center gap-4 pt-2">
-          <div class="w-24"></div>
+          <div class="w-24" />
           <button
             type="submit"
             :disabled="submitting || form.ChildUserIDs.length === 0"

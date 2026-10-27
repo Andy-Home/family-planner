@@ -2,9 +2,9 @@
   <div class="w-full space-y-4">
     <!-- 面包屑 -->
     <div class="flex items-center gap-2 text-sm text-gray-500">
-      <router-link to="/" class="hover:text-purple-600">🏠 首页</router-link>
+      <router-link to="/" class="hover:text-purple-600"> 🏠 首页 </router-link>
       <span>/</span>
-      <router-link to="/todos" class="hover:text-purple-600">📝 待办事项</router-link>
+      <router-link to="/todos" class="hover:text-purple-600"> 📝 待办事项 </router-link>
       <span>/</span>
       <span class="text-gray-700 font-medium">全部</span>
     </div>
@@ -14,17 +14,26 @@
       <div class="flex flex-wrap items-center gap-3">
         <!-- 状态 -->
         <div class="flex gap-1 bg-gray-100 rounded-xl p-1">
-          <button v-for="s in statusOptions" :key="s.value" @click="filter.status = s.value" :class="[
-            'px-3 py-1.5 rounded-lg text-sm font-medium transition',
-            filter.status === s.value ? 'bg-white shadow text-purple-600' : 'text-gray-500 hover:text-gray-700',
-          ]">
+          <button
+            v-for="s in statusOptions"
+            :key="s.value"
+            :class="[
+              'px-3 py-1.5 rounded-lg text-sm font-medium transition',
+              filter.status === s.value
+                ? 'bg-white shadow text-purple-600'
+                : 'text-gray-500 hover:text-gray-700',
+            ]"
+            @click="filter.status = s.value"
+          >
             {{ s.label }}
           </button>
         </div>
 
         <!-- 分类筛选 -->
-        <select v-model.number="filter.category_id"
-          class="rounded-xl border-gray-200 text-sm p-2 focus:border-purple-400 focus:ring-2 focus:ring-purple-200">
+        <select
+          v-model.number="filter.category_id"
+          class="rounded-xl border-gray-200 text-sm p-2 focus:border-purple-400 focus:ring-2 focus:ring-purple-200"
+        >
           <option :value="0">全部分类</option>
           <option v-for="c in store.categories" :key="c.ID" :value="c.ID">
             {{ c.Icon }} {{ c.Name }}
@@ -32,23 +41,32 @@
         </select>
 
         <!-- 标签筛选 -->
-        <select v-model.number="filter.tag_id"
-          class="rounded-xl border-gray-200 text-sm p-2 focus:border-purple-400 focus:ring-2 focus:ring-purple-200">
+        <select
+          v-model.number="filter.tag_id"
+          class="rounded-xl border-gray-200 text-sm p-2 focus:border-purple-400 focus:ring-2 focus:ring-purple-200"
+        >
           <option :value="0">全部标签</option>
           <option v-for="t in store.tags" :key="t.ID" :value="t.ID">#{{ t.Name }}</option>
         </select>
 
         <!-- 承担人筛选（管理员用） -->
-        <select v-if="auth.user?.Role !== 'child'" v-model.number="filter.assignee_id"
-          class="rounded-xl border-gray-200 text-sm p-2 focus:border-purple-400 focus:ring-2 focus:ring-purple-200">
+        <select
+          v-if="auth.user?.Role !== 'child'"
+          v-model.number="filter.assignee_id"
+          class="rounded-xl border-gray-200 text-sm p-2 focus:border-purple-400 focus:ring-2 focus:ring-purple-200"
+        >
           <option :value="0">全部承担人</option>
-          <option v-for="u in familyUsers" :key="u.ID" :value="u.ID">{{ u.DisplayName }}</option>
+          <option v-for="u in familyUsers" :key="u.ID" :value="u.ID">
+            {{ u.DisplayName }}
+          </option>
         </select>
 
-        <div class="flex-1"></div>
+        <div class="flex-1" />
 
-        <button @click="openCreate"
-          class="px-4 py-2 rounded-xl bg-purple-600 text-white text-sm font-medium hover:bg-purple-700 shadow-md flex items-center gap-1">
+        <button
+          class="px-4 py-2 rounded-xl bg-purple-600 text-white text-sm font-medium hover:bg-purple-700 shadow-md flex items-center gap-1"
+          @click="openCreate"
+        >
           ➕ 新建待办
         </button>
       </div>
@@ -66,13 +84,31 @@
         <div>没有符合条件的待办</div>
       </div>
       <!-- 列表 -->
-      <TransitionGroup v-else tag="div" class="space-y-2" enter-active-class="transition duration-200 ease-out"
-        enter-from-class="opacity-0 translate-y-2" enter-to-class="opacity-100 translate-y-0"
-        leave-active-class="transition duration-150 ease-in absolute" leave-from-class="opacity-100"
-        leave-to-class="opacity-0 -translate-x-4" move-class="transition duration-200">
-        <TodoItem v-for="todo in sortedTodos" :key="todo.ID" :todo="todo" :current-user-id="currentUserId"
-          :family-users="familyUsers" @view="goDetail" @edit="goEdit(todo)" @toggle="handleToggle"
-          @delete="handleDelete" @abandon="handleAbandon" @unabandon="handleUnabandon" />
+      <TransitionGroup
+        v-else
+        tag="div"
+        class="space-y-2"
+        enter-active-class="transition duration-200 ease-out"
+        enter-from-class="opacity-0 translate-y-2"
+        enter-to-class="opacity-100 translate-y-0"
+        leave-active-class="transition duration-150 ease-in absolute"
+        leave-from-class="opacity-100"
+        leave-to-class="opacity-0 -translate-x-4"
+        move-class="transition duration-200"
+      >
+        <TodoItem
+          v-for="todo in sortedTodos"
+          :key="todo.ID"
+          :todo="todo"
+          :current-user-id="currentUserId"
+          :family-users="familyUsers"
+          @view="goDetail"
+          @edit="goEdit(todo)"
+          @toggle="handleToggle"
+          @delete="handleDelete"
+          @abandon="handleAbandon"
+          @unabandon="handleUnabandon"
+        />
       </TransitionGroup>
     </div>
   </div>
@@ -155,9 +191,7 @@ async function handleToggle(todo: Todo) {
       const points = todo.PointsPerCompletion ?? 1
       const fragmentDesc = rewardStore.describeFragmentsForTemplate(todo.TemplateID)
       toast.success(
-        fragmentDesc
-          ? `已完成 +${points} 积分 ${fragmentDesc}`
-          : `已完成 +${points} 积分`
+        fragmentDesc ? `已完成 +${points} 积分 ${fragmentDesc}` : `已完成 +${points} 积分`,
       )
       // 刷新奖励池
       if (auth.user?.ID) {
@@ -217,7 +251,11 @@ onMounted(async () => {
     loadList(),
     store.loadCategories(),
     store.loadTags(),
-    listUsers().then(u => { familyUsers.value = u }).catch(() => { }),
+    listUsers()
+      .then((u) => {
+        familyUsers.value = u
+      })
+      .catch(() => {}),
   ])
 })
 </script>

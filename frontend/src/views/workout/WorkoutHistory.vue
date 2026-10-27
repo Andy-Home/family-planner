@@ -1,11 +1,6 @@
 <template>
+  <WorkoutEditModal v-model="showEditModal" :session="editingSession" @updated="onSessionUpdated" />
 
-  <WorkoutEditModal
-    v-model="showEditModal"
-    :session="editingSession"
-    @updated="onSessionUpdated"
-  />
-  
   <div class="space-y-4">
     <!-- 日期范围筛选 -->
     <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-4">
@@ -21,43 +16,43 @@
           </div>
         </div>
         <button
-          @click="loadSessions"
           class="px-4 py-2 rounded-xl bg-purple-600 text-white text-sm font-medium hover:bg-purple-700 transition"
+          @click="loadSessions"
         >
           🔍 查询
         </button>
         <button
-          @click="setQuickRange(30)"
           :class="[
             'px-3 py-2 rounded-xl text-sm transition',
             activeRange === 30
               ? 'bg-purple-600 text-white shadow'
-              : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+              : 'bg-gray-100 text-gray-700 hover:bg-gray-200',
           ]"
+          @click="setQuickRange(30)"
         >
           近30天
         </button>
 
         <button
-          @click="setQuickRange(90)"
           :class="[
             'px-3 py-2 rounded-xl text-sm transition',
             activeRange === 90
               ? 'bg-purple-600 text-white shadow'
-              : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+              : 'bg-gray-100 text-gray-700 hover:bg-gray-200',
           ]"
+          @click="setQuickRange(90)"
         >
           近90天
         </button>
 
         <button
-          @click="setQuickRange(0)"
           :class="[
             'px-3 py-2 rounded-xl text-sm transition',
             activeRange === 0
               ? 'bg-purple-600 text-white shadow'
-              : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+              : 'bg-gray-100 text-gray-700 hover:bg-gray-200',
           ]"
+          @click="setQuickRange(0)"
         >
           全部
         </button>
@@ -67,25 +62,36 @@
     <!-- 汇总信息 -->
     <div v-if="sessions.length > 0" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
       <div class="bg-white rounded-xl shadow p-4 text-center">
-        <div class="text-2xl font-bold text-purple-600">{{ sessions.length }}</div>
+        <div class="text-2xl font-bold text-purple-600">
+          {{ sessions.length }}
+        </div>
         <div class="text-xs text-gray-500">训练次数</div>
       </div>
       <div class="bg-white rounded-xl shadow p-4 text-center">
-        <div class="text-2xl font-bold text-green-600">{{ totalSets }}</div>
+        <div class="text-2xl font-bold text-green-600">
+          {{ totalSets }}
+        </div>
         <div class="text-xs text-gray-500">动作条目</div>
       </div>
       <div class="bg-white rounded-xl shadow p-4 text-center">
-        <div class="text-2xl font-bold text-blue-600">{{ totalReps }}</div>
+        <div class="text-2xl font-bold text-blue-600">
+          {{ totalReps }}
+        </div>
         <div class="text-xs text-gray-500">累计次数</div>
       </div>
       <div class="bg-white rounded-xl shadow p-4 text-center">
-        <div class="text-2xl font-bold text-red-600">{{ totalScore }}</div>
+        <div class="text-2xl font-bold text-red-600">
+          {{ totalScore }}
+        </div>
         <div class="text-xs text-gray-500">累计积分</div>
       </div>
     </div>
 
     <!-- 记录列表 -->
-    <div v-if="sessions.length === 0" class="bg-white rounded-2xl shadow-md border border-gray-100 p-12 text-center text-gray-400">
+    <div
+      v-if="sessions.length === 0"
+      class="bg-white rounded-2xl shadow-md border border-gray-100 p-12 text-center text-gray-400"
+    >
       <div class="text-4xl mb-2">📭</div>
       <p>该时间范围内没有训练记录</p>
     </div>
@@ -108,7 +114,10 @@
             <span class="text-xs text-gray-400">
               {{ getWeekday(session.Date) }}
             </span>
-            <span v-if="session.Note" class="text-xs text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">
+            <span
+              v-if="session.Note"
+              class="text-xs text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full"
+            >
               {{ session.Note }}
             </span>
           </div>
@@ -155,14 +164,18 @@
                       class="border-b border-gray-100 last:border-0 hover:bg-white/70"
                     >
                       <td class="text-center py-1.5 px-2">
-                        <span class="inline-block px-2 py-0.5 rounded-full bg-purple-100 text-purple-700 text-xs font-semibold">
+                        <span
+                          class="inline-block px-2 py-0.5 rounded-full bg-purple-100 text-purple-700 text-xs font-semibold"
+                        >
                           （{{ getLevelLabel(set.Level) }}）
                         </span>
                       </td>
                       <td class="text-left py-1.5 px-2 text-gray-700">
                         {{ getLevelName(exName, set.Level) }}
                       </td>
-                      <td class="text-center py-1.5 px-2">{{ set.Sets }}</td>
+                      <td class="text-center py-1.5 px-2">
+                        {{ set.Sets }}
+                      </td>
                       <td class="text-center py-1.5 px-2">
                         {{ set.Unit === 'seconds' ? set.Reps + '秒' : set.Reps }}
                       </td>
@@ -188,14 +201,14 @@
           <!-- 操作按钮 -->
           <div class="flex justify-end gap-2 mt-4">
             <button
-              @click="openEditModal(session)"
               class="px-3 py-1.5 rounded-lg text-xs font-medium text-purple-600 bg-purple-50 hover:bg-purple-100 transition"
+              @click="openEditModal(session)"
             >
               ✏️ 编辑本次记录
             </button>
             <button
-              @click="handleDelete(session)"
               class="px-3 py-1.5 rounded-lg text-xs font-medium text-red-600 bg-red-50 hover:bg-red-100 transition"
+              @click="handleDelete(session)"
             >
               🗑️ 删除本次记录
             </button>
@@ -228,13 +241,13 @@ const loadSessions = async () => {
   try {
     sessions.value = await getWorkouts(start, end)
     // 默认展开最新的3条
-    expanded.value = new Set(sessions.value.slice(0, 3).map(s => s.ID!))
+    expanded.value = new Set(sessions.value.slice(0, 3).map((s) => s.ID!))
   } catch (error) {
     console.error('加载失败', error)
   }
 }
 
-const activeRange = ref<number | null>(90)  // 默认 90 天
+const activeRange = ref<number | null>(90) // 默认 90 天
 
 const setQuickRange = (days: number) => {
   if (days === 0) {
@@ -275,7 +288,7 @@ const sessionExercises = (session: WorkoutSession): string[] => {
 
 // 某动作的所有 set
 const sessionSets = (session: WorkoutSession, exerciseName: string): WorkoutSet[] => {
-  return (session.Sets || []).filter(s => s.ExerciseName === exerciseName)
+  return (session.Sets || []).filter((s) => s.ExerciseName === exerciseName)
 }
 
 // 单条 set 积分
@@ -305,11 +318,11 @@ const totalSets = computed(() => sessions.value.reduce((sum, s) => sum + (s.Sets
 const totalReps = computed(() =>
   sessions.value.reduce(
     (sum, s) => sum + (s.Sets || []).reduce((ss, set) => ss + set.Sets * set.Reps, 0),
-    0
-  )
+    0,
+  ),
 )
 const totalScore = computed(() =>
-  Math.round(sessions.value.reduce((sum, s) => sum + parseFloat(sessionScore(s)), 0))
+  Math.round(sessions.value.reduce((sum, s) => sum + parseFloat(sessionScore(s)), 0)),
 )
 
 // 日期格式化
@@ -340,7 +353,10 @@ const modifierLabel = (mod: string): string => {
 // 删除
 const handleDelete = async (session: WorkoutSession) => {
   if (!session.ID) return
-  if (!confirm(`确定删除 ${formatDateOnly(session.Date)} 的训练记录吗？\n删除后可以在数据库中恢复。`)) return
+  if (
+    !confirm(`确定删除 ${formatDateOnly(session.Date)} 的训练记录吗？\n删除后可以在数据库中恢复。`)
+  )
+    return
   try {
     await deleteWorkout(session.ID)
     await loadSessions()

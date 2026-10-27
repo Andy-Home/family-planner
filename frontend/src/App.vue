@@ -1,47 +1,71 @@
 <template>
   <div class="min-h-screen bg-gray-50 font-sans antialiased">
-    <nav v-if="!isAuthPage"
-      class="sticky top-0 z-50 bg-gradient-to-r from-purple-600 to-indigo-700 text-white shadow-lg">
+    <nav
+      v-if="!isAuthPage"
+      class="sticky top-0 z-50 bg-gradient-to-r from-purple-600 to-indigo-700 text-white shadow-lg"
+    >
       <div class="w-full px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between">
-        <router-link to="/" class="flex items-center gap-2 text-xl font-bold hover:opacity-90 transition">
+        <router-link
+          to="/"
+          class="flex items-center gap-2 text-xl font-bold hover:opacity-90 transition"
+        >
           <span class="text-2xl">🎒</span>
           <span>家庭小管家</span>
         </router-link>
 
         <div class="flex items-center gap-3">
-
           <!-- 用户菜单 -->
-          <div class="relative" ref="menuWrapperRef">
-            <button @click="showMenu = !showMenu"
-              class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/20 hover:bg-white/30 transition text-sm">
+          <div ref="menuWrapperRef" class="relative">
+            <button
+              class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/20 hover:bg-white/30 transition text-sm"
+              @click="showMenu = !showMenu"
+            >
               <span>👤</span>
               <span>{{ auth.user?.DisplayName || auth.user?.Username || '未登录' }}</span>
               <span class="text-xs">▼</span>
             </button>
 
-            <Transition enter-active-class="transition duration-150 ease-out"
-              enter-from-class="opacity-0 -translate-y-1" enter-to-class="opacity-100 translate-y-0"
-              leave-active-class="transition duration-100 ease-in" leave-from-class="opacity-100"
-              leave-to-class="opacity-0">
-              <div v-if="showMenu"
-                class="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-xl border border-gray-100 py-1 text-gray-700 text-sm">
+            <Transition
+              enter-active-class="transition duration-150 ease-out"
+              enter-from-class="opacity-0 -translate-y-1"
+              enter-to-class="opacity-100 translate-y-0"
+              leave-active-class="transition duration-100 ease-in"
+              leave-from-class="opacity-100"
+              leave-to-class="opacity-0"
+            >
+              <div
+                v-if="showMenu"
+                class="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-xl border border-gray-100 py-1 text-gray-700 text-sm"
+              >
                 <div class="px-3 py-2 border-b border-gray-100 text-xs text-gray-400">
                   {{ auth.user?.Username }} · {{ roleLabel }}
                 </div>
-                <router-link v-if="auth.hasPermission('admin:users')" to="/settings/users" @click="showMenu = false"
-                  class="block px-3 py-2 hover:bg-purple-50 transition">
+                <router-link
+                  v-if="auth.hasPermission('admin:users')"
+                  to="/settings/users"
+                  class="block px-3 py-2 hover:bg-purple-50 transition"
+                  @click="showMenu = false"
+                >
                   👥 用户管理
                 </router-link>
-                <router-link v-if="auth.hasPermission('course:confirm')" to="/approvals" @click="showMenu = false"
-                  class="flex items-center justify-between px-3 py-2 hover:bg-purple-50 transition">
+                <router-link
+                  v-if="auth.hasPermission('course:confirm')"
+                  to="/approvals"
+                  class="flex items-center justify-between px-3 py-2 hover:bg-purple-50 transition"
+                  @click="showMenu = false"
+                >
                   <span>📋 审批中心</span>
-                  <span v-if="approvalCount > 0"
-                    class="ml-2 text-xs px-1.5 py-0.5 rounded-full bg-red-500 text-white font-semibold min-w-[20px] text-center">
+                  <span
+                    v-if="approvalCount > 0"
+                    class="ml-2 text-xs px-1.5 py-0.5 rounded-full bg-red-500 text-white font-semibold min-w-[20px] text-center"
+                  >
                     {{ approvalCount > 99 ? '99+' : approvalCount }}
                   </span>
                 </router-link>
-                <button @click="handleLogout"
-                  class="w-full text-left px-3 py-2 hover:bg-red-50 text-red-600 transition">
+                <button
+                  class="w-full text-left px-3 py-2 hover:bg-red-50 text-red-600 transition"
+                  @click="handleLogout"
+                >
                   🚪 退出登录
                 </button>
               </div>
@@ -53,10 +77,15 @@
 
     <div :class="isAuthPage ? '' : 'w-full px-4 sm:px-6 lg:px-8 py-6'">
       <router-view v-slot="{ Component }">
-        <Transition mode="out-in" enter-active-class="transition duration-200 ease-out"
-          enter-from-class="opacity-0 translate-y-2" enter-to-class="opacity-100 translate-y-0"
-          leave-active-class="transition duration-100 ease-in" leave-from-class="opacity-100"
-          leave-to-class="opacity-0">
+        <Transition
+          mode="out-in"
+          enter-active-class="transition duration-200 ease-out"
+          enter-from-class="opacity-0 translate-y-2"
+          enter-to-class="opacity-100 translate-y-0"
+          leave-active-class="transition duration-100 ease-in"
+          leave-from-class="opacity-100"
+          leave-to-class="opacity-0"
+        >
           <component :is="Component" />
         </Transition>
       </router-view>
@@ -71,7 +100,7 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
-import ToastContainer from '@/components/ToastContainer.vue'
+import ToastContainer from '@/components/ui/ToastContainer.vue'
 import { getCreditStatusCount } from '@/api/credit'
 import { getApprovalCount } from '@/api/approval'
 
@@ -123,7 +152,7 @@ async function loadPendingCredits() {
   try {
     const counts = await getCreditStatusCount(0)
     pendingCreditCount.value = counts.used
-  } catch (e) {
+  } catch {
     // 忽略错误
   }
 }
@@ -134,7 +163,7 @@ let approvalTimer: number | null = null
 onMounted(async () => {
   document.addEventListener('mousedown', handleClickOutside)
   if (auth.token) {
-    if (!auth.user) await auth.fetchMe().catch(() => { })
+    if (!auth.user) await auth.fetchMe().catch(() => {})
   }
 
   await loadPendingCredits()

@@ -3,7 +3,7 @@ import { ref } from 'vue'
 import { getPointsBalance, getPointsLogs, getFamilySettings } from '@/api/point'
 import { getFragmentBalances, listFragmentTypes, listFragmentRules } from '@/api/fragment'
 import type { FragmentBalance, FragmentType, FragmentRule } from '@/api/fragment'
-import { listCredits, getCreditStatusCount, listRedemptionRules } from '@/api/credit'
+import { listCredits, getCreditStatusCount, listRedemptionRules, type CreditStatus } from '@/api/credit'
 import type { RewardPointLog } from '@/api/point'
 import type { RewardCredit, RedemptionRule, StatusCount } from '@/api/credit'
 
@@ -43,7 +43,7 @@ export const useRewardStore = defineStore('reward', () => {
   }
 
   const loadCredits = async (childUserId: number, status = 'all') => {
-    credits.value = await listCredits(childUserId, status)
+    credits.value = await listCredits(childUserId, status as 'all' | CreditStatus)
   }
 
   const loadCreditCounts = async (childUserId: number) => {
@@ -58,17 +58,19 @@ export const useRewardStore = defineStore('reward', () => {
     fragmentRules.value = await listFragmentRules()
   }
 
-   // 根据模板 ID 返回会掉落的碎片描述
+  // 根据模板 ID 返回会掉落的碎片描述
   function describeFragmentsForTemplate(templateId: number): string {
     if (!templateId) return ''
-    const rules = fragmentRules.value.filter(r => r.TodoTemplateID === templateId)
+    const rules = fragmentRules.value.filter((r) => r.TodoTemplateID === templateId)
     if (rules.length === 0) return ''
-    return rules.map(r => {
-      const type = fragmentTypes.value.find(t => t.ID === r.FragmentTypeID)
-      const icon = type?.Icon || '💎'
-      const name = type?.Name || '碎片'
-      return `+${r.AmountPerCompletion} ${icon}${name}`
-    }).join(' ')
+    return rules
+      .map((r) => {
+        const type = fragmentTypes.value.find((t) => t.ID === r.FragmentTypeID)
+        const icon = type?.Icon || '💎'
+        const name = type?.Name || '碎片'
+        return `+${r.AmountPerCompletion} ${icon}${name}`
+      })
+      .join(' ')
   }
 
   // 一次性加载奖励池

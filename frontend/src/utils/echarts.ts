@@ -11,9 +11,15 @@ import {
 import { CanvasRenderer } from 'echarts/renderers'
 
 echarts.use([
-  LineChart, BarChart, PieChart,
-  GridComponent, TooltipComponent, LegendComponent, TitleComponent,
-  MarkPointComponent, MarkLineComponent,
+  LineChart,
+  BarChart,
+  PieChart,
+  GridComponent,
+  TooltipComponent,
+  LegendComponent,
+  TitleComponent,
+  MarkPointComponent,
+  MarkLineComponent,
   CanvasRenderer,
 ])
 

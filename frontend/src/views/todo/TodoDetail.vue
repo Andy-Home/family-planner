@@ -2,9 +2,9 @@
   <div class="w-full max-w-3xl mx-auto space-y-4">
     <!-- 面包屑 -->
     <div class="flex items-center gap-2 text-sm text-gray-500">
-      <router-link to="/" class="hover:text-purple-600">🏠 首页</router-link>
+      <router-link to="/" class="hover:text-purple-600"> 🏠 首页 </router-link>
       <span>/</span>
-      <router-link to="/todos" class="hover:text-purple-600">📝 待办事项</router-link>
+      <router-link to="/todos" class="hover:text-purple-600"> 📝 待办事项 </router-link>
       <span>/</span>
       <span class="text-gray-700 font-medium">详情</span>
     </div>
@@ -12,10 +12,10 @@
     <!-- 加载中 -->
     <div v-if="loading" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
       <div class="animate-pulse space-y-3">
-        <div class="h-4 bg-gray-200 rounded w-1/4"></div>
-        <div class="h-7 bg-gray-200 rounded w-2/3"></div>
-        <div class="h-3 bg-gray-100 rounded w-full"></div>
-        <div class="h-3 bg-gray-100 rounded w-5/6"></div>
+        <div class="h-4 bg-gray-200 rounded w-1/4" />
+        <div class="h-7 bg-gray-200 rounded w-2/3" />
+        <div class="h-3 bg-gray-100 rounded w-full" />
+        <div class="h-3 bg-gray-100 rounded w-5/6" />
       </div>
     </div>
 
@@ -23,78 +23,111 @@
       <!-- ============ 主卡片 ============ -->
       <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
         <!-- 状态色条 -->
-        <div :class="statusBarClass" class="h-1"></div>
+        <div :class="statusBarClass" class="h-1" />
 
         <div class="p-6 space-y-5">
           <!-- ① 状态标签 -->
           <div class="flex items-center gap-2 flex-wrap">
-            <span v-if="todo.Abandoned" :class="[
-              'text-xs font-medium px-2 py-0.5 rounded',
-              todo.IsCourseTask ? 'bg-gray-200 text-gray-600' : 'bg-gray-200 text-gray-600'
-            ]">
+            <span
+              v-if="todo.Abandoned"
+              :class="[
+                'text-xs font-medium px-2 py-0.5 rounded',
+                todo.IsCourseTask ? 'bg-gray-200 text-gray-600' : 'bg-gray-200 text-gray-600',
+              ]"
+            >
               {{ todo.IsCourseTask ? '🚫 未上课' : '🚫 已放弃' }}
             </span>
-            <span v-else-if="todo.Completed" class="text-xs font-medium px-2 py-0.5 rounded bg-green-50 text-green-600">
+            <span
+              v-else-if="todo.Completed"
+              class="text-xs font-medium px-2 py-0.5 rounded bg-green-50 text-green-600"
+            >
               {{ todo.IsCourseTask ? '✅ 已上课' : '✅ 已完成' }}
             </span>
-            <span v-else-if="isOverdue" class="text-xs font-medium px-2 py-0.5 rounded bg-red-50 text-red-600">
+            <span
+              v-else-if="isOverdue"
+              class="text-xs font-medium px-2 py-0.5 rounded bg-red-50 text-red-600"
+            >
               ⚠️ 逾期 {{ overdueDays }} 天
             </span>
 
-            <span class="text-xs font-medium px-2 py-0.5 rounded" :class="[priority.bgClass, priority.textClass]">
+            <span
+              class="text-xs font-medium px-2 py-0.5 rounded"
+              :class="[priority.bgClass, priority.textClass]"
+            >
               {{ priority.name }}
             </span>
 
-            <span v-if="todo.IsCourseTask" class="text-xs font-medium px-2 py-0.5 rounded bg-purple-50 text-purple-600">
+            <span
+              v-if="todo.IsCourseTask"
+              class="text-xs font-medium px-2 py-0.5 rounded bg-purple-50 text-purple-600"
+            >
               🎓 课程待办
             </span>
           </div>
 
           <!-- ② 标题 -->
-          <h1 :class="[
-            'text-xl font-bold leading-snug',
-            todo.Abandoned || todo.Completed ? 'text-gray-400' : 'text-gray-900',
-          ]">
+          <h1
+            :class="[
+              'text-xl font-bold leading-snug',
+              todo.Abandoned || todo.Completed ? 'text-gray-400' : 'text-gray-900',
+            ]"
+          >
             {{ todo.Title }}
           </h1>
 
           <!-- ③④⑤ 合并：属性 + 奖励 + 重复 -->
           <div class="flex items-center gap-2 flex-wrap">
             <!-- 分类 -->
-            <span v-if="todo.Category"
-              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium" :style="{
+            <span
+              v-if="todo.Category"
+              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium"
+              :style="{
                 backgroundColor: (todo.Category.Color || '#7c3aed') + '15',
                 color: todo.Category.Color || '#7c3aed',
-              }">
+              }"
+            >
               <span v-if="todo.Category.Icon">{{ todo.Category.Icon }}</span>
               {{ todo.Category.Name }}
             </span>
 
             <!-- 标签 -->
-            <span v-for="tag in todo.Tags || []" :key="tag.ID" class="text-xs px-2.5 py-1 rounded-full" :style="{
-              backgroundColor: (tag.Color || '#636e72') + '15',
-              color: tag.Color || '#636e72',
-            }">
+            <span
+              v-for="tag in todo.Tags || []"
+              :key="tag.ID"
+              class="text-xs px-2.5 py-1 rounded-full"
+              :style="{
+                backgroundColor: (tag.Color || '#636e72') + '15',
+                color: tag.Color || '#636e72',
+              }"
+            >
               #{{ tag.Name }}
             </span>
 
             <!-- 截止日期 -->
-            <span v-if="todo.DueDate" class="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-full" :class="isOverdue
-              ? 'text-red-600 bg-red-50 font-medium'
-              : 'text-gray-600 bg-gray-100'">
+            <span
+              v-if="todo.DueDate"
+              class="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-full"
+              :class="
+                isOverdue ? 'text-red-600 bg-red-50 font-medium' : 'text-gray-600 bg-gray-100'
+              "
+            >
               📅 {{ formatRelativeDate(todo.DueDate) }}
               <span v-if="isOverdue" class="ml-0.5">· 逾期{{ overdueDays }}天</span>
             </span>
 
             <!-- 分配给（非 child） -->
-            <span v-if="auth.user?.Role !== 'child'"
-              class="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-full text-gray-600 bg-gray-100">
+            <span
+              v-if="auth.user?.Role !== 'child'"
+              class="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-full text-gray-600 bg-gray-100"
+            >
               👤 {{ assigneeName }}
             </span>
 
             <!-- 奖励预览（未完成时显示） -->
-            <span v-if="!todo.Completed && !todo.Abandoned && hasRewardPreview"
-              class="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-full text-purple-700 bg-purple-50 border border-purple-100">
+            <span
+              v-if="!todo.Completed && !todo.Abandoned && hasRewardPreview"
+              class="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-full text-purple-700 bg-purple-50 border border-purple-100"
+            >
               🎁
               <template v-if="todo.PointsPerCompletion > 0">
                 +{{ todo.PointsPerCompletion }} 积分
@@ -106,8 +139,10 @@
             </span>
 
             <!-- 重复规则 -->
-            <span v-if="todo.Template"
-              class="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-full text-gray-500 bg-gray-100">
+            <span
+              v-if="todo.Template"
+              class="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-full text-gray-500 bg-gray-100"
+            >
               🔁 {{ repeatLabel }}
             </span>
           </div>
@@ -123,14 +158,19 @@
               </h3>
               <!-- 进度条 -->
               <div class="flex-1 max-w-[200px] h-1.5 bg-gray-100 rounded-full overflow-hidden ml-4">
-                <div class="h-full bg-purple-500 rounded-full transition-all duration-300"
-                  :style="{ width: (completedCount / todo.Items.length * 100) + '%' }"></div>
+                <div
+                  class="h-full bg-purple-500 rounded-full transition-all duration-300"
+                  :style="{ width: (completedCount / todo.Items.length) * 100 + '%' }"
+                />
               </div>
             </div>
 
-            <TodoItemList :items="todo.Items" @toggle="handleToggleItem"/>
+            <TodoItemList :items="todo.Items" @toggle="handleToggleItem" />
 
-            <div v-if="todo.Completed" class="mt-3 text-xs text-center text-green-600 bg-green-50 py-1.5 rounded-lg">
+            <div
+              v-if="todo.Completed"
+              class="mt-3 text-xs text-center text-green-600 bg-green-50 py-1.5 rounded-lg"
+            >
               ✅ 所有子任务已完成，主待办已自动完成
             </div>
           </div>
@@ -138,7 +178,9 @@
           <!-- ⑥ 描述 -->
           <div v-if="todo.Description" class="pt-1">
             <div class="text-xs text-gray-400 mb-1.5 font-medium">📝 描述</div>
-            <div class="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed bg-gray-50 rounded-xl p-4">
+            <div
+              class="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed bg-gray-50 rounded-xl p-4"
+            >
               {{ todo.Description }}
             </div>
           </div>
@@ -158,40 +200,57 @@
       <!-- ============ 操作按钮 ============ -->
       <div class="flex flex-wrap items-center justify-end gap-2">
         <!-- 逾期顺延 -->
-        <button v-if="isOverdue && !todo.Completed && !todo.Abandoned" @click="handlePostpone"
-          class="px-4 py-2 rounded-xl text-sm font-medium text-orange-600 bg-orange-50 hover:bg-orange-100 transition">
+        <button
+          v-if="isOverdue && !todo.Completed && !todo.Abandoned"
+          class="px-4 py-2 rounded-xl text-sm font-medium text-orange-600 bg-orange-50 hover:bg-orange-100 transition"
+          @click="handlePostpone"
+        >
           📅 顺延到今天
         </button>
 
         <!-- 完成 / 取消完成 -->
-        <button v-if="!todo.Abandoned" @click="handleToggleComplete" :class="[
-          'px-4 py-2 rounded-xl text-sm font-medium transition',
-          todo.Completed
-            ? 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-            : 'bg-green-500 text-white hover:bg-green-600 shadow-md',
-        ]">
+        <button
+          v-if="!todo.Abandoned"
+          :class="[
+            'px-4 py-2 rounded-xl text-sm font-medium transition',
+            todo.Completed
+              ? 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+              : 'bg-green-500 text-white hover:bg-green-600 shadow-md',
+          ]"
+          @click="handleToggleComplete"
+        >
           {{ completeLabel }}
         </button>
 
         <!-- 放弃 / 恢复 -->
-        <button v-if="!todo.Completed" @click="handleToggleAbandon" :class="[
-          'px-4 py-2 rounded-xl text-sm font-medium transition',
-          todo.Abandoned
-            ? 'bg-blue-50 text-blue-600 hover:bg-blue-100'
-            : 'bg-orange-50 text-orange-600 hover:bg-orange-100',
-        ]">
+        <button
+          v-if="!todo.Completed"
+          :class="[
+            'px-4 py-2 rounded-xl text-sm font-medium transition',
+            todo.Abandoned
+              ? 'bg-blue-50 text-blue-600 hover:bg-blue-100'
+              : 'bg-orange-50 text-orange-600 hover:bg-orange-100',
+          ]"
+          @click="handleToggleAbandon"
+        >
           {{ abandonLabel }}
         </button>
 
         <!-- 编辑 -->
-        <button v-if="canEdit" @click="goEdit"
-          class="px-4 py-2 rounded-xl text-sm font-medium bg-purple-600 text-white hover:bg-purple-700 shadow-md">
+        <button
+          v-if="canEdit"
+          class="px-4 py-2 rounded-xl text-sm font-medium bg-purple-600 text-white hover:bg-purple-700 shadow-md"
+          @click="goEdit"
+        >
           ✏️ 编辑
         </button>
 
         <!-- 删除 -->
-        <button v-if="canDelete" @click="handleDelete"
-          class="px-4 py-2 rounded-xl text-sm font-medium text-red-600 bg-red-50 hover:bg-red-100 transition">
+        <button
+          v-if="canDelete"
+          class="px-4 py-2 rounded-xl text-sm font-medium text-red-600 bg-red-50 hover:bg-red-100 transition"
+          @click="handleDelete"
+        >
           🗑️ 删除
         </button>
       </div>
@@ -210,8 +269,16 @@ import { useRewardStore } from '@/stores/reward'
 import { listUsers, type User } from '@/api/auth'
 import { formatDateTime, formatRelativeDate } from '@/utils/date'
 import {
-  getTodo, deleteTodo, completeTodo, uncompleteTodo, abandonTodo, unabandonTodo,
-  updateTodo, type Todo, toggleTodoItem, type TodoItem
+  getTodo,
+  deleteTodo,
+  completeTodo,
+  uncompleteTodo,
+  abandonTodo,
+  unabandonTodo,
+  updateTodo,
+  type Todo,
+  toggleTodoItem,
+  type TodoItem,
 } from '@/api/todo'
 import { toast } from '@/composables/useToast'
 import { getPriorityInfo } from '@/utils/priority'
@@ -245,7 +312,7 @@ const overdueDays = computed(() => {
 const isOverdue = computed(() => overdueDays.value > 0)
 
 const assigneeName = computed(() => {
-  const u = familyUsers.value.find(u => u.ID === todo.value?.AssigneeID)
+  const u = familyUsers.value.find((u) => u.ID === todo.value?.AssigneeID)
   if (!u) return '未知'
   return u.ID === currentUserId.value ? `${u.DisplayName}（我）` : u.DisplayName
 })
@@ -264,7 +331,7 @@ const statusBarClass = computed(() => {
   if (todo.value.Abandoned) return 'bg-gray-300'
   if (todo.value.Completed) return 'bg-green-400'
   if (isOverdue.value) return 'bg-red-400'
-  return `bg-[${priority.value.color}]`  // 未完成用优先级色
+  return `bg-[${priority.value.color}]` // 未完成用优先级色
 })
 
 // 奖励预览显示条件
@@ -275,12 +342,14 @@ const hasRewardPreview = computed(() => {
 
 const fragmentRewardDesc = computed(() => {
   if (!todo.value?.TemplateID) return ''
-  const rules = rewardStore.fragmentRules.filter(r => r.TodoTemplateID === todo.value!.TemplateID)
+  const rules = rewardStore.fragmentRules.filter((r) => r.TodoTemplateID === todo.value!.TemplateID)
   if (rules.length === 0) return ''
-  return rules.map(r => {
-    const type = rewardStore.fragmentTypes.find(t => t.ID === r.FragmentTypeID)
-    return `+${r.AmountPerCompletion} ${type?.Icon || '💎'}${type?.Name || '碎片'}`
-  }).join(' ')
+  return rules
+    .map((r) => {
+      const type = rewardStore.fragmentTypes.find((t) => t.ID === r.FragmentTypeID)
+      return `+${r.AmountPerCompletion} ${type?.Icon || '💎'}${type?.Name || '碎片'}`
+    })
+    .join(' ')
 })
 
 // 完成按钮文案
@@ -420,10 +489,10 @@ async function handleToggleItem(item: TodoItem) {
   try {
     // 调用后端切换状态（后端内部会检查是否全部完成，并联动主待办）
     await toggleTodoItem(todo.value.ID, item.ID)
-    
+
     // 判断是否触发主完成
     const wasCompleted = todo.value.Completed
-    
+
     // 重新加载详情页数据
     todo.value = await getTodo(todo.value.ID)
 

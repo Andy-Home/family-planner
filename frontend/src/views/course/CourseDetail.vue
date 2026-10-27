@@ -1,23 +1,25 @@
 <template>
   <div v-if="course" class="max-w-4xl mx-auto space-y-6">
-    <router-link to="/courses" class="text-purple-600 hover:text-purple-800 flex items-center gap-1 text-sm">
+    <router-link
+      to="/courses"
+      class="text-purple-600 hover:text-purple-800 flex items-center gap-1 text-sm"
+    >
       ← 返回课程列表
     </router-link>
 
     <!-- 课程信息卡片 -->
     <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-6">
       <div class="flex items-center gap-2 mb-2">
-        <h2 class="text-2xl font-bold">{{ course.CourseName }}</h2>
+        <h2 class="text-2xl font-bold">
+          {{ course.CourseName }}
+        </h2>
         <span
           v-if="course.CourseType === 'period'"
           class="text-xs px-2 py-0.5 rounded-full bg-purple-100 text-purple-600"
         >
           📅 周期卡
         </span>
-        <span
-          v-else
-          class="text-xs px-2 py-0.5 rounded-full bg-blue-100 text-blue-600"
-        >
+        <span v-else class="text-xs px-2 py-0.5 rounded-full bg-blue-100 text-blue-600">
           📚 课时卡
         </span>
       </div>
@@ -36,7 +38,10 @@
 
         <!-- 周期卡信息 -->
         <template v-else>
-          <p><span class="text-gray-500">周期：</span>{{ formatDateOnly(course.PeriodStart!) }} ~ {{ formatDateOnly(course.PeriodEnd!) }}</p>
+          <p>
+            <span class="text-gray-500">周期：</span>{{ formatDateOnly(course.PeriodStart!) }} ~
+            {{ formatDateOnly(course.PeriodEnd!) }}
+          </p>
         </template>
 
         <p v-if="course.Teacher"><span class="text-gray-500">老师：</span>{{ course.Teacher }}</p>
@@ -47,14 +52,14 @@
       <!-- 课时卡：操作按钮 -->
       <div v-if="course.CourseType === 'hourly'" class="flex flex-wrap gap-3 mt-6">
         <button
-          @click="openConsumeModal"
           class="py-2 px-5 rounded-xl font-medium transition flex items-center justify-center gap-2 bg-red-500 text-white hover:bg-red-600 shadow-md"
+          @click="openConsumeModal"
         >
           📝 消耗课时
         </button>
         <button
-          @click="openPurchaseModal"
           class="py-2 px-5 rounded-xl font-medium transition flex items-center justify-center gap-2 bg-green-500 text-white hover:bg-green-600 shadow-md"
+          @click="openPurchaseModal"
         >
           💰 新增课时
         </button>
@@ -66,15 +71,21 @@
       <!-- 统计卡片 -->
       <div class="grid grid-cols-3 gap-3">
         <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 text-center">
-          <div class="text-3xl font-bold text-purple-600">{{ visitStats.TotalVisits }}</div>
+          <div class="text-3xl font-bold text-purple-600">
+            {{ visitStats.TotalVisits }}
+          </div>
           <div class="text-xs text-gray-500 mt-1">累计打卡</div>
         </div>
         <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 text-center">
-          <div class="text-3xl font-bold" :style="{ color: daysColor }">{{ visitStats.RemainingDays }}</div>
+          <div class="text-3xl font-bold" :style="{ color: daysColor }">
+            {{ visitStats.RemainingDays }}
+          </div>
           <div class="text-xs text-gray-500 mt-1">剩余天数</div>
         </div>
         <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 text-center">
-          <div class="text-3xl font-bold text-orange-500">{{ Math.round(visitStats.ProgressPct) }}%</div>
+          <div class="text-3xl font-bold text-orange-500">
+            {{ Math.round(visitStats.ProgressPct) }}%
+          </div>
           <div class="text-xs text-gray-500 mt-1">有效期进度</div>
         </div>
       </div>
@@ -83,8 +94,8 @@
       <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
         <button
           v-if="!hasVisitedToday && !isExpired"
-          @click="handleCheckIn()"
           class="w-full py-3 rounded-xl bg-purple-600 text-white font-medium hover:bg-purple-700 shadow-md flex items-center justify-center gap-2"
+          @click="handleCheckIn()"
         >
           ✅ 今天已上课，打卡
         </button>
@@ -100,21 +111,23 @@
         >
           ⏰ 课程已过期
         </div>
-        <div class="text-xs text-gray-400 mt-2 text-center">
-          打卡日历中可点击日期补录或取消
-        </div>
+        <div class="text-xs text-gray-400 mt-2 text-center">打卡日历中可点击日期补录或取消</div>
       </div>
 
       <!-- 打卡日历 -->
       <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4">
         <div class="flex items-center justify-between mb-3">
-          <button @click="prevVisitMonth" class="p-2 rounded-full hover:bg-gray-100 transition">◀</button>
+          <button class="p-2 rounded-full hover:bg-gray-100 transition" @click="prevVisitMonth">
+            ◀
+          </button>
           <span class="text-base font-semibold">{{ visitYear }}年{{ visitMonth + 1 }}月</span>
-          <button @click="nextVisitMonth" class="p-2 rounded-full hover:bg-gray-100 transition">▶</button>
+          <button class="p-2 rounded-full hover:bg-gray-100 transition" @click="nextVisitMonth">
+            ▶
+          </button>
         </div>
         <div class="grid grid-cols-7 gap-1">
           <div
-            v-for="d in ['日','一','二','三','四','五','六']"
+            v-for="d in ['日', '一', '二', '三', '四', '五', '六']"
             :key="d"
             class="text-center text-xs text-gray-500 py-1"
           >
@@ -151,14 +164,17 @@
           >
             <span class="text-lg">📅</span>
             <span class="flex-1">{{ formatDateOnly(v.VisitDate) }}</span>
-            <span v-if="v.SourceType === 'todo'" class="text-xs px-1.5 py-0.5 rounded bg-purple-50 text-purple-600">
+            <span
+              v-if="v.SourceType === 'todo'"
+              class="text-xs px-1.5 py-0.5 rounded bg-purple-50 text-purple-600"
+            >
               待办
             </span>
             <span v-if="v.Note" class="text-xs text-gray-400">{{ v.Note }}</span>
             <button
-              @click="handleDeleteVisit(v)"
               class="text-red-400 hover:text-red-600 text-xs ml-1"
               title="删除"
+              @click="handleDeleteVisit(v)"
             >
               🗑️
             </button>
@@ -168,7 +184,10 @@
     </template>
 
     <!-- ============ 课时卡专属：交易流水 ============ -->
-    <div v-if="course.CourseType === 'hourly'" class="bg-white rounded-2xl shadow-md border border-gray-100 p-6">
+    <div
+      v-if="course.CourseType === 'hourly'"
+      class="bg-white rounded-2xl shadow-md border border-gray-100 p-6"
+    >
       <h3 class="text-lg font-bold mb-4">📋 课时记录</h3>
       <div v-if="transactions.length === 0" class="text-center text-gray-400 py-6">暂无记录</div>
       <table v-else class="w-full text-sm">
@@ -184,8 +203,13 @@
         </thead>
         <tbody>
           <tr v-for="tx in transactions" :key="tx.ID" class="border-b border-gray-100">
-            <td class="py-2 text-center">{{ formatDateOnly(tx.TransactionDate) }}</td>
-            <td :class="tx.ChangeAmount > 0 ? 'text-green-600' : 'text-red-600'" class="font-semibold text-center">
+            <td class="py-2 text-center">
+              {{ formatDateOnly(tx.TransactionDate) }}
+            </td>
+            <td
+              :class="tx.ChangeAmount > 0 ? 'text-green-600' : 'text-red-600'"
+              class="font-semibold text-center"
+            >
               {{ tx.ChangeAmount > 0 ? '+' : '' }}{{ tx.ChangeAmount }}
             </td>
             <td class="text-center">
@@ -194,18 +218,22 @@
                 {{ getTransactionTypeLabel(tx.TransactionType) }}
               </span>
             </td>
-            <td class="text-center">{{ tx.PaidAmount ? '¥' + tx.PaidAmount : '-' }}</td>
-            <td class="text-center">{{ tx.Note || '-' }}</td>
+            <td class="text-center">
+              {{ tx.PaidAmount ? '¥' + tx.PaidAmount : '-' }}
+            </td>
+            <td class="text-center">
+              {{ tx.Note || '-' }}
+            </td>
             <td class="text-center">
               <button
-                @click="openEditTxModal(tx)"
                 class="text-purple-600 hover:text-purple-800 text-xs font-medium"
+                @click="openEditTxModal(tx)"
               >
                 ✏️ 编辑
               </button>
               <button
-                @click="confirmDeleteTx(tx)"
                 class="text-red-500 hover:text-red-700 text-xs font-medium ml-2"
+                @click="confirmDeleteTx(tx)"
               >
                 🗑️ 删除
               </button>
@@ -216,22 +244,42 @@
     </div>
 
     <!-- ============ 课时卡弹窗 ============ -->
-    <Modal v-if="course.CourseType === 'hourly'" v-model="showPurchaseModal" title="💰 新增课时" @confirm="handlePurchase">
+    <Modal
+      v-if="course.CourseType === 'hourly'"
+      v-model="showPurchaseModal"
+      title="💰 新增课时"
+      @confirm="handlePurchase"
+    >
       <div class="space-y-3">
         <div>
           <label class="block text-sm font-medium text-gray-700">增加课时数</label>
-          <input v-model.number="purchaseForm.count" type="number" step="0.5" min="0.5" class="w-full rounded-xl border-gray-200 p-2.5 text-sm" />
+          <input
+            v-model.number="purchaseForm.count"
+            type="number"
+            step="0.5"
+            min="0.5"
+            class="w-full rounded-xl border-gray-200 p-2.5 text-sm"
+          />
         </div>
         <div>
           <label class="block text-sm font-medium text-gray-700">类型</label>
-          <select v-model="purchaseForm.type" class="w-full rounded-xl border-gray-200 p-2.5 text-sm">
+          <select
+            v-model="purchaseForm.type"
+            class="w-full rounded-xl border-gray-200 p-2.5 text-sm"
+          >
             <option value="add">购买/续费</option>
             <option value="gift">赠送</option>
           </select>
         </div>
         <div v-if="purchaseForm.type === 'add'">
           <label class="block text-sm font-medium text-gray-700">实付金额 (¥)</label>
-          <input v-model.number="purchaseForm.price" type="number" min="0" step="0.01" class="w-full rounded-xl border-gray-200 p-2.5 text-sm" />
+          <input
+            v-model.number="purchaseForm.price"
+            type="number"
+            min="0"
+            step="0.01"
+            class="w-full rounded-xl border-gray-200 p-2.5 text-sm"
+          />
         </div>
         <div>
           <label class="block text-sm font-medium text-gray-700">日期</label>
@@ -239,16 +287,31 @@
         </div>
         <div>
           <label class="block text-sm font-medium text-gray-700">备注</label>
-          <input v-model="purchaseForm.note" type="text" class="w-full rounded-xl border-gray-200 p-2.5 text-sm" />
+          <input
+            v-model="purchaseForm.note"
+            type="text"
+            class="w-full rounded-xl border-gray-200 p-2.5 text-sm"
+          />
         </div>
       </div>
     </Modal>
 
-    <Modal v-if="course.CourseType === 'hourly'" v-model="showConsumeModal" title="📝 消耗课时" @confirm="handleConsume">
+    <Modal
+      v-if="course.CourseType === 'hourly'"
+      v-model="showConsumeModal"
+      title="📝 消耗课时"
+      @confirm="handleConsume"
+    >
       <div class="space-y-3">
         <div>
           <label class="block text-sm font-medium text-gray-700">消耗课时数</label>
-          <input v-model.number="consumeForm.count" type="number" step="0.5" min="0.5" class="w-full rounded-xl border-gray-200 p-2.5 text-sm" />
+          <input
+            v-model.number="consumeForm.count"
+            type="number"
+            step="0.5"
+            min="0.5"
+            class="w-full rounded-xl border-gray-200 p-2.5 text-sm"
+          />
         </div>
         <div>
           <label class="block text-sm font-medium text-gray-700">上课日期</label>
@@ -256,7 +319,12 @@
         </div>
         <div>
           <label class="block text-sm font-medium text-gray-700">备注</label>
-          <input v-model="consumeForm.note" type="text" class="w-full rounded-xl border-gray-200 p-2.5 text-sm" placeholder="例如：第3单元" />
+          <input
+            v-model="consumeForm.note"
+            type="text"
+            class="w-full rounded-xl border-gray-200 p-2.5 text-sm"
+            placeholder="例如：第3单元"
+          />
         </div>
       </div>
     </Modal>
@@ -290,10 +358,7 @@ import {
   type VisitStats,
   type CourseTransaction,
 } from '@/api/course'
-import {
-  toLocalDateString,
-  formatDateOnly
-} from '@/utils/date'
+import { toLocalDateString, formatDateOnly } from '@/utils/date'
 import Modal from '@/components/ui/Modal.vue'
 import DatePicker from '@/components/ui/DatePicker.vue'
 import TransactionEditModal from '@/views/course/components/TransactionEditModal.vue'
@@ -343,7 +408,7 @@ const daysColor = computed(() => {
 const hasVisitedToday = computed(() => {
   const today = new Date()
   today.setHours(0, 0, 0, 0)
-  return visits.value.some(v => {
+  return visits.value.some((v) => {
     const d = new Date(v.VisitDate)
     d.setHours(0, 0, 0, 0)
     return d.getTime() === today.getTime()
@@ -452,10 +517,10 @@ const handlePurchase = async () => {
   if (!id || count <= 0) return
   await addHours(id, {
     AddAmount: 10,
-    TransType:type,
+    TransType: type,
     PaidAmount: type === 'add' ? price : 0,
     Note: note,
-    TransactionDate: date
+    TransactionDate: date,
   })
   await store.loadCourseDetail(id)
   await loadTransactions()
@@ -483,7 +548,7 @@ const handleConsume = async () => {
   await consumeHours(id, {
     ConsumeAmount: count,
     Note: note,
-    TransactionDate: date
+    TransactionDate: date,
   })
   await store.loadCourseDetail(id)
   await loadTransactions()
@@ -525,7 +590,7 @@ async function handleCheckIn(date?: Date) {
   if (!course.value) return
   try {
     await checkIn(course.value.ID, {
-      VisitDate: date ? toLocalDateString(date) : undefined
+      VisitDate: date ? toLocalDateString(date) : undefined,
     })
     toast.success('已打卡')
     await loadVisits()
@@ -540,7 +605,7 @@ async function handleDateClick(cell: any) {
   if (cell.hasVisit) {
     // 取消打卡
     const dateStr = `${cell.date.getFullYear()}-${cell.date.getMonth()}-${cell.date.getDate()}`
-    const visit = visits.value.find(v => {
+    const visit = visits.value.find((v) => {
       const d = new Date(v.VisitDate)
       return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}` === dateStr
     })

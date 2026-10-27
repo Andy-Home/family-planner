@@ -37,7 +37,7 @@ export const useTodoStore = defineStore('todo', () => {
 
   const removeTodo = async (id: number) => {
     await todoApi.deleteTodo(id)
-    todos.value = todos.value.filter(t => t.ID !== id)
+    todos.value = todos.value.filter((t) => t.ID !== id)
   }
 
   const toggleComplete = async (todo: Todo) => {

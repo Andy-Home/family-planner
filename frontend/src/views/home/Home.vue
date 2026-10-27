@@ -9,11 +9,29 @@
     <!-- 模块卡片网格 -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
       <template v-if="auth.user?.Role !== 'child'">
-        <ModuleCard to="/courses" emoji="📚" title="课时管理" description="管理孩子的课外班课时、消费记录与花费统计" color="purple" />
+        <ModuleCard
+          to="/courses"
+          emoji="📚"
+          title="课时管理"
+          description="管理孩子的课外班课时、消费记录与花费统计"
+          color="purple"
+        />
 
-        <ModuleCard to="/workouts" emoji="🏋️" title="运动管理" description="记录每日训练，追踪积分趋势与进阶历程" color="green" />
+        <ModuleCard
+          to="/workouts"
+          emoji="🏋️"
+          title="运动管理"
+          description="记录每日训练，追踪积分趋势与进阶历程"
+          color="green"
+        />
       </template>
-      <ModuleCard to="/todos" emoji="📝" title="待办事项" description="记录家庭待办，按优先级安排时间" color="purple" />
+      <ModuleCard
+        to="/todos"
+        emoji="📝"
+        title="待办事项"
+        description="记录家庭待办，按优先级安排时间"
+        color="purple"
+      />
     </div>
   </div>
 </template>

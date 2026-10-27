@@ -181,8 +181,7 @@ export const listTags = () => api.get<TodoTag[]>('/todo-tags')
 
 export const createTag = (data: TagPayload) => api.post<TodoTag>('/todo-tags', data)
 
-export const updateTag = (id: number, data: TagPayload) =>
-  api.put<void>(`/todo-tags/${id}`, data)
+export const updateTag = (id: number, data: TagPayload) => api.put<void>(`/todo-tags/${id}`, data)
 
 export const deleteTag = (id: number) => api.delete<void>(`/todo-tags/${id}`)
 

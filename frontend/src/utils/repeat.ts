@@ -10,7 +10,7 @@ export const REPEAT_TYPES = [
 ] as const
 
 // 供模板选择用的重复类型（不含"不重复"）
-export const TEMPLATE_REPEAT_TYPES = REPEAT_TYPES.filter(t => t.value !== 'none')
+export const TEMPLATE_REPEAT_TYPES = REPEAT_TYPES.filter((t) => t.value !== 'none')
 
 // 一周的中文名
 export const WEEK_DAYS = ['日', '一', '二', '三', '四', '五', '六']
@@ -45,21 +45,15 @@ export function describeRepeatForm(form: RepeatForm): string {
   if (t === 'custom') return `每 ${form.RepeatInterval} 天`
 
   if (t === 'weekly') {
-    const days = form.RepeatDaysOfWeek
-      .split(',')
-      .filter(Boolean)
-      .map(Number)
+    const days = form.RepeatDaysOfWeek.split(',').filter(Boolean).map(Number)
     if (days.length === 0) return '请选择周几'
-    return '每周 ' + days.map(d => '周' + WEEK_DAYS[d]).join('、')
+    return '每周 ' + days.map((d) => '周' + WEEK_DAYS[d]).join('、')
   }
 
   if (t === 'monthly') {
-    const days = form.RepeatDaysOfMonth
-      .split(',')
-      .filter(Boolean)
-      .map(Number)
+    const days = form.RepeatDaysOfMonth.split(',').filter(Boolean).map(Number)
     if (days.length === 0) return '请选择日期'
-    return '每月 ' + days.map(d => `${d}号`).join('、')
+    return '每月 ' + days.map((d) => `${d}号`).join('、')
   }
 
   return ''

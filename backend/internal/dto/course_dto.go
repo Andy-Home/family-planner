@@ -1,8 +1,9 @@
 package dto
 
 import (
-	"family-planner/backend/internal/model"
 	"time"
+
+	"family-planner/backend/internal/model"
 )
 
 // ============ Request ============

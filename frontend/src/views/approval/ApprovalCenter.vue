@@ -2,7 +2,7 @@
   <div class="w-full max-w-4xl mx-auto space-y-4">
     <!-- 面包屑 -->
     <div class="flex items-center gap-2 text-sm text-gray-500">
-      <router-link to="/" class="hover:text-purple-600">🏠 首页</router-link>
+      <router-link to="/" class="hover:text-purple-600"> 🏠 首页 </router-link>
       <span>/</span>
       <span class="text-gray-700 font-medium">📋 审批中心</span>
     </div>
@@ -10,11 +10,13 @@
     <!-- Tab -->
     <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-2 flex items-center gap-2">
       <button
-        @click="tab = 'consumptions'"
         :class="[
           'flex-1 py-2.5 rounded-xl font-medium text-sm transition flex items-center justify-center gap-2',
-          tab === 'consumptions' ? 'bg-purple-600 text-white shadow' : 'text-gray-600 hover:bg-gray-100',
+          tab === 'consumptions'
+            ? 'bg-purple-600 text-white shadow'
+            : 'text-gray-600 hover:bg-gray-100',
         ]"
+        @click="tab = 'consumptions'"
       >
         📌 课时确认
         <span
@@ -28,11 +30,11 @@
         </span>
       </button>
       <button
-        @click="tab = 'credits'"
         :class="[
           'flex-1 py-2.5 rounded-xl font-medium text-sm transition flex items-center justify-center gap-2',
           tab === 'credits' ? 'bg-purple-600 text-white shadow' : 'text-gray-600 hover:bg-gray-100',
         ]"
+        @click="tab = 'credits'"
       >
         🎫 券核销
         <span
@@ -48,16 +50,10 @@
     </div>
 
     <!-- 课时确认 -->
-    <PendingConsumptionsPanel
-      v-if="tab === 'consumptions'"
-      @updated="loadCounts"
-    />
+    <PendingConsumptionsPanel v-if="tab === 'consumptions'" @updated="loadCounts" />
 
     <!-- 券核销 -->
-    <CreditConfirmPanel
-      v-if="tab === 'credits'"
-      @updated="loadCounts"
-    />
+    <CreditConfirmPanel v-if="tab === 'credits'" @updated="loadCounts" />
   </div>
 </template>
 
@@ -73,7 +69,7 @@ const counts = ref({ PendingConsumptions: 0, PendingCredits: 0 })
 async function loadCounts() {
   try {
     counts.value = await getApprovalCount()
-  } catch (e) {
+  } catch {
     // ignore
   }
 }

@@ -21,8 +21,8 @@
           <span class="text-lg flex-shrink-0">{{ typeIcon(t.type) }}</span>
           <span class="text-sm font-medium flex-1 break-words">{{ t.message }}</span>
           <button
-            @click="removeToast(t.id)"
             class="text-white/70 hover:text-white transition text-lg leading-none flex-shrink-0"
+            @click="removeToast(t.id)"
           >
             ✕
           </button>

@@ -50,7 +50,7 @@ func main() {
 	if err != nil {
 		log.Fatal("打开Excel失败:", err)
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 
 	sheetName := "Sheet1"
 	rows, err := f.GetRows(sheetName)
@@ -226,7 +226,7 @@ func parseCell(text, exerciseName string) ([]model.WorkoutSet, error) {
 			lastLevel = level
 			modifier := modifierMap[modifierStr]
 
-			sets, reps := 1, 0
+			var sets, reps int
 			if num2 != "" {
 				sets, _ = strconv.Atoi(num1)
 				reps, _ = strconv.Atoi(num2)

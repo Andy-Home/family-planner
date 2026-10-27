@@ -142,11 +142,8 @@ export const addHours = (id: number, data: AddHoursPayload) =>
 export const getTransactions = (id: number) =>
   api.get<CourseTransaction[]>(`/courses/${id}/transactions`)
 
-export const updateTransaction = (
-  courseId: number,
-  txId: number,
-  data: UpdateTransactionPayload,
-) => api.put<void>(`/courses/${courseId}/transactions/${txId}`, data)
+export const updateTransaction = (courseId: number, txId: number, data: UpdateTransactionPayload) =>
+  api.put<void>(`/courses/${courseId}/transactions/${txId}`, data)
 
 export const deleteTransaction = (courseId: number, txId: number) =>
   api.delete<void>(`/courses/${courseId}/transactions/${txId}`)

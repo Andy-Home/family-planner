@@ -30,14 +30,11 @@ export interface UpdatePendingPayload {
 export const listPending = (status: PendingStatus | 'all' = 'pending') =>
   api.get<PendingConsumption[]>('/pending-consumptions', { params: { status } })
 
-export const countPending = () =>
-  api.get<{ Count: number }>('/pending-consumptions/count')
+export const countPending = () => api.get<{ Count: number }>('/pending-consumptions/count')
 
 export const updatePending = (id: number, data: UpdatePendingPayload) =>
   api.put<void>(`/pending-consumptions/${id}`, data)
 
-export const confirmPending = (id: number) =>
-  api.post<void>(`/pending-consumptions/${id}/confirm`)
+export const confirmPending = (id: number) => api.post<void>(`/pending-consumptions/${id}/confirm`)
 
-export const rejectPending = (id: number) =>
-  api.post<void>(`/pending-consumptions/${id}/reject`)
+export const rejectPending = (id: number) => api.post<void>(`/pending-consumptions/${id}/reject`)

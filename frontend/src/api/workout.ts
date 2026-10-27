@@ -28,8 +28,7 @@ export interface TrendPoint {
 
 // ============ 训练记录 ============
 
-export const createWorkout = (data: WorkoutSession) =>
-  api.post<WorkoutSession>('/workouts', data)
+export const createWorkout = (data: WorkoutSession) => api.post<WorkoutSession>('/workouts', data)
 
 export const getWorkouts = (start: string, end: string) =>
   api.get<WorkoutSession[]>('/workouts', { params: { start, end } })

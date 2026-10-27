@@ -2,10 +2,11 @@ package service
 
 import (
 	"encoding/json"
+	"fmt"
+
 	"family-planner/backend/internal/domain/workout"
 	"family-planner/backend/internal/model"
 	"family-planner/backend/internal/util"
-	"fmt"
 )
 
 // buildWorkoutItems 根据动作列表和历史最高等级，生成子任务列表
@@ -145,9 +146,21 @@ func (s *TodoService) generateWorkoutRecord(familyID uint, todo *model.Todo) err
 			continue
 		}
 
-		level := int(meta["level"].(float64))
-		setsCount := int(meta["sets"].(float64))
-		reps := int(meta["reps"].(float64))
+		levelF, ok := meta["level"].(float64)
+		if !ok {
+			continue
+		}
+		level := int(levelF)
+		setsCountF, ok := meta["sets"].(float64)
+		if !ok {
+			continue
+		}
+		setsCount := int(setsCountF)
+		repsF, ok := meta["reps"].(float64)
+		if !ok {
+			continue
+		}
+		reps := int(repsF)
 		unit, _ := meta["unit"].(string)
 		modifier, _ := meta["modifier"].(string)
 		exercise, _ := meta["exercise"].(string)

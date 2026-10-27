@@ -1,29 +1,44 @@
-# 本地开发：只启动数据库，前后端在 VSCode 终端分别跑
-dev-db:
-	docker compose up -d mariadb
+.PHONY: help dev backend frontend build lint clean
 
-# 本地开发：全量构建并启动（模拟生产环境）
-build:
-	docker compose up -d --build
+# 默认目标：显示帮助信息
+help:
+	@echo "=============================="
+	@echo "  family-planner 项目指令"
+	@echo "=============================="
+	@echo "  make dev       - 同时启动前后端开发环境"
+	@echo "  make backend   - 仅启动 Go 后端 (go run cmd/server/main.go)"
+	@echo "  make frontend  - 仅启动 Vue 前端"
+	@echo "  make lint      - 检查前后端代码规范"
+	@echo "  make build     - 编译前后端生产包"
+	@echo "  make clean     - 清理构建缓存"
 
-# 查看日志
-logs:
-	docker compose logs -f
+# 同时启动前后端
+dev:
+	@echo "🚀 启动后端与前端..."
+	make -j2 backend frontend
 
-# 停止并清理
-down:
-	docker compose down -v
-
-#重启
-restart:
-	docker compose down
-	docker compose up -d
-
-# 热更新开发（需要开两个终端）
-.PHONY: dev-backend
-dev-backend:
+backend:
 	cd backend && go run cmd/server/main.go
 
-.PHONY: dev-frontend
-dev-frontend:
+frontend:
 	cd frontend && npm run dev
+
+# 检查代码规范
+lint:
+	@echo "🔍 检查后端规范..."
+	cd backend && golangci-lint run
+	@echo "🔍 检查前端规范..."
+	cd frontend && npm run lint
+	cd frontend && npm run format
+
+# 编译生产包
+build:
+	@echo "📦 编译后端..."
+	cd backend && go build -o bin/server cmd/server/main.go
+	@echo "📦 编译前端..."
+	cd frontend && npm run build
+
+# 清理产物
+clean:
+	rm -rf backend/bin
+	rm -rf frontend/dist

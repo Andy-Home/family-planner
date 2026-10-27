@@ -1,14 +1,15 @@
 package handler
 
 import (
-	"family-planner/backend/internal/dto"
-	"family-planner/backend/internal/util"
 	"fmt"
 	"io"
 	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
+
+	"family-planner/backend/internal/dto"
+	"family-planner/backend/internal/util"
 
 	"github.com/gin-gonic/gin"
 )
@@ -57,7 +58,7 @@ func (h *RewardImageHandler) Upload(c *gin.Context) {
 		util.Error(c, http.StatusInternalServerError, err.Error())
 		return
 	}
-	defer src.Close()
+	defer func() { _ = src.Close() }()
 
 	now := util.Now()
 	ext := strings.ToLower(filepath.Ext(fileHeader.Filename))
@@ -74,9 +75,9 @@ func (h *RewardImageHandler) Upload(c *gin.Context) {
 		util.Error(c, http.StatusInternalServerError, err.Error())
 		return
 	}
-	defer dst.Close()
+	defer func() { _ = dst.Close() }()
 	if _, err := io.Copy(dst, src); err != nil {
-		os.Remove(absPath)
+		_ = os.Remove(absPath)
 		util.Error(c, http.StatusInternalServerError, err.Error())
 		return
 	}

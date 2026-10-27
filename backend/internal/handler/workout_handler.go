@@ -22,7 +22,10 @@ func getReadAll(c *gin.Context) bool {
 	if !ok {
 		return false
 	}
-	perms := permsAny.(map[string]bool)
+	perms, ok := permsAny.(map[string]bool)
+	if !ok {
+		return false
+	}
 	return perms[util.PermWorkoutReadAll]
 }
 

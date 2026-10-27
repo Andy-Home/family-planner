@@ -46,7 +46,7 @@ export const createUser = (data: {
 
 export const updateUser = (
   id: number,
-  data: { DisplayName?: string; Role?: string; Permissions?: string[]; Password?: string }
+  data: { DisplayName?: string; Role?: string; Permissions?: string[]; Password?: string },
 ) => api.put(`/users/${id}`, data)
 
 export const deleteUser = (id: number) => api.delete(`/users/${id}`)

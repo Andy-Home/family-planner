@@ -25,8 +25,12 @@
         即将上线
       </span>
     </div>
-    <h3 class="text-lg font-bold mt-4 text-gray-800">{{ title }}</h3>
-    <p class="text-sm text-gray-500 mt-1 leading-relaxed">{{ description }}</p>
+    <h3 class="text-lg font-bold mt-4 text-gray-800">
+      {{ title }}
+    </h3>
+    <p class="text-sm text-gray-500 mt-1 leading-relaxed">
+      {{ description }}
+    </p>
     <div
       v-if="!disabled"
       :class="['mt-4 text-sm font-medium flex items-center gap-1', colorClasses[color].text]"

@@ -3,10 +3,17 @@
     <!-- 动作切换 -->
     <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-4">
       <div class="flex flex-wrap gap-2">
-        <button v-for="ex in EXERCISES" :key="ex" @click="selectedExercise = ex" :class="[
-          'px-4 py-2 rounded-xl text-sm font-medium transition',
-          selectedExercise === ex ? 'bg-purple-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200',
-        ]">
+        <button
+          v-for="ex in EXERCISES"
+          :key="ex"
+          :class="[
+            'px-4 py-2 rounded-xl text-sm font-medium transition',
+            selectedExercise === ex
+              ? 'bg-purple-600 text-white'
+              : 'bg-gray-100 text-gray-700 hover:bg-gray-200',
+          ]"
+          @click="selectedExercise = ex"
+        >
           {{ ex }}
         </button>
       </div>
@@ -14,21 +21,35 @@
 
     <!-- 图表 -->
     <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-4">
-      <div ref="chartRef" class="w-full h-96"></div>
-      <p v-if="error" class="mt-2 text-center text-sm text-red-500">{{ error }}</p>
+      <div ref="chartRef" class="w-full h-96" />
+      <p v-if="error" class="mt-2 text-center text-sm text-red-500">
+        {{ error }}
+      </p>
     </div>
 
     <!-- 等级进阶历程 -->
-    <div v-if="levelProgression.length > 0" class="bg-white rounded-2xl shadow-md border border-gray-100 p-4">
+    <div
+      v-if="levelProgression.length > 0"
+      class="bg-white rounded-2xl shadow-md border border-gray-100 p-4"
+    >
       <h3 class="font-bold text-sm text-gray-700 mb-3">🏆 进阶历程</h3>
       <div class="space-y-2">
-        <div v-for="(item, idx) in levelProgression" :key="item.level" class="flex items-center gap-3 text-sm">
+        <div
+          v-for="(item, idx) in levelProgression"
+          :key="item.level"
+          class="flex items-center gap-3 text-sm"
+        >
           <span class="w-24 text-gray-500 flex-shrink-0">{{ item.date }}</span>
-          <span class="px-2 py-0.5 rounded-full bg-purple-100 text-purple-700 font-semibold text-xs">
+          <span
+            class="px-2 py-0.5 rounded-full bg-purple-100 text-purple-700 font-semibold text-xs"
+          >
             （{{ getLevelLabel(item.level) }}）
           </span>
           <span class="text-gray-700">{{ item.name }}</span>
-          <span v-if="idx === 0" class="text-xs bg-yellow-100 text-yellow-700 px-2 py-0.5 rounded-full font-medium">
+          <span
+            v-if="idx === 0"
+            class="text-xs bg-yellow-100 text-yellow-700 px-2 py-0.5 rounded-full font-medium"
+          >
             🎉 突破
           </span>
         </div>
@@ -38,7 +59,9 @@
     <!-- 统计信息 -->
     <div v-if="trendData.length > 0" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
       <div class="bg-white rounded-xl shadow p-4 text-center">
-        <div class="text-2xl font-bold text-purple-600">{{ trendData.length }}</div>
+        <div class="text-2xl font-bold text-purple-600">
+          {{ trendData.length }}
+        </div>
         <div class="text-xs text-gray-500">训练次数</div>
       </div>
       <div class="bg-white rounded-xl shadow p-4 text-center">
@@ -48,11 +71,15 @@
         <div class="text-xs text-gray-500">最高等级</div>
       </div>
       <div class="bg-white rounded-xl shadow p-4 text-center">
-        <div class="text-2xl font-bold text-blue-600">{{ totalReps }}</div>
+        <div class="text-2xl font-bold text-blue-600">
+          {{ totalReps }}
+        </div>
         <div class="text-xs text-gray-500">累计次数</div>
       </div>
       <div class="bg-white rounded-xl shadow p-4 text-center">
-        <div class="text-2xl font-bold text-red-600">{{ totalScore }}</div>
+        <div class="text-2xl font-bold text-red-600">
+          {{ totalScore }}
+        </div>
         <div class="text-xs text-gray-500">累计积分</div>
       </div>
     </div>
@@ -76,7 +103,9 @@ const chartRef = ref<HTMLElement | null>(null)
 const { setOption, showLoading, hideLoading } = useECharts(chartRef)
 
 const totalReps = computed(() => trendData.value.reduce((sum, d) => sum + d.TotalReps, 0))
-const totalScore = computed(() => Math.round(trendData.value.reduce((sum, d) => sum + d.TotalScore, 0)))
+const totalScore = computed(() =>
+  Math.round(trendData.value.reduce((sum, d) => sum + d.TotalScore, 0)),
+)
 const maxLevel = computed(() =>
   trendData.value.length > 0 ? Math.max(...trendData.value.map((d) => d.MaxLevel)) : 0,
 )
@@ -205,7 +234,8 @@ function renderChart() {
         axisLabel: {
           color: '#16a34a',
           fontSize: 10,
-          formatter: (val: number) => (val < 1 || val > MAX_LEVEL ? '' : `（${getLevelLabel(val)}）`),
+          formatter: (val: number) =>
+            val < 1 || val > MAX_LEVEL ? '' : `（${getLevelLabel(val)}）`,
         },
       },
     ],
@@ -220,7 +250,10 @@ function renderChart() {
         areaStyle: {
           color: {
             type: 'linear',
-            x: 0, y: 0, x2: 0, y2: 1,
+            x: 0,
+            y: 0,
+            x2: 0,
+            y2: 1,
             colorStops: [
               { offset: 0, color: 'rgba(124,58,237,0.3)' },
               { offset: 1, color: 'rgba(124,58,237,0.05)' },

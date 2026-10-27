@@ -1,11 +1,11 @@
 <template>
-  <div class="relative" ref="wrapperRef">
+  <div ref="wrapperRef" class="relative">
     <!-- 触发按钮 -->
     <button
       type="button"
-      @click="toggle"
       class="w-full flex items-center justify-between gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm text-left transition hover:border-purple-300 focus:outline-none focus:border-purple-400 focus:ring-2 focus:ring-purple-200"
       :class="{ 'border-purple-400 ring-2 ring-purple-200': isOpen }"
+      @click="toggle"
     >
       <span class="flex items-center gap-2">
         <span class="text-purple-500">📅</span>
@@ -13,7 +13,9 @@
           {{ displayText }}
         </span>
       </span>
-      <span class="text-gray-400 text-xs transition-transform" :class="{ 'rotate-180': isOpen }">▼</span>
+      <span class="text-gray-400 text-xs transition-transform" :class="{ 'rotate-180': isOpen }"
+        >▼</span
+      >
     </button>
 
     <!-- 弹出面板 -->
@@ -33,17 +35,21 @@
         <div class="flex items-center justify-between mb-3">
           <button
             type="button"
-            @click="prevMonth"
             class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 transition"
-          >◀</button>
+            @click="prevMonth"
+          >
+            ◀
+          </button>
           <div class="text-sm font-semibold text-gray-800">
             {{ viewYear }}年{{ viewMonth + 1 }}月
           </div>
           <button
             type="button"
-            @click="nextMonth"
             class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 transition"
-          >▶</button>
+            @click="nextMonth"
+          >
+            ▶
+          </button>
         </div>
 
         <!-- 星期表头 -->
@@ -52,7 +58,9 @@
             v-for="d in weekdays"
             :key="d"
             class="text-center text-xs font-medium text-gray-400 py-1"
-          >{{ d }}</div>
+          >
+            {{ d }}
+          </div>
         </div>
 
         <!-- 日期网格 -->
@@ -61,13 +69,15 @@
             v-for="day in calendarDays"
             :key="day.key"
             type="button"
-            @click="selectDay(day)"
             :class="[
               'aspect-square flex items-center justify-center text-sm rounded-lg transition',
               day.isCurrentMonth ? 'text-gray-700 hover:bg-purple-50' : 'text-gray-300',
               day.isSelected ? 'bg-purple-600 text-white hover:bg-purple-700 font-semibold' : '',
-              !day.isSelected && day.isToday ? 'ring-1 ring-purple-400 text-purple-600 font-semibold' : '',
+              !day.isSelected && day.isToday
+                ? 'ring-1 ring-purple-400 text-purple-600 font-semibold'
+                : '',
             ]"
+            @click="selectDay(day)"
           >
             {{ day.day }}
           </button>
@@ -77,14 +87,18 @@
         <div class="flex items-center justify-between mt-3 pt-3 border-t border-gray-100">
           <button
             type="button"
-            @click="selectToday"
             class="text-xs text-purple-600 hover:text-purple-800 font-medium"
-          >今天</button>
+            @click="selectToday"
+          >
+            今天
+          </button>
           <button
             type="button"
-            @click="clear"
             class="text-xs text-gray-500 hover:text-gray-700 font-medium"
-          >清空</button>
+            @click="clear"
+          >
+            清空
+          </button>
         </div>
       </div>
     </Transition>
@@ -95,7 +109,7 @@
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 
 const props = defineProps<{
-  modelValue: string  // 格式 YYYY-MM-DD，空字符串表示未选择
+  modelValue: string // 格式 YYYY-MM-DD，空字符串表示未选择
 }>()
 
 const emit = defineEmits<{
@@ -274,11 +288,14 @@ onUnmounted(() => {
 })
 
 // 外部修改值时，如果变了，重新同步视图
-watch(() => props.modelValue, (val) => {
-  if (val) {
-    const d = new Date(val + 'T00:00:00')
-    viewYear.value = d.getFullYear()
-    viewMonth.value = d.getMonth()
-  }
-})
+watch(
+  () => props.modelValue,
+  (val) => {
+    if (val) {
+      const d = new Date(val + 'T00:00:00')
+      viewYear.value = d.getFullYear()
+      viewMonth.value = d.getMonth()
+    }
+  },
+)
 </script>

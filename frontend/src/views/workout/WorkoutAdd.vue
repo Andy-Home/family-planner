@@ -3,50 +3,75 @@
     <!-- 日期和备注 -->
     <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-4 space-y-3">
       <div class="flex items-center gap-4">
-        <label class="w-20 text-right text-sm font-medium text-gray-700">日期 <span class="text-red-500">*</span></label>
+        <label class="w-20 text-right text-sm font-medium text-gray-700"
+          >日期 <span class="text-red-500">*</span></label
+        >
         <div class="flex-1">
           <DatePicker v-model="date" />
         </div>
       </div>
       <div class="flex items-center gap-4">
         <label class="w-20 text-right text-sm font-medium text-gray-700">备注</label>
-        <input v-model="note" type="text"
+        <input
+          v-model="note"
+          type="text"
           class="flex-1 rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 p-2.5 text-sm"
-          placeholder="可选" />
+          placeholder="可选"
+        />
       </div>
     </div>
 
     <!-- 动作列表 -->
-    <div v-for="(exercise, idx) in exercises" :key="idx"
-      class="bg-white rounded-2xl shadow-md border border-gray-100 p-4">
+    <div
+      v-for="(exercise, idx) in exercises"
+      :key="idx"
+      class="bg-white rounded-2xl shadow-md border border-gray-100 p-4"
+    >
       <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
         <div class="flex items-center gap-3 flex-wrap">
-          <h3 class="font-bold text-lg">{{ exercise.name }}</h3>
+          <h3 class="font-bold text-lg">
+            {{ exercise.name }}
+          </h3>
           <span class="text-xs text-gray-400">
             {{ exercise.sets.length }} 组 · {{ exerciseScore(exercise).toFixed(1) }} 分
           </span>
           <span class="text-xs px-2 py-0.5 rounded-full bg-green-50 text-green-600">
-            最高（{{ getLevelLabel(exercise.maxLevel) }}）{{ getLevelName(exercise.name, exercise.maxLevel) }}
+            最高（{{ getLevelLabel(exercise.maxLevel) }}）{{
+              getLevelName(exercise.name, exercise.maxLevel)
+            }}
           </span>
         </div>
         <div class="flex items-center gap-2">
-          <button @click="regenerateWarmup(idx)"
+          <button
             class="text-xs px-3 py-1.5 rounded-lg bg-orange-50 text-orange-600 hover:bg-orange-100 font-medium transition"
-            :title="`热身：${describeWarmup(exercise.name, exercise.maxLevel)}`">
+            :title="`热身：${describeWarmup(exercise.name, exercise.maxLevel)}`"
+            @click="regenerateWarmup(idx)"
+          >
             🔥 生成热身
           </button>
-          <button @click="removeExercise(idx)" class="text-red-400 hover:text-red-600 text-sm">✕</button>
+          <button class="text-red-400 hover:text-red-600 text-sm" @click="removeExercise(idx)">
+            ✕
+          </button>
         </div>
       </div>
 
       <!-- 组列表 -->
       <div class="space-y-2">
-        <div v-for="(set, sIdx) in exercise.sets" :key="sIdx" :class="[
-          'flex items-center gap-2 flex-wrap p-1.5 rounded-lg transition',
-          set.isWarmup ? 'bg-orange-50/50 border border-orange-100' : '',
-        ]">
-          <span v-if="set.isWarmup" class="text-xs text-orange-500 font-medium w-8 text-center" title="热身组">🔥</span>
-          <span v-else class="w-8"></span>
+        <div
+          v-for="(set, sIdx) in exercise.sets"
+          :key="sIdx"
+          :class="[
+            'flex items-center gap-2 flex-wrap p-1.5 rounded-lg transition',
+            set.isWarmup ? 'bg-orange-50/50 border border-orange-100' : '',
+          ]"
+        >
+          <span
+            v-if="set.isWarmup"
+            class="text-xs text-orange-500 font-medium w-8 text-center"
+            title="热身组"
+            >🔥</span
+          >
+          <span v-else class="w-8" />
 
           <select v-model.number="set.Level" class="w-20 rounded-lg border-gray-200 p-2 text-sm">
             <option v-for="l in LEVELS" :key="l.value" :value="l.value">（{{ l.label }}）</option>
@@ -55,39 +80,68 @@
           <!-- 秒数输入（静态动作） -->
           <template v-if="set.Unit === 'seconds'">
             <span class="text-sm text-gray-500">保持</span>
-            <input v-model.number="set.Reps" type="number" min="1"
-              class="w-20 rounded-lg border-gray-200 p-2 text-sm text-center" />
+            <input
+              v-model.number="set.Reps"
+              type="number"
+              min="1"
+              class="w-20 rounded-lg border-gray-200 p-2 text-sm text-center"
+            />
             <span class="text-sm text-gray-500">秒</span>
           </template>
 
           <!-- 组×次（计次动作） -->
           <template v-else>
-            <input v-model.number="set.Sets" type="number" min="1"
-              class="w-14 rounded-lg border-gray-200 p-2 text-sm text-center" />
+            <input
+              v-model.number="set.Sets"
+              type="number"
+              min="1"
+              class="w-14 rounded-lg border-gray-200 p-2 text-sm text-center"
+            />
             <span class="text-gray-400">×</span>
-            <input v-model.number="set.Reps" type="number" min="1"
-              class="w-14 rounded-lg border-gray-200 p-2 text-sm text-center" />
+            <input
+              v-model.number="set.Reps"
+              type="number"
+              min="1"
+              class="w-14 rounded-lg border-gray-200 p-2 text-sm text-center"
+            />
           </template>
 
           <select v-model="set.Modifier" class="w-20 rounded-lg border-gray-200 p-2 text-sm">
-            <option v-for="m in MODIFIERS" :key="m.value" :value="m.value">{{ m.label }}</option>
+            <option v-for="m in MODIFIERS" :key="m.value" :value="m.value">
+              {{ m.label }}
+            </option>
           </select>
 
           <span class="text-xs text-purple-600 font-semibold ml-auto">
-            {{ calculateScore(set.Level, set.Sets, set.Reps, set.Unit, set.Modifier).toFixed(1) }} 分
+            {{ calculateScore(set.Level, set.Sets, set.Reps, set.Unit, set.Modifier).toFixed(1) }}
+            分
           </span>
-          <button @click="removeSet(idx, sIdx)" class="text-red-400 hover:text-red-600 text-sm">🗑️</button>
+          <button class="text-red-400 hover:text-red-600 text-sm" @click="removeSet(idx, sIdx)">
+            🗑️
+          </button>
         </div>
-        <button @click="addSet(idx)" class="text-purple-600 hover:text-purple-800 text-sm font-medium">+ 添加一组</button>
+        <button
+          class="text-purple-600 hover:text-purple-800 text-sm font-medium"
+          @click="addSet(idx)"
+        >
+          + 添加一组
+        </button>
       </div>
     </div>
 
     <!-- 添加动作 -->
-    <div v-if="availableExercises.length > 0" class="bg-white rounded-2xl shadow-md border border-gray-100 p-4">
+    <div
+      v-if="availableExercises.length > 0"
+      class="bg-white rounded-2xl shadow-md border border-gray-100 p-4"
+    >
       <label class="block text-sm font-medium text-gray-700 mb-2">添加动作</label>
       <div class="flex flex-wrap gap-2">
-        <button v-for="name in availableExercises" :key="name" @click="addExercise(name)"
-          class="px-3 py-1.5 bg-purple-50 text-purple-700 rounded-full text-sm hover:bg-purple-100 transition">
+        <button
+          v-for="name in availableExercises"
+          :key="name"
+          class="px-3 py-1.5 bg-purple-50 text-purple-700 rounded-full text-sm hover:bg-purple-100 transition"
+          @click="addExercise(name)"
+        >
           + {{ name }}
         </button>
       </div>
@@ -95,13 +149,19 @@
 
     <!-- 底部操作栏 -->
     <div
-      class="bg-white rounded-2xl shadow-md border border-gray-100 p-4 flex items-center justify-between sticky bottom-4">
+      class="bg-white rounded-2xl shadow-md border border-gray-100 p-4 flex items-center justify-between sticky bottom-4"
+    >
       <div>
         <div class="text-sm text-gray-500">总积分</div>
-        <div class="text-2xl font-bold text-purple-600">{{ totalScore.toFixed(1) }}</div>
+        <div class="text-2xl font-bold text-purple-600">
+          {{ totalScore.toFixed(1) }}
+        </div>
       </div>
-      <button @click="handleSave" :disabled="saving"
-        class="py-2.5 px-6 rounded-xl font-medium transition flex items-center gap-2 bg-purple-600 text-white hover:bg-purple-700 shadow-md disabled:opacity-50">
+      <button
+        :disabled="saving"
+        class="py-2.5 px-6 rounded-xl font-medium transition flex items-center gap-2 bg-purple-600 text-white hover:bg-purple-700 shadow-md disabled:opacity-50"
+        @click="handleSave"
+      >
         <span v-if="saving">保存中...</span>
         <span v-else>💾 保存记录</span>
       </button>
@@ -115,8 +175,14 @@ import { useRouter } from 'vue-router'
 import { createWorkout, getMaxLevels } from '@/api/workout'
 import DatePicker from '@/components/ui/DatePicker.vue'
 import {
-  EXERCISES, LEVELS, MODIFIERS, calculateScore,
-  getLevelLabel, getLevelName, generateWarmupSets, describeWarmup,
+  EXERCISES,
+  LEVELS,
+  MODIFIERS,
+  calculateScore,
+  getLevelLabel,
+  getLevelName,
+  generateWarmupSets,
+  describeWarmup,
   EXERCISE_STANDARDS,
 } from '@/utils/workout'
 import { toast } from '@/composables/useToast'
@@ -146,8 +212,8 @@ const exercises = ref<ExerciseForm[]>([])
 const maxLevelsMap = ref<Record<string, number>>({})
 
 const availableExercises = computed(() => {
-  const added = exercises.value.map(e => e.name)
-  return EXERCISES.filter(e => !added.includes(e))
+  const added = exercises.value.map((e) => e.name)
+  return EXERCISES.filter((e) => !added.includes(e))
 })
 
 const totalScore = computed(() => {
@@ -163,7 +229,7 @@ const totalScore = computed(() => {
 function exerciseScore(exercise: ExerciseForm): number {
   return exercise.sets.reduce(
     (sum, s) => sum + calculateScore(s.Level, s.Sets, s.Reps, s.Unit, s.Modifier),
-    0
+    0,
   )
 }
 
@@ -189,7 +255,7 @@ async function addExercise(name: string) {
     const lastSets = await getLastSets(name)
     if (lastSets && lastSets.length > 0) {
       // 直接使用上次的组数、次数、等级
-      sets = lastSets.map(s => ({
+      sets = lastSets.map((s) => ({
         Level: s.Level,
         Sets: s.Sets,
         Reps: s.Reps,
@@ -205,7 +271,7 @@ async function addExercise(name: string) {
   // 2. 如果没有上次记录，走原逻辑（自动生成热身 + 正式组）
   if (sets.length === 0) {
     const warmupSets = generateWarmupSets(name, maxLevel)
-    sets = warmupSets.map(w => ({
+    sets = warmupSets.map((w) => ({
       Level: w.Level,
       Sets: w.Sets,
       Reps: w.Reps,
@@ -214,7 +280,7 @@ async function addExercise(name: string) {
       isWarmup: true,
     }))
 
-    const std = EXERCISE_STANDARDS[name]?.find(s => s.level === maxLevel)
+    const std = EXERCISE_STANDARDS[name]?.find((s) => s.level === maxLevel)
     sets.push({
       Level: maxLevel,
       Sets: 1,
@@ -255,13 +321,13 @@ function removeSet(exerciseIdx: number, setIdx: number) {
 
 function regenerateWarmup(exerciseIdx: number) {
   const exercise = exercises.value[exerciseIdx]
-  
+
   // ★ 1. 找出当前正式组中的最高等级
-  const formalSets = exercise.sets.filter(s => !s.isWarmup)
+  const formalSets = exercise.sets.filter((s) => !s.isWarmup)
   let targetLevel = exercise.maxLevel // 兜底：用历史最高
-  
+
   if (formalSets.length > 0) {
-    targetLevel = Math.max(...formalSets.map(s => s.Level))
+    targetLevel = Math.max(...formalSets.map((s) => s.Level))
   }
 
   // ★ 2. 以 targetLevel 为基础生成热身
@@ -273,7 +339,7 @@ function regenerateWarmup(exerciseIdx: number) {
   }
 
   // ★ 3. 只替换热身组，保留用户填写的正式组
-  const newWarmupSets: SetForm[] = warmupSets.map(w => ({
+  const newWarmupSets: SetForm[] = warmupSets.map((w) => ({
     Level: w.Level,
     Sets: w.Sets,
     Reps: w.Reps,

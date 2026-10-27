@@ -14,7 +14,7 @@ var namingStrategy = schema.NamingStrategy{}
 func StructToUpdateMap(req interface{}) map[string]interface{} {
 	result := map[string]interface{}{}
 	v := reflect.ValueOf(req)
-	if v.Kind() == reflect.Ptr {
+	if v.Kind() == reflect.Pointer {
 		v = v.Elem()
 	}
 	if v.Kind() != reflect.Struct {
@@ -27,7 +27,7 @@ func StructToUpdateMap(req interface{}) map[string]interface{} {
 		value := v.Field(i)
 
 		// 只处理指针类型（区分"未传"和"传零值"）
-		if value.Kind() != reflect.Ptr {
+		if value.Kind() != reflect.Pointer {
 			continue
 		}
 		if value.IsNil() {

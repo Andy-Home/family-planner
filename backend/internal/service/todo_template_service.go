@@ -3,12 +3,13 @@ package service
 import (
 	"encoding/json"
 	"errors"
-	"family-planner/backend/internal/dto"
-	"family-planner/backend/internal/model"
-	"family-planner/backend/internal/util"
 	"fmt"
 	"strings"
 	"time"
+
+	"family-planner/backend/internal/dto"
+	"family-planner/backend/internal/model"
+	"family-planner/backend/internal/util"
 )
 
 func (s *TodoService) CreateTemplate(familyID, creatorID uint, req dto.CreateTemplateReq) (*model.TodoTemplate, *model.Todo, error) {
@@ -105,8 +106,6 @@ func (s *TodoService) CreateTemplate(familyID, creatorID uint, req dto.CreateTem
 	var items []model.TodoItem
 	if req.TodoType == "workout" {
 		items, _ = s.buildWorkoutItems(familyID, req.AssigneeID, req.Exercises)
-	} else {
-		// 普通重复任务通常没有子任务，除非后续扩展
 	}
 
 	if len(items) > 0 {
@@ -295,7 +294,7 @@ func parseDaysSet(s string) map[int]bool {
 		}
 		if n, err := fmt.Sscanf(p, "%d", new(int)); err == nil && n == 1 {
 			var v int
-			fmt.Sscanf(p, "%d", &v)
+			_, _ = fmt.Sscanf(p, "%d", &v)
 			result[v] = true
 		}
 	}

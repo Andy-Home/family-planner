@@ -1,5 +1,7 @@
 <template>
-  <div class="min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-100 to-indigo-100 p-4">
+  <div
+    class="min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-100 to-indigo-100 p-4"
+  >
     <div class="w-full max-w-md bg-white rounded-2xl shadow-xl border border-gray-100 p-8">
       <div class="text-center mb-6">
         <div class="text-5xl mb-2">🏡</div>
@@ -7,9 +9,11 @@
         <p class="text-sm text-gray-500 mt-1">注册后你将自动成为家庭管理员</p>
       </div>
 
-      <form @submit.prevent="handleRegister" class="space-y-4">
+      <form class="space-y-4" @submit.prevent="handleRegister">
         <div class="flex items-center gap-3">
-          <label class="w-20 text-right text-sm font-medium text-gray-700 flex-shrink-0">家庭名</label>
+          <label class="w-20 text-right text-sm font-medium text-gray-700 flex-shrink-0"
+            >家庭名</label
+          >
           <input
             v-model="form.FamilyName"
             type="text"
@@ -19,7 +23,9 @@
           />
         </div>
         <div class="flex items-center gap-3">
-          <label class="w-20 text-right text-sm font-medium text-gray-700 flex-shrink-0">显示名</label>
+          <label class="w-20 text-right text-sm font-medium text-gray-700 flex-shrink-0"
+            >显示名</label
+          >
           <input
             v-model="form.DisplayName"
             type="text"
@@ -29,7 +35,9 @@
           />
         </div>
         <div class="flex items-center gap-3">
-          <label class="w-20 text-right text-sm font-medium text-gray-700 flex-shrink-0">用户名</label>
+          <label class="w-20 text-right text-sm font-medium text-gray-700 flex-shrink-0"
+            >用户名</label
+          >
           <input
             v-model="form.Username"
             type="text"
@@ -39,7 +47,9 @@
           />
         </div>
         <div class="flex items-center gap-3">
-          <label class="w-20 text-right text-sm font-medium text-gray-700 flex-shrink-0">密码</label>
+          <label class="w-20 text-right text-sm font-medium text-gray-700 flex-shrink-0"
+            >密码</label
+          >
           <input
             v-model="form.Password"
             type="password"
@@ -48,7 +58,9 @@
           />
         </div>
 
-        <div v-if="error" class="text-sm text-red-500 bg-red-50 rounded-xl p-2.5">{{ error }}</div>
+        <div v-if="error" class="text-sm text-red-500 bg-red-50 rounded-xl p-2.5">
+          {{ error }}
+        </div>
 
         <button
           type="submit"
@@ -61,7 +73,9 @@
 
       <div class="text-center mt-6 text-sm text-gray-500">
         已有账号？
-        <router-link to="/login" class="text-purple-600 hover:underline font-medium">登录</router-link>
+        <router-link to="/login" class="text-purple-600 hover:underline font-medium">
+          登录
+        </router-link>
       </div>
     </div>
   </div>

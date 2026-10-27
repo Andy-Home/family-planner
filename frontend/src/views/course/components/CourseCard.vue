@@ -1,13 +1,18 @@
 <template>
   <div
-    @click="$emit('click')"
     class="group border border-gray-100 rounded-2xl p-4 hover:border-purple-300 hover:shadow-md transition cursor-pointer bg-white relative"
+    @click="$emit('click')"
   >
     <!-- 顶部 -->
     <div class="flex items-center justify-between mb-3">
       <div class="flex items-center gap-2 min-w-0">
-        <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" :style="{ backgroundColor: childColor }"></span>
-        <h3 class="text-base font-semibold text-gray-800 truncate">{{ course.CourseName }}</h3>
+        <span
+          class="w-2.5 h-2.5 rounded-full flex-shrink-0"
+          :style="{ backgroundColor: childColor }"
+        />
+        <h3 class="text-base font-semibold text-gray-800 truncate">
+          {{ course.CourseName }}
+        </h3>
         <span class="text-xs text-gray-400 flex-shrink-0">· {{ course.ChildName }}</span>
       </div>
       <span :class="badgeClass" class="text-xs font-medium px-2 py-0.5 rounded-full flex-shrink-0">
@@ -44,9 +49,14 @@
       </div>
       <div class="flex items-center gap-2">
         <div class="flex-1 h-2 bg-gray-100 rounded-full overflow-hidden">
-          <div class="h-full rounded-full" :style="{ width: percent + '%', backgroundColor: progressColor }"></div>
+          <div
+            class="h-full rounded-full"
+            :style="{ width: percent + '%', backgroundColor: progressColor }"
+          />
         </div>
-        <span class="text-xs text-gray-500 font-medium min-w-[36px] text-right">{{ percent }}%</span>
+        <span class="text-xs text-gray-500 font-medium min-w-[36px] text-right"
+          >{{ percent }}%</span
+        >
       </div>
     </template>
 
@@ -56,7 +66,9 @@
         <div class="flex items-center gap-1.5">
           <span>📅</span>
           <span class="text-gray-500 text-xs">剩余</span>
-          <span class="font-semibold" :style="{ color: remainingColor }">{{ stats.RemainingDays }}</span>
+          <span class="font-semibold" :style="{ color: remainingColor }">{{
+            stats.RemainingDays
+          }}</span>
           <span class="text-gray-400 text-xs">天</span>
         </div>
         <div class="flex items-center gap-1.5">
@@ -68,9 +80,14 @@
       </div>
       <div class="flex items-center gap-2">
         <div class="flex-1 h-2 bg-gray-100 rounded-full overflow-hidden">
-          <div class="h-full rounded-full" :style="{ width: stats.ProgressPct + '%', backgroundColor: progressColor }"></div>
+          <div
+            class="h-full rounded-full"
+            :style="{ width: stats.ProgressPct + '%', backgroundColor: progressColor }"
+          />
         </div>
-        <span class="text-xs text-gray-500 font-medium min-w-[36px] text-right">{{ Math.round(stats.ProgressPct) }}%</span>
+        <span class="text-xs text-gray-500 font-medium min-w-[36px] text-right"
+          >{{ Math.round(stats.ProgressPct) }}%</span
+        >
       </div>
       <div class="text-xs text-gray-400 mt-1.5">
         {{ formatPeriod }}
@@ -78,8 +95,8 @@
     </template>
 
     <button
-      @click.stop="$emit('delete')"
       class="absolute top-3 right-3 text-gray-300 hover:text-red-500 transition text-sm opacity-0 group-hover:opacity-100"
+      @click.stop="$emit('delete')"
     >
       🗑️
     </button>
@@ -164,7 +181,7 @@ onMounted(async () => {
   if (props.course.CourseType === 'period') {
     try {
       stats.value = await getVisitStats(props.course.ID)
-    } catch (e) {
+    } catch {
       // 忽略
     }
   }

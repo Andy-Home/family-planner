@@ -25,7 +25,12 @@ export function useECharts(containerRef: Ref<HTMLElement | null | undefined>) {
   }
 
   const showLoading = (text = '加载中…') => {
-    init()?.showLoading({ text, color: '#7c3aed', textColor: '#6b7280', maskColor: 'rgba(255,255,255,0.6)' })
+    init()?.showLoading({
+      text,
+      color: '#7c3aed',
+      textColor: '#6b7280',
+      maskColor: 'rgba(255,255,255,0.6)',
+    })
   }
 
   const hideLoading = () => instance?.hideLoading()

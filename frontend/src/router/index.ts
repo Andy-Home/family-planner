@@ -2,28 +2,85 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 
 const routes = [
-  { path: '/login', name: 'Login', component: () => import('@/views/auth/Login.vue'), meta: { public: true } },
-  { path: '/register', name: 'Register', component: () => import('@/views/auth/Register.vue'), meta: { public: true } },
+  {
+    path: '/login',
+    name: 'Login',
+    component: () => import('@/views/auth/Login.vue'),
+    meta: { public: true },
+  },
+  {
+    path: '/register',
+    name: 'Register',
+    component: () => import('@/views/auth/Register.vue'),
+    meta: { public: true },
+  },
   { path: '/', name: 'Home', component: () => import('@/views/home/Home.vue') },
-  { path: '/courses', name: 'CourseHome', component: () => import('@/views/course/CourseHome.vue') },
-  { path: '/courses/add', name: 'CourseAdd', component: () => import('@/views/course/CourseAdd.vue') },
-  { path: '/courses/:id', name: 'CourseDetail', component: () => import('@/views/course/CourseDetail.vue') },
+  {
+    path: '/courses',
+    name: 'CourseHome',
+    component: () => import('@/views/course/CourseHome.vue'),
+  },
+  {
+    path: '/courses/add',
+    name: 'CourseAdd',
+    component: () => import('@/views/course/CourseAdd.vue'),
+  },
+  {
+    path: '/courses/:id',
+    name: 'CourseDetail',
+    component: () => import('@/views/course/CourseDetail.vue'),
+  },
   { path: '/records', name: 'Records', component: () => import('@/views/course/RecordsView.vue') },
-  { path: '/workouts', name: 'WorkoutHome', component: () => import('@/views/workout/WorkoutHome.vue') },
-  { path: '/settings/users', name: 'UserManage', component: () => import('@/views/user/UserManage.vue'), meta: { permission: 'admin:users' } },
+  {
+    path: '/workouts',
+    name: 'WorkoutHome',
+    component: () => import('@/views/workout/WorkoutHome.vue'),
+  },
+  {
+    path: '/settings/users',
+    name: 'UserManage',
+    component: () => import('@/views/user/UserManage.vue'),
+    meta: { permission: 'admin:users' },
+  },
 
   // 静态路径必须放在动态 /todos/:id 之前
   { path: '/todos', name: 'TodoHome', component: () => import('@/views/todo/TodoHome.vue') },
   { path: '/todos/all', name: 'TodoList', component: () => import('@/views/todo/TodoList.vue') },
   { path: '/todos/new', name: 'TodoNew', component: () => import('@/views/todo/TodoEdit.vue') },
-  { path: '/todos/categories', name: 'CategoryManage', component: () => import('@/views/todo/CategoryManage.vue') },
+  {
+    path: '/todos/categories',
+    name: 'CategoryManage',
+    component: () => import('@/views/todo/CategoryManage.vue'),
+  },
   { path: '/todos/tags', name: 'TagManage', component: () => import('@/views/todo/TagManage.vue') },
-  { path: '/todos/:id/edit', name: 'TodoEdit', component: () => import('@/views/todo/TodoEdit.vue') },
-  { path: '/todos/:id', name: 'TodoDetail', component: () => import('@/views/todo/TodoDetail.vue') },
+  {
+    path: '/todos/:id/edit',
+    name: 'TodoEdit',
+    component: () => import('@/views/todo/TodoEdit.vue'),
+  },
+  {
+    path: '/todos/:id',
+    name: 'TodoDetail',
+    component: () => import('@/views/todo/TodoDetail.vue'),
+  },
 
-  { path: '/settings/rewards', name: 'RewardSettings', component: () => import('@/views/reward/RewardSettings.vue'), meta: { permission: 'reward:manage' } },
-  { path: '/rewards', name: 'RewardHome', component: () => import('@/views/reward/RewardHome.vue') },
-  { path: '/approvals', name: 'ApprovalCenter', component: () => import('@/views/approval/ApprovalCenter.vue'), meta: { permission: 'course:confirm' } },
+  {
+    path: '/settings/rewards',
+    name: 'RewardSettings',
+    component: () => import('@/views/reward/RewardSettings.vue'),
+    meta: { permission: 'reward:manage' },
+  },
+  {
+    path: '/rewards',
+    name: 'RewardHome',
+    component: () => import('@/views/reward/RewardHome.vue'),
+  },
+  {
+    path: '/approvals',
+    name: 'ApprovalCenter',
+    component: () => import('@/views/approval/ApprovalCenter.vue'),
+    meta: { permission: 'course:confirm' },
+  },
   { path: '/pending-consumptions', redirect: '/approvals' },
   { path: '/rewards/confirm', redirect: '/approvals' },
   { path: '/:pathMatch(.*)*', redirect: '/' },
@@ -66,9 +123,7 @@ router.beforeEach(async (to) => {
     '/rewards',
   ]
   if (isChild) {
-    const allowed = CHILD_ALLOWED.some(
-      (p) => to.path === p || to.path.startsWith(p + '/'),
-    )
+    const allowed = CHILD_ALLOWED.some((p) => to.path === p || to.path.startsWith(p + '/'))
     const isTodoDetail = /^\/todos\/[^/]+(\/edit)?$/.test(to.path)
     if (!allowed && !isTodoDetail) {
       return '/todos'

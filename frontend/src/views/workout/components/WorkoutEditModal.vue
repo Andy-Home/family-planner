@@ -39,9 +39,9 @@
           </div>
           <button
             type="button"
-            @click="regenerateWarmup(exIdx)"
             class="text-xs px-2.5 py-1 rounded-lg bg-orange-50 text-orange-600 hover:bg-orange-100 font-medium transition"
             title="根据本次动作的最高等级重新生成热身组"
+            @click="regenerateWarmup(exIdx)"
           >
             🔄 重新生成热身
           </button>
@@ -54,13 +54,8 @@
             :key="sIdx"
             class="flex items-center gap-2 flex-wrap p-1.5 rounded-lg bg-white border border-gray-100"
           >
-            <select
-              v-model.number="set.Level"
-              class="w-20 rounded-lg border-gray-200 p-2 text-sm"
-            >
-              <option v-for="l in LEVELS" :key="l.value" :value="l.value">
-                （{{ l.label }}）
-              </option>
+            <select v-model.number="set.Level" class="w-20 rounded-lg border-gray-200 p-2 text-sm">
+              <option v-for="l in LEVELS" :key="l.value" :value="l.value">（{{ l.label }}）</option>
             </select>
 
             <template v-if="set.Unit === 'seconds'">
@@ -89,23 +84,21 @@
               />
             </template>
 
-            <select
-              v-model="set.Modifier"
-              class="w-20 rounded-lg border-gray-200 p-2 text-sm"
-            >
+            <select v-model="set.Modifier" class="w-20 rounded-lg border-gray-200 p-2 text-sm">
               <option v-for="m in MODIFIERS" :key="m.value" :value="m.value">
                 {{ m.label }}
               </option>
             </select>
 
             <span class="text-xs text-purple-600 font-semibold ml-auto">
-              {{ calculateScore(set.Level, set.Sets, set.Reps, set.Unit, set.Modifier).toFixed(1) }} 分
+              {{ calculateScore(set.Level, set.Sets, set.Reps, set.Unit, set.Modifier).toFixed(1) }}
+              分
             </span>
 
             <button
               type="button"
-              @click="removeSet(exIdx, sIdx)"
               class="text-red-400 hover:text-red-600 text-sm"
+              @click="removeSet(exIdx, sIdx)"
             >
               🗑️
             </button>
@@ -113,8 +106,8 @@
 
           <button
             type="button"
-            @click="addSet(exIdx)"
             class="text-purple-600 hover:text-purple-800 text-sm font-medium"
+            @click="addSet(exIdx)"
           >
             + 添加一组
           </button>
@@ -132,12 +125,15 @@
 
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
-import Modal from './Modal.vue/index.js'
-import DatePicker from './DatePicker.vue'
+import Modal from '@/components/ui/Modal.vue'
+import DatePicker from '@/components/ui/DatePicker.vue'
 import { updateWorkout, type WorkoutSession } from '@/api/workout'
 import {
-  LEVELS, MODIFIERS, calculateScore,
-  getLevelLabel, generateWarmupSets,
+  LEVELS,
+  MODIFIERS,
+  calculateScore,
+  getLevelLabel,
+  generateWarmupSets,
 } from '@/utils/workout'
 import { toast } from '@/composables/useToast'
 
@@ -207,7 +203,7 @@ watch(
     }
     exerciseGroups.value = Object.entries(groups).map(([name, sets]) => ({ name, sets }))
   },
-  { immediate: true }
+  { immediate: true },
 )
 
 // 删除某条 set

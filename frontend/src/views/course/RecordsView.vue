@@ -1,9 +1,9 @@
 <template>
   <div class="max-w-5xl mx-auto space-y-4">
     <div class="flex items-center gap-2 text-sm text-gray-500">
-      <router-link to="/" class="hover:text-purple-600">🏠 首页</router-link>
+      <router-link to="/" class="hover:text-purple-600"> 🏠 首页 </router-link>
       <span>/</span>
-      <router-link to="/courses" class="hover:text-purple-600">📚 课时管理</router-link>
+      <router-link to="/courses" class="hover:text-purple-600"> 📚 课时管理 </router-link>
       <span>/</span>
       <span class="text-gray-700 font-medium">📋 全部记录</span>
     </div>
@@ -43,24 +43,28 @@
           <option value="visit">周期卡打卡</option>
         </select>
 
-        <div class="flex-1"></div>
+        <div class="flex-1" />
 
         <div class="flex gap-1 bg-gray-100 rounded-xl p-1">
           <button
-            @click="viewMode = 'list'"
             :class="[
               'px-4 py-1.5 rounded-lg font-medium text-sm',
-              viewMode === 'list' ? 'bg-white shadow text-purple-600' : 'text-gray-500 hover:text-gray-700',
+              viewMode === 'list'
+                ? 'bg-white shadow text-purple-600'
+                : 'text-gray-500 hover:text-gray-700',
             ]"
+            @click="viewMode = 'list'"
           >
             📋 列表
           </button>
           <button
-            @click="viewMode = 'calendar'"
             :class="[
               'px-4 py-1.5 rounded-lg font-medium text-sm',
-              viewMode === 'calendar' ? 'bg-white shadow text-purple-600' : 'text-gray-500 hover:text-gray-700',
+              viewMode === 'calendar'
+                ? 'bg-white shadow text-purple-600'
+                : 'text-gray-500 hover:text-gray-700',
             ]"
+            @click="viewMode = 'calendar'"
           >
             📅 日历
           </button>
@@ -128,16 +132,16 @@
             <div class="flex-shrink-0 flex items-center gap-1 ml-2">
               <button
                 v-if="record.type === 'transaction'"
-                @click="openEditTxModal(record)"
                 class="text-purple-600 hover:text-purple-800 text-xs font-medium px-1.5 py-0.5 rounded hover:bg-purple-50"
                 title="编辑"
+                @click="openEditTxModal(record)"
               >
                 ✏️
               </button>
               <button
-                @click="confirmDelete(record)"
                 class="text-red-500 hover:text-red-700 text-xs font-medium px-1.5 py-0.5 rounded hover:bg-red-50"
                 title="删除"
+                @click="confirmDelete(record)"
               >
                 🗑️
               </button>
@@ -150,9 +154,13 @@
       <div v-else>
         <!-- 月份切换 -->
         <div class="flex items-center justify-between mb-4">
-          <button @click="prevMonth" class="p-2 rounded-full hover:bg-gray-100 transition">◀</button>
+          <button class="p-2 rounded-full hover:bg-gray-100 transition" @click="prevMonth">
+            ◀
+          </button>
           <span class="text-lg font-semibold">{{ currentYear }}年{{ currentMonth + 1 }}月</span>
-          <button @click="nextMonth" class="p-2 rounded-full hover:bg-gray-100 transition">▶</button>
+          <button class="p-2 rounded-full hover:bg-gray-100 transition" @click="nextMonth">
+            ▶
+          </button>
         </div>
 
         <!-- 星期表头 -->
@@ -179,7 +187,9 @@
             }"
             @click="selectDate(day.date)"
           >
-            <div class="text-xs font-medium">{{ day.day }}</div>
+            <div class="text-xs font-medium">
+              {{ day.day }}
+            </div>
             <div class="mt-1 flex flex-wrap gap-0.5">
               <span
                 v-for="(tag, idx) in day.tags"
@@ -230,14 +240,14 @@
               <div class="flex-shrink-0 flex items-center gap-1">
                 <button
                   v-if="record.type === 'transaction'"
-                  @click="openEditTxModal(record)"
                   class="text-purple-600 hover:text-purple-800 text-xs"
+                  @click="openEditTxModal(record)"
                 >
                   ✏️
                 </button>
                 <button
-                  @click="confirmDelete(record)"
                   class="text-red-500 hover:text-red-700 text-xs"
+                  @click="confirmDelete(record)"
                 >
                   🗑️
                 </button>
@@ -253,8 +263,8 @@
       <!-- 操作按钮 -->
       <div class="flex flex-wrap gap-3 mt-6">
         <button
-          @click="exportData"
           class="py-2 px-4 rounded-xl font-medium transition flex items-center justify-center gap-2 border-2 border-purple-600 text-purple-600 hover:bg-purple-600 hover:text-white"
+          @click="exportData"
         >
           📤 导出数据
         </button>
@@ -282,9 +292,7 @@ import {
 } from '@/api/course'
 import { listUsers, type User } from '@/api/auth'
 import TransactionEditModal from '@/views/course/components/TransactionEditModal.vue'
-import {
-  getTransactionTypeLabel,
-} from '@/utils/transaction'
+import { getTransactionTypeLabel } from '@/utils/transaction'
 import type { Course, CourseTransaction } from '@/api/course'
 import { toast } from '@/composables/useToast'
 import { formatDateOnly } from '@/utils/date'
@@ -292,22 +300,22 @@ import { formatDateOnly } from '@/utils/date'
 // ============ 统一时间线类型 ============
 
 interface TimelineRecord {
-  id: string                     // 'tx-123' 或 'visit-456'
+  id: string // 'tx-123' 或 'visit-456'
   type: 'transaction' | 'visit'
-  recordId: number               // 原始 ID
+  recordId: number // 原始 ID
   courseId: number
   courseName: string
   childId: number
   childName: string
-  timestamp: string              // ISO
+  timestamp: string // ISO
 
   // transaction 专属
-  transactionType?: string       // add / gift / consume
+  transactionType?: string // add / gift / consume
   changeAmount?: number
   paidAmount?: number
 
   // visit 专属
-  sourceType?: string            // manual / todo
+  sourceType?: string // manual / todo
 
   note: string
 }
@@ -338,17 +346,17 @@ const weekDays = ['日', '一', '二', '三', '四', '五', '六']
 const availableCourses = computed(() => {
   let list = courses.value
   if (filterChildId.value > 0) {
-    list = list.filter(c => c.ChildUserID === filterChildId.value)
+    list = list.filter((c) => c.ChildUserID === filterChildId.value)
   }
   return list
 })
 
 // 当前过滤条件下可选课程的 ID 集合
-const currentCourseIds = computed(() => new Set(availableCourses.value.map(c => c.ID)))
+const currentCourseIds = computed(() => new Set(availableCourses.value.map((c) => c.ID)))
 
 // 过滤后的时间线
 const filteredTimeline = computed(() => {
-  return timeline.value.filter(r => {
+  return timeline.value.filter((r) => {
     // 课程（含孩子）过滤
     if (!currentCourseIds.value.has(r.courseId)) return false
 
@@ -454,7 +462,7 @@ const selectedDateRecords = computed(() => {
   const m = selectedDate.value.getMonth()
   const d = selectedDate.value.getDate()
   return filteredTimeline.value
-    .filter(r => {
+    .filter((r) => {
       const dd = new Date(r.timestamp)
       return dd.getFullYear() === y && dd.getMonth() === m && dd.getDate() === d
     })
@@ -468,14 +476,18 @@ const selectedDateStr = computed(() => {
 })
 
 const prevMonth = () => {
-  if (currentMonth.value === 0) { currentMonth.value = 11; currentYear.value-- }
-  else currentMonth.value--
+  if (currentMonth.value === 0) {
+    currentMonth.value = 11
+    currentYear.value--
+  } else currentMonth.value--
   selectedDate.value = null
 }
 
 const nextMonth = () => {
-  if (currentMonth.value === 11) { currentMonth.value = 0; currentYear.value++ }
-  else currentMonth.value++
+  if (currentMonth.value === 11) {
+    currentMonth.value = 0
+    currentYear.value++
+  } else currentMonth.value++
   selectedDate.value = null
 }
 
@@ -500,7 +512,7 @@ const editingTx = ref<CourseTransaction | null>(null)
 
 const openEditTxModal = (record: TimelineRecord) => {
   // 从原始交易列表里找到该交易
-  const tx = allRawTx.value.find(t => t.ID === record.recordId)
+  const tx = allRawTx.value.find((t) => t.ID === record.recordId)
   if (tx) {
     editingTx.value = tx
     showEditTxModal.value = true
@@ -522,7 +534,12 @@ const confirmDelete = async (record: TimelineRecord) => {
       toast.error('删除失败：' + (e.message || '未知错误'))
     }
   } else {
-    if (!confirm(`确定删除这条打卡记录吗？\n课程：${record.courseName}\n日期：${formatDateOnly(record.timestamp)}`)) return
+    if (
+      !confirm(
+        `确定删除这条打卡记录吗？\n课程：${record.courseName}\n日期：${formatDateOnly(record.timestamp)}`,
+      )
+    )
+      return
     try {
       await deleteVisit(record.courseId, record.recordId)
       await loadAll()

@@ -1,0 +1,44 @@
+# .golangci.yml (v2 格式)
+version: "2"
+
+run:
+  timeout: 5m
+  tests: true
+
+linters:
+  # 从空集开始，显式启用需要的 linter
+  default: none
+  enable:
+    - errcheck      # 检查未处理的 error
+    - govet         # Go 官方静态检查
+    - staticcheck   # 高级静态分析（v2 中已合并 gosimple 和 stylecheck）
+    - unused        # 检查未使用的变量/常量
+    - ineffassign   # 检查无效的赋值
+    - misspell      # 检查拼写错误
+
+  settings:
+    errcheck:
+      check-type-assertions: true
+
+  exclusions:
+    generated: strict
+    paths:
+      - vendor/
+      - third_party/
+
+formatters:
+  # v2 中 gofmt/goimports 等格式化工具移到了这里
+  enable:
+    - gofmt
+    - goimports
+
+  settings:
+    gofmt:
+      simplify: true
+    goimports:
+      local-prefixes:
+        - family-planner/backend
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0

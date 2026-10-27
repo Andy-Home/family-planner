@@ -49,5 +49,5 @@ export const PRIORITIES: PriorityInfo[] = [
 ]
 
 export function getPriorityInfo(value: number): PriorityInfo {
-  return PRIORITIES.find(p => p.value === value) || PRIORITIES[1]
+  return PRIORITIES.find((p) => p.value === value) || PRIORITIES[1]
 }
