@@ -2,15 +2,15 @@ package service
 
 import (
 	"family-planner/backend/internal/model"
-	"family-planner/backend/internal/repository"
+	"family-planner/backend/internal/service/contract"
 )
 
 type PointService struct {
-	pointRepo    *repository.PointRepo
-	settingsRepo *repository.FamilySettingsRepo
+	pointRepo    contract.PointRepository
+	settingsRepo contract.FamilySettingsRepository
 }
 
-func NewPointService(p *repository.PointRepo, s *repository.FamilySettingsRepo) *PointService {
+func NewPointService(p contract.PointRepository, s contract.FamilySettingsRepository) *PointService {
 	return &PointService{pointRepo: p, settingsRepo: s}
 }
 

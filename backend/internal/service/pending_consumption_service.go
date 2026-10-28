@@ -6,22 +6,22 @@ import (
 
 	"family-planner/backend/internal/dto"
 	"family-planner/backend/internal/model"
-	"family-planner/backend/internal/repository"
+	"family-planner/backend/internal/service/contract"
 	"family-planner/backend/internal/util"
 )
 
 type PendingConsumptionService struct {
-	repo       *repository.PendingConsumptionRepo
-	courseRepo *repository.CourseRepo
-	todoRepo   *repository.TodoRepo
-	userRepo   *repository.UserRepo
+	repo       contract.PendingConsumptionRepository
+	courseRepo contract.CourseRepository
+	todoRepo   contract.TodoRepository
+	userRepo   contract.UserRepository
 }
 
 func NewPendingConsumptionService(
-	repo *repository.PendingConsumptionRepo,
-	courseRepo *repository.CourseRepo,
-	todoRepo *repository.TodoRepo,
-	userRepo *repository.UserRepo,
+	repo contract.PendingConsumptionRepository,
+	courseRepo contract.CourseRepository,
+	todoRepo contract.TodoRepository,
+	userRepo contract.UserRepository,
 ) *PendingConsumptionService {
 	return &PendingConsumptionService{
 		repo:       repo,

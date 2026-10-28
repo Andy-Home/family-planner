@@ -7,12 +7,12 @@ import (
 	"family-planner/backend/internal/domain/workout"
 	"family-planner/backend/internal/dto"
 	"family-planner/backend/internal/model"
-	"family-planner/backend/internal/repository"
+	"family-planner/backend/internal/service/contract"
 )
 
-type WorkoutService struct{ repo *repository.WorkoutRepo }
+type WorkoutService struct{ repo contract.WorkoutRepository }
 
-func NewWorkoutService(repo *repository.WorkoutRepo) *WorkoutService {
+func NewWorkoutService(repo contract.WorkoutRepository) *WorkoutService {
 	return &WorkoutService{repo: repo}
 }
 

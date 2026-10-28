@@ -7,16 +7,16 @@ import (
 
 	"family-planner/backend/internal/dto"
 	"family-planner/backend/internal/model"
-	"family-planner/backend/internal/repository"
+	"family-planner/backend/internal/service/contract"
 	"family-planner/backend/internal/util"
 )
 
 type RewardCreditService struct {
-	creditRepo   *repository.RewardCreditRepo
-	fragmentRepo *repository.FragmentRepo
+	creditRepo   contract.RewardCreditRepository
+	fragmentRepo contract.FragmentRepository
 }
 
-func NewRewardCreditService(cr *repository.RewardCreditRepo, fr *repository.FragmentRepo) *RewardCreditService {
+func NewRewardCreditService(cr contract.RewardCreditRepository, fr contract.FragmentRepository) *RewardCreditService {
 	return &RewardCreditService{creditRepo: cr, fragmentRepo: fr}
 }
 

@@ -7,18 +7,18 @@ import (
 
 	"family-planner/backend/internal/dto"
 	"family-planner/backend/internal/model"
-	"family-planner/backend/internal/repository"
+	"family-planner/backend/internal/service/contract"
 	"family-planner/backend/internal/util"
 
 	"gorm.io/gorm"
 )
 
 type CourseService struct {
-	repo     *repository.CourseRepo
-	userRepo *repository.UserRepo
+	repo     contract.CourseRepository
+	userRepo contract.UserRepository
 }
 
-func NewCourseService(repo *repository.CourseRepo, userRepo *repository.UserRepo) *CourseService {
+func NewCourseService(repo contract.CourseRepository, userRepo contract.UserRepository) *CourseService {
 	return &CourseService{repo: repo, userRepo: userRepo}
 }
 

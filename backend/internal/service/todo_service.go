@@ -7,28 +7,28 @@ import (
 
 	"family-planner/backend/internal/dto"
 	"family-planner/backend/internal/model"
-	"family-planner/backend/internal/repository"
+	"family-planner/backend/internal/service/contract"
 	"family-planner/backend/internal/util"
 )
 
 type TodoService struct {
-	repo            *repository.TodoRepo
-	userRepo        *repository.UserRepo
+	repo            contract.TodoRepository
+	userRepo        contract.UserRepository
 	pointService    *PointService
 	fragmentService *FragmentService
 	pendingService  *PendingConsumptionService
-	itemRepo        *repository.TodoItemRepo
-	workoutRepo     *repository.WorkoutRepo
+	itemRepo        contract.TodoItemRepository
+	workoutRepo     contract.WorkoutRepository
 }
 
 func NewTodoService(
-	repo *repository.TodoRepo,
-	userRepo *repository.UserRepo,
+	repo contract.TodoRepository,
+	userRepo contract.UserRepository,
 	pointService *PointService,
 	fragmentService *FragmentService,
 	pendingService *PendingConsumptionService,
-	itemRepo *repository.TodoItemRepo,
-	workoutRepo *repository.WorkoutRepo,
+	itemRepo contract.TodoItemRepository,
+	workoutRepo contract.WorkoutRepository,
 ) *TodoService {
 	return &TodoService{
 		repo:            repo,
@@ -41,7 +41,7 @@ func NewTodoService(
 	}
 }
 
-type TodoFilter = repository.TodoFilter
+type TodoFilter = contract.TodoFilter
 
 // ============ TODO ============
 

@@ -4,6 +4,7 @@ import (
 	"errors"
 
 	"family-planner/backend/internal/model"
+	"family-planner/backend/internal/service/contract"
 
 	"gorm.io/gorm"
 )
@@ -100,17 +101,7 @@ func (r *TodoRepo) DeleteTag(familyID, id uint) error {
 
 // ============ TODO ============
 
-type TodoFilter struct {
-	Status     string
-	CategoryID uint
-	TagID      uint
-	AssigneeID uint
-	StartDate  string
-	EndDate    string
-	View       string
-}
-
-func (r *TodoRepo) ListTodos(familyID, currentUserID uint, f TodoFilter) ([]model.Todo, error) {
+func (r *TodoRepo) ListTodos(familyID, currentUserID uint, f contract.TodoFilter) ([]model.Todo, error) {
 	var todos []model.Todo
 	q := r.db.Model(&model.Todo{}).
 		Preload("Category").

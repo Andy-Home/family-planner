@@ -1,6 +1,8 @@
 # ========== 环境变量 & 敏感配置 ==========
 .env
+.env.*
 !.env.example
+*.local
 
 # ========== 依赖目录 ==========
 node_modules/
@@ -54,3 +56,14 @@ backend/cmd/import-courses/courses.json
 backend/cmd/import-courses/transactions.json
 backend/cmd/import-workouts-json/data.json
 backend/data/
+
+# 数据库导出
+*.sql
+*.dump
+
+# 依赖
+frontend/node_modules/
+
+# IDE
+.vscode/settings.json
+.idea/

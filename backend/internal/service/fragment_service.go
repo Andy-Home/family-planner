@@ -5,14 +5,14 @@ import (
 
 	"family-planner/backend/internal/dto"
 	"family-planner/backend/internal/model"
-	"family-planner/backend/internal/repository"
+	"family-planner/backend/internal/service/contract"
 )
 
 type FragmentService struct {
-	repo *repository.FragmentRepo
+	repo contract.FragmentRepository
 }
 
-func NewFragmentService(repo *repository.FragmentRepo) *FragmentService {
+func NewFragmentService(repo contract.FragmentRepository) *FragmentService {
 	return &FragmentService{repo: repo}
 }
 
