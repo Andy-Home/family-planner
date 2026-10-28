@@ -42,8 +42,8 @@
 4. **启动前端 (Vue)**
    ```bash
    cd frontend
-   npm install
-   npm run dev
+   pnpm install
+   pnpm dev
    # 前端运行在 http://localhost:3000 (已配置 API 代理)
    ```
 

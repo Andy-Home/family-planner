@@ -21,22 +21,22 @@ backend:
 	cd backend && go run cmd/server/main.go
 
 frontend:
-	cd frontend && npm run dev
+	cd frontend && pnpm dev
 
 # 检查代码规范
 lint:
 	@echo "🔍 检查后端规范..."
 	cd backend && golangci-lint run
 	@echo "🔍 检查前端规范..."
-	cd frontend && npm run lint
-	cd frontend && npm run format
+	cd frontend && pnpm lint
+	cd frontend && pnpm format
 
 # 编译生产包
 build:
 	@echo "📦 编译后端..."
 	cd backend && go build -o bin/server cmd/server/main.go
 	@echo "📦 编译前端..."
-	cd frontend && npm run build
+	cd frontend && pnpm build
 
 # 清理产物
 clean:

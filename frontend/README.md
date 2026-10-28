@@ -6,16 +6,16 @@
 
 ```bash
 # 安装依赖
-npm install
+pnpm install
 
 # 启动开发服务器 (默认 http://localhost:3000)
-npm run dev
+pnpm dev
 
 # 构建生产环境静态文件 (输出到 dist/)
-npm run build
+pnpm build
 
 # 预览构建产物
-npm run preview
+pnpm preview
 ```
 
 ## 📂 目录结构
