@@ -1,8 +1,9 @@
 package contract
 
 import (
-	"family-planner/backend/internal/model"
 	"time"
+
+	"family-planner/backend/internal/model"
 
 	"gorm.io/gorm"
 )
