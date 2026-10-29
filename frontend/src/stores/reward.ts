@@ -3,7 +3,12 @@ import { ref } from 'vue'
 import { getPointsBalance, getPointsLogs, getFamilySettings } from '@/api/point'
 import { getFragmentBalances, listFragmentTypes, listFragmentRules } from '@/api/fragment'
 import type { FragmentBalance, FragmentType, FragmentRule } from '@/api/fragment'
-import { listCredits, getCreditStatusCount, listRedemptionRules, type CreditStatus } from '@/api/credit'
+import {
+  listCredits,
+  getCreditStatusCount,
+  listRedemptionRules,
+  type CreditStatus,
+} from '@/api/credit'
 import type { RewardPointLog } from '@/api/point'
 import type { RewardCredit, RedemptionRule, StatusCount } from '@/api/credit'
 

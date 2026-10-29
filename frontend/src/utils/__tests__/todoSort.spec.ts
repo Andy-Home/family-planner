@@ -3,18 +3,19 @@ import type { Todo } from '@/api/todo'
 import { sortByDue, sortTodos } from '@/utils/todoSort'
 
 // 辅助函数：生成 Todo 对象
-const createTodo = (overrides: Partial<Todo>): Todo => ({
-  ID: Math.random(),
-  Title: 'test',
-  Completed: false,
-  Abandoned: false,
-  Priority: 0,
-  DueDate: null,
-  CompletedAt: null,
-  AbandonedAt: null,
-  CreatedAt: new Date().toISOString(),
-  ...overrides,
-} as Todo)
+const createTodo = (overrides: Partial<Todo>): Todo =>
+  ({
+    ID: Math.random(),
+    Title: 'test',
+    Completed: false,
+    Abandoned: false,
+    Priority: 0,
+    DueDate: null,
+    CompletedAt: null,
+    AbandonedAt: null,
+    CreatedAt: new Date().toISOString(),
+    ...overrides,
+  }) as Todo
 
 describe('todoSort', () => {
   const FIXED_NOW = new Date('2026-01-15T10:00:00').getTime()
@@ -45,7 +46,7 @@ describe('todoSort', () => {
       const a = createTodo({ DueDate: '2026-01-20T10:00:00', Priority: 1 })
       const b = createTodo({ DueDate: '2026-01-20T15:00:00', Priority: 3 })
       // 忽略时分秒，同一天，b 的优先级更高
-      expect(sortByDue(a, b)).toBeGreaterThan(0) 
+      expect(sortByDue(a, b)).toBeGreaterThan(0)
     })
   })
 
@@ -53,7 +54,7 @@ describe('todoSort', () => {
     it('未完成永远在已完成/已放弃之前', () => {
       const done = createTodo({ Completed: true, CompletedAt: '2026-01-15T12:00:00' })
       const pending = createTodo({ Completed: false })
-      
+
       const result = sortTodos([done, pending])
       expect(result[0]).toBe(pending)
       expect(result[1]).toBe(done)
@@ -62,7 +63,7 @@ describe('todoSort', () => {
     it('已完成和已放弃的混排，按处理时间降序（最近的在前）', () => {
       const doneOld = createTodo({ Completed: true, CompletedAt: '2026-01-14T12:00:00' })
       const abandonNew = createTodo({ Abandoned: true, AbandonedAt: '2026-01-15T09:00:00' })
-      
+
       const result = sortTodos([doneOld, abandonNew])
       expect(result[0]).toBe(abandonNew) // 1月15日 在 1月14日 之后
       expect(result[1]).toBe(doneOld)
@@ -72,7 +73,7 @@ describe('todoSort', () => {
       const a = createTodo({ DueDate: '2026-01-25T00:00:00', Priority: 1 })
       const b = createTodo({ DueDate: '2026-01-20T00:00:00', Priority: 1 })
       const c = createTodo({ DueDate: '2026-01-20T00:00:00', Priority: 3 })
-      
+
       const result = sortTodos([a, b, c])
       // 预期顺序：c (1.20, P3) -> b (1.20, P1) -> a (1.25)
       expect(result[0]).toBe(c)

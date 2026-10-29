@@ -5,8 +5,12 @@ describe('describeRepeatForm', () => {
   it('简单类型返回固定文本', () => {
     expect(describeRepeatForm({ ...emptyRepeatForm(), RepeatType: 'none' })).toBe('不重复')
     expect(describeRepeatForm({ ...emptyRepeatForm(), RepeatType: 'daily' })).toBe('每天')
-    expect(describeRepeatForm({ ...emptyRepeatForm(), RepeatType: 'weekday' })).toBe('每个工作日（周一至周五）')
-    expect(describeRepeatForm({ ...emptyRepeatForm(), RepeatType: 'custom', RepeatInterval: 3 })).toBe('每 3 天')
+    expect(describeRepeatForm({ ...emptyRepeatForm(), RepeatType: 'weekday' })).toBe(
+      '每个工作日（周一至周五）',
+    )
+    expect(
+      describeRepeatForm({ ...emptyRepeatForm(), RepeatType: 'custom', RepeatInterval: 3 }),
+    ).toBe('每 3 天')
   })
 
   it('每周逻辑：无选择提示，有选择生成中文', () => {
@@ -25,15 +29,20 @@ describe('describeRepeatForm', () => {
 describe('validateRepeatForm', () => {
   it('合法表单返回 null', () => {
     expect(validateRepeatForm(emptyRepeatForm())).toBeNull()
-    expect(validateRepeatForm({ ...emptyRepeatForm(), RepeatType: 'weekly', RepeatDaysOfWeek: '1' })).toBeNull()
+    expect(
+      validateRepeatForm({ ...emptyRepeatForm(), RepeatType: 'weekly', RepeatDaysOfWeek: '1' }),
+    ).toBeNull()
   })
 
   it('不合法表单返回对应错误信息', () => {
-    expect(validateRepeatForm({ ...emptyRepeatForm(), RepeatType: 'weekly', RepeatDaysOfWeek: '' }))
-      .toBe('请至少选择一周中的一天')
-    expect(validateRepeatForm({ ...emptyRepeatForm(), RepeatType: 'monthly', RepeatDaysOfMonth: '' }))
-      .toBe('请至少选择一个月中的日期')
-    expect(validateRepeatForm({ ...emptyRepeatForm(), RepeatType: 'custom', RepeatInterval: 0 }))
-      .toBe('自定义间隔必须大于 0')
+    expect(
+      validateRepeatForm({ ...emptyRepeatForm(), RepeatType: 'weekly', RepeatDaysOfWeek: '' }),
+    ).toBe('请至少选择一周中的一天')
+    expect(
+      validateRepeatForm({ ...emptyRepeatForm(), RepeatType: 'monthly', RepeatDaysOfMonth: '' }),
+    ).toBe('请至少选择一个月中的日期')
+    expect(
+      validateRepeatForm({ ...emptyRepeatForm(), RepeatType: 'custom', RepeatInterval: 0 }),
+    ).toBe('自定义间隔必须大于 0')
   })
 })
