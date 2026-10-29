@@ -2,8 +2,12 @@
   <div class="max-w-5xl mx-auto space-y-8">
     <!-- 欢迎语 -->
     <div class="text-center py-6">
-      <h1 class="text-3xl font-bold text-gray-800">🏠 家庭小管家</h1>
-      <p class="text-gray-500 mt-2">选择一个模块开始使用</p>
+      <h1 class="text-3xl font-bold text-gray-800">
+        🏠 家庭小管家
+      </h1>
+      <p class="text-gray-500 mt-2">
+        选择一个模块开始使用
+      </p>
     </div>
 
     <!-- 模块卡片网格 -->

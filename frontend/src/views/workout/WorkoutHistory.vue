@@ -1,5 +1,9 @@
 <template>
-  <WorkoutEditModal v-model="showEditModal" :session="editingSession" @updated="onSessionUpdated" />
+  <WorkoutEditModal
+    v-model="showEditModal"
+    :session="editingSession"
+    @updated="onSessionUpdated"
+  />
 
   <div class="space-y-4">
     <!-- 日期范围筛选 -->
@@ -8,11 +12,17 @@
         <label class="text-sm text-gray-600">时间范围：</label>
         <div class="flex items-center gap-2">
           <div class="w-52">
-            <DatePicker v-model="startDate" @update:model-value="activeRange = null" />
+            <DatePicker
+              v-model="startDate"
+              @update:model-value="activeRange = null"
+            />
           </div>
           <span class="text-gray-400">至</span>
           <div class="w-52">
-            <DatePicker v-model="endDate" @update:model-value="activeRange = null" />
+            <DatePicker
+              v-model="endDate"
+              @update:model-value="activeRange = null"
+            />
           </div>
         </div>
         <button
@@ -60,30 +70,41 @@
     </div>
 
     <!-- 汇总信息 -->
-    <div v-if="sessions.length > 0" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+    <div
+      v-if="sessions.length > 0"
+      class="grid grid-cols-2 sm:grid-cols-4 gap-3"
+    >
       <div class="bg-white rounded-xl shadow p-4 text-center">
         <div class="text-2xl font-bold text-purple-600">
           {{ sessions.length }}
         </div>
-        <div class="text-xs text-gray-500">训练次数</div>
+        <div class="text-xs text-gray-500">
+          训练次数
+        </div>
       </div>
       <div class="bg-white rounded-xl shadow p-4 text-center">
         <div class="text-2xl font-bold text-green-600">
           {{ totalSets }}
         </div>
-        <div class="text-xs text-gray-500">动作条目</div>
+        <div class="text-xs text-gray-500">
+          动作条目
+        </div>
       </div>
       <div class="bg-white rounded-xl shadow p-4 text-center">
         <div class="text-2xl font-bold text-blue-600">
           {{ totalReps }}
         </div>
-        <div class="text-xs text-gray-500">累计次数</div>
+        <div class="text-xs text-gray-500">
+          累计次数
+        </div>
       </div>
       <div class="bg-white rounded-xl shadow p-4 text-center">
         <div class="text-2xl font-bold text-red-600">
           {{ totalScore }}
         </div>
-        <div class="text-xs text-gray-500">累计积分</div>
+        <div class="text-xs text-gray-500">
+          累计积分
+        </div>
       </div>
     </div>
 
@@ -92,11 +113,16 @@
       v-if="sessions.length === 0"
       class="bg-white rounded-2xl shadow-md border border-gray-100 p-12 text-center text-gray-400"
     >
-      <div class="text-4xl mb-2">📭</div>
+      <div class="text-4xl mb-2">
+        📭
+      </div>
       <p>该时间范围内没有训练记录</p>
     </div>
 
-    <div v-else class="space-y-3">
+    <div
+      v-else
+      class="space-y-3"
+    >
       <div
         v-for="session in sessions"
         :key="session.ID"
@@ -135,9 +161,15 @@
         </div>
 
         <!-- 展开详情 -->
-        <div v-if="expanded.has(session.ID!)" class="border-t border-gray-100 p-4 bg-gray-50/50">
+        <div
+          v-if="expanded.has(session.ID!)"
+          class="border-t border-gray-100 p-4 bg-gray-50/50"
+        >
           <div class="space-y-4">
-            <div v-for="exName in sessionExercises(session)" :key="exName">
+            <div
+              v-for="exName in sessionExercises(session)"
+              :key="exName"
+            >
               <div class="flex items-center gap-2 mb-2">
                 <span class="font-bold text-sm text-gray-700">{{ exName }}</span>
                 <span class="text-xs text-purple-600 font-semibold">
@@ -148,13 +180,27 @@
                 <table class="w-full text-sm">
                   <thead>
                     <tr class="text-xs text-gray-500 border-b border-gray-200">
-                      <th class="text-center py-1.5 px-2 font-medium">等级</th>
-                      <th class="text-left py-1.5 px-2 font-medium">动作名称</th>
-                      <th class="text-center py-1.5 px-2 font-medium">组数</th>
-                      <th class="text-center py-1.5 px-2 font-medium">次数</th>
-                      <th class="text-center py-1.5 px-2 font-medium">修饰</th>
-                      <th class="text-center py-1.5 px-2 font-medium">积分</th>
-                      <th class="text-left py-1.5 px-2 font-medium">原始文本</th>
+                      <th class="text-center py-1.5 px-2 font-medium">
+                        等级
+                      </th>
+                      <th class="text-left py-1.5 px-2 font-medium">
+                        动作名称
+                      </th>
+                      <th class="text-center py-1.5 px-2 font-medium">
+                        组数
+                      </th>
+                      <th class="text-center py-1.5 px-2 font-medium">
+                        次数
+                      </th>
+                      <th class="text-center py-1.5 px-2 font-medium">
+                        修饰
+                      </th>
+                      <th class="text-center py-1.5 px-2 font-medium">
+                        积分
+                      </th>
+                      <th class="text-left py-1.5 px-2 font-medium">
+                        原始文本
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
@@ -180,10 +226,16 @@
                         {{ set.Unit === 'seconds' ? set.Reps + '秒' : set.Reps }}
                       </td>
                       <td class="text-center py-1.5 px-2">
-                        <span v-if="set.Modifier" class="text-xs text-orange-600">
+                        <span
+                          v-if="set.Modifier"
+                          class="text-xs text-orange-600"
+                        >
                           {{ modifierLabel(set.Modifier) }}
                         </span>
-                        <span v-else class="text-gray-300">—</span>
+                        <span
+                          v-else
+                          class="text-gray-300"
+                        >—</span>
                       </td>
                       <td class="text-center py-1.5 px-2 font-semibold text-purple-600">
                         {{ setScore(set).toFixed(1) }}

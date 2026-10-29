@@ -2,7 +2,12 @@
   <div class="max-w-5xl mx-auto space-y-4">
     <!-- 面包屑 -->
     <div class="flex items-center gap-2 text-sm text-gray-500">
-      <router-link to="/" class="hover:text-purple-600"> 🏠 首页 </router-link>
+      <router-link
+        to="/"
+        class="hover:text-purple-600"
+      >
+        🏠 首页
+      </router-link>
       <span>/</span>
       <span class="text-gray-700 font-medium">🏋️ 运动管理</span>
     </div>

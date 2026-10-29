@@ -15,7 +15,10 @@
         </h3>
         <span class="text-xs text-gray-400 flex-shrink-0">· {{ course.ChildName }}</span>
       </div>
-      <span :class="badgeClass" class="text-xs font-medium px-2 py-0.5 rounded-full flex-shrink-0">
+      <span
+        :class="badgeClass"
+        class="text-xs font-medium px-2 py-0.5 rounded-full flex-shrink-0"
+      >
         {{ badgeText }}
       </span>
     </div>
@@ -26,7 +29,10 @@
         <div class="flex items-center gap-1.5">
           <span>✅</span>
           <span class="text-gray-500 text-xs">剩余</span>
-          <span class="font-semibold" :style="{ color: remainingColor }">{{ remaining }}</span>
+          <span
+            class="font-semibold"
+            :style="{ color: remainingColor }"
+          >{{ remaining }}</span>
           <span class="text-gray-400 text-xs">节</span>
         </div>
         <div class="flex items-center gap-1.5">
@@ -54,9 +60,7 @@
             :style="{ width: percent + '%', backgroundColor: progressColor }"
           />
         </div>
-        <span class="text-xs text-gray-500 font-medium min-w-[36px] text-right"
-          >{{ percent }}%</span
-        >
+        <span class="text-xs text-gray-500 font-medium min-w-[36px] text-right">{{ percent }}%</span>
       </div>
     </template>
 
@@ -66,7 +70,10 @@
         <div class="flex items-center gap-1.5">
           <span>📅</span>
           <span class="text-gray-500 text-xs">剩余</span>
-          <span class="font-semibold" :style="{ color: remainingColor }">{{
+          <span
+            class="font-semibold"
+            :style="{ color: remainingColor }"
+          >{{
             stats.RemainingDays
           }}</span>
           <span class="text-gray-400 text-xs">天</span>
@@ -85,9 +92,7 @@
             :style="{ width: stats.ProgressPct + '%', backgroundColor: progressColor }"
           />
         </div>
-        <span class="text-xs text-gray-500 font-medium min-w-[36px] text-right"
-          >{{ Math.round(stats.ProgressPct) }}%</span
-        >
+        <span class="text-xs text-gray-500 font-medium min-w-[36px] text-right">{{ Math.round(stats.ProgressPct) }}%</span>
       </div>
       <div class="text-xs text-gray-400 mt-1.5">
         {{ formatPeriod }}

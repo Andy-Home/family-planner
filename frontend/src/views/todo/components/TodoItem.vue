@@ -35,8 +35,14 @@
       "
       @click.stop="toggle"
     >
-      <span v-if="todo.Completed" class="text-xs">✓</span>
-      <span v-else-if="todo.Abandoned" class="text-xs text-gray-400">—</span>
+      <span
+        v-if="todo.Completed"
+        class="text-xs"
+      >✓</span>
+      <span
+        v-else-if="todo.Abandoned"
+        class="text-xs text-gray-400"
+      >—</span>
     </button>
 
     <!-- 优先级色条 -->
@@ -50,7 +56,10 @@
     <div class="flex-1 min-w-0">
       <div class="flex items-start justify-between gap-3">
         <!-- 左侧 -->
-        <div class="flex-1 min-w-0 cursor-pointer" @click="$emit('view', todo)">
+        <div
+          class="flex-1 min-w-0 cursor-pointer"
+          @click="$emit('view', todo)"
+        >
           <div class="flex items-center gap-2 min-w-0">
             <span
               :class="[
@@ -86,7 +95,10 @@
             📋 {{ todo.Items.filter((i) => i.Completed).length }}/{{ todo.Items.length }}
           </span>
 
-          <div v-if="showAssignee" class="mt-1.5 text-xs text-gray-400 flex items-center gap-1">
+          <div
+            v-if="showAssignee"
+            class="mt-1.5 text-xs text-gray-400 flex items-center gap-1"
+          >
             <span>👤</span>
             <span>{{ assigneeName }}</span>
           </div>
@@ -129,12 +141,18 @@
               📅 顺延
             </button>
           </template>
-          <span v-if="timeInfo" :class="['text-xs whitespace-nowrap', timeInfo.color]">
+          <span
+            v-if="timeInfo"
+            :class="['text-xs whitespace-nowrap', timeInfo.color]"
+          >
             <span v-if="timeInfo.prefix">{{ timeInfo.prefix }} · </span>{{ timeInfo.label }}
           </span>
 
           <!-- 三点菜单按钮 -->
-          <div ref="menuRef" class="relative">
+          <div
+            ref="menuRef"
+            class="relative"
+          >
             <button
               ref="menuBtnRef"
               class="text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition w-6 h-6 rounded-md flex items-center justify-center text-base leading-none"

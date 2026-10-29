@@ -21,8 +21,14 @@
 
     <!-- 图表 -->
     <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-4">
-      <div ref="chartRef" class="w-full h-96" />
-      <p v-if="error" class="mt-2 text-center text-sm text-red-500">
+      <div
+        ref="chartRef"
+        class="w-full h-96"
+      />
+      <p
+        v-if="error"
+        class="mt-2 text-center text-sm text-red-500"
+      >
         {{ error }}
       </p>
     </div>
@@ -32,7 +38,9 @@
       v-if="levelProgression.length > 0"
       class="bg-white rounded-2xl shadow-md border border-gray-100 p-4"
     >
-      <h3 class="font-bold text-sm text-gray-700 mb-3">🏆 进阶历程</h3>
+      <h3 class="font-bold text-sm text-gray-700 mb-3">
+        🏆 进阶历程
+      </h3>
       <div class="space-y-2">
         <div
           v-for="(item, idx) in levelProgression"
@@ -57,30 +65,41 @@
     </div>
 
     <!-- 统计信息 -->
-    <div v-if="trendData.length > 0" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+    <div
+      v-if="trendData.length > 0"
+      class="grid grid-cols-2 sm:grid-cols-4 gap-3"
+    >
       <div class="bg-white rounded-xl shadow p-4 text-center">
         <div class="text-2xl font-bold text-purple-600">
           {{ trendData.length }}
         </div>
-        <div class="text-xs text-gray-500">训练次数</div>
+        <div class="text-xs text-gray-500">
+          训练次数
+        </div>
       </div>
       <div class="bg-white rounded-xl shadow p-4 text-center">
         <div class="text-2xl font-bold text-green-600">
           （{{ getLevelLabel(maxLevel) }}）{{ maxLevelName }}
         </div>
-        <div class="text-xs text-gray-500">最高等级</div>
+        <div class="text-xs text-gray-500">
+          最高等级
+        </div>
       </div>
       <div class="bg-white rounded-xl shadow p-4 text-center">
         <div class="text-2xl font-bold text-blue-600">
           {{ totalReps }}
         </div>
-        <div class="text-xs text-gray-500">累计次数</div>
+        <div class="text-xs text-gray-500">
+          累计次数
+        </div>
       </div>
       <div class="bg-white rounded-xl shadow p-4 text-center">
         <div class="text-2xl font-bold text-red-600">
           {{ totalScore }}
         </div>
-        <div class="text-xs text-gray-500">累计积分</div>
+        <div class="text-xs text-gray-500">
+          累计积分
+        </div>
       </div>
     </div>
   </div>

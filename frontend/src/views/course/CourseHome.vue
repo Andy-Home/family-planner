@@ -2,7 +2,12 @@
   <div class="w-full max-w-7xl mx-auto space-y-4">
     <!-- 面包屑 -->
     <div class="flex items-center gap-2 text-sm text-gray-500">
-      <router-link to="/" class="hover:text-purple-600"> 🏠 首页 </router-link>
+      <router-link
+        to="/"
+        class="hover:text-purple-600"
+      >
+        🏠 首页
+      </router-link>
       <span>/</span>
       <span class="text-gray-700 font-medium">📚 课时管理</span>
     </div>
@@ -11,7 +16,9 @@
       <!-- 左侧：课程列表 -->
       <div class="lg:col-span-2 space-y-4">
         <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-4">
-          <h2 class="font-bold text-gray-800 mb-3">课程列表</h2>
+          <h2 class="font-bold text-gray-800 mb-3">
+            课程列表
+          </h2>
 
           <!-- 过滤栏 -->
           <div class="flex flex-wrap gap-3 mb-4">
@@ -19,8 +26,14 @@
               v-model="filterChildId"
               class="rounded-xl border-gray-200 text-sm p-2 focus:border-purple-400 focus:ring-2 focus:ring-purple-200"
             >
-              <option :value="0">全部孩子</option>
-              <option v-for="c in childUsers" :key="c.ID" :value="c.ID">
+              <option :value="0">
+                全部孩子
+              </option>
+              <option
+                v-for="c in childUsers"
+                :key="c.ID"
+                :value="c.ID"
+              >
                 {{ c.DisplayName }}
               </option>
             </select>
@@ -29,38 +42,69 @@
               v-model="filterRemaining"
               class="rounded-xl border-gray-200 text-sm p-2 focus:border-purple-400 focus:ring-2 focus:ring-purple-200"
             >
-              <option value="all">全部课时</option>
-              <option value="sufficient">剩余充足</option>
-              <option value="low">剩余不足</option>
-              <option value="empty">已用完</option>
+              <option value="all">
+                全部课时
+              </option>
+              <option value="sufficient">
+                剩余充足
+              </option>
+              <option value="low">
+                剩余不足
+              </option>
+              <option value="empty">
+                已用完
+              </option>
             </select>
 
             <select
               v-model="filterType"
               class="rounded-xl border-gray-200 text-sm p-2 focus:border-purple-400 focus:ring-2 focus:ring-purple-200"
             >
-              <option value="all">全部类型</option>
-              <option value="hourly">课时卡</option>
-              <option value="period">周期卡</option>
+              <option value="all">
+                全部类型
+              </option>
+              <option value="hourly">
+                课时卡
+              </option>
+              <option value="period">
+                周期卡
+              </option>
             </select>
           </div>
 
           <!-- 加载中 -->
-          <div v-if="loading" class="space-y-3">
-            <div v-for="i in 2" :key="i" class="animate-pulse border rounded-xl p-4">
+          <div
+            v-if="loading"
+            class="space-y-3"
+          >
+            <div
+              v-for="i in 2"
+              :key="i"
+              class="animate-pulse border rounded-xl p-4"
+            >
               <div class="h-5 bg-gray-200 rounded w-1/3 mb-3" />
               <div class="h-3 bg-gray-100 rounded w-2/3" />
             </div>
           </div>
 
           <!-- 空 -->
-          <div v-else-if="courses.length === 0" class="text-center py-12 text-gray-400">
-            <div class="text-4xl mb-2">📚</div>
-            <div class="text-sm">还没有课程</div>
+          <div
+            v-else-if="courses.length === 0"
+            class="text-center py-12 text-gray-400"
+          >
+            <div class="text-4xl mb-2">
+              📚
+            </div>
+            <div class="text-sm">
+              还没有课程
+            </div>
           </div>
 
           <!-- 课程卡片 -->
-          <div v-else class="space-y-3">
+          <div
+            v-else
+            class="space-y-3"
+          >
             <CourseCard
               v-for="course in courses"
               :key="course.ID"
@@ -76,7 +120,9 @@
       <div class="space-y-4">
         <!-- 快捷操作 -->
         <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-5">
-          <h3 class="font-bold mb-3 flex items-center gap-2">⚡ 快捷操作</h3>
+          <h3 class="font-bold mb-3 flex items-center gap-2">
+            ⚡ 快捷操作
+          </h3>
           <div class="space-y-2">
             <button
               class="w-full py-2.5 px-4 rounded-xl font-medium transition flex items-center justify-center gap-2 bg-purple-600 text-white hover:bg-purple-700 shadow-md"
@@ -107,11 +153,19 @@
 
         <!-- 最近记录 -->
         <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-5">
-          <h3 class="font-bold mb-3 flex items-center gap-2">🕐 最近记录</h3>
-          <div v-if="recentRecords.length === 0" class="text-center text-gray-400 py-4 text-sm">
+          <h3 class="font-bold mb-3 flex items-center gap-2">
+            🕐 最近记录
+          </h3>
+          <div
+            v-if="recentRecords.length === 0"
+            class="text-center text-gray-400 py-4 text-sm"
+          >
             暂无记录
           </div>
-          <div v-else class="space-y-2 max-h-72 overflow-y-auto pr-1">
+          <div
+            v-else
+            class="space-y-2 max-h-72 overflow-y-auto pr-1"
+          >
             <div
               v-for="r in recentRecords"
               :key="r.ID"
@@ -141,7 +195,11 @@
     </div>
 
     <!-- 购买弹窗 -->
-    <Modal v-model="showPurchaseModal" title="💰 购买 / 新增课时" @confirm="handlePurchase">
+    <Modal
+      v-model="showPurchaseModal"
+      title="💰 购买 / 新增课时"
+      @confirm="handlePurchase"
+    >
       <div class="space-y-3">
         <div>
           <label class="block text-sm font-medium text-gray-700">选择课程</label>
@@ -149,7 +207,11 @@
             v-model="purchaseForm.courseId"
             class="w-full rounded-xl border-gray-200 p-2.5 text-sm"
           >
-            <option v-for="c in courses" :key="c.ID" :value="String(c.ID)">
+            <option
+              v-for="c in courses"
+              :key="c.ID"
+              :value="String(c.ID)"
+            >
               {{ c.CourseName }} · {{ c.ChildName }}（剩余 {{ c.RemainingHours }}）
             </option>
           </select>
@@ -162,7 +224,7 @@
               type="number"
               min="1"
               class="w-full rounded-xl border-gray-200 p-2.5 text-sm"
-            />
+            >
           </div>
           <div>
             <label class="block text-sm font-medium text-gray-700">总价 (元)</label>
@@ -172,7 +234,7 @@
               min="0"
               step="0.01"
               class="w-full rounded-xl border-gray-200 p-2.5 text-sm"
-            />
+            >
           </div>
         </div>
         <div>
@@ -181,13 +243,17 @@
             v-model="purchaseForm.note"
             type="text"
             class="w-full rounded-xl border-gray-200 p-2.5 text-sm"
-          />
+          >
         </div>
       </div>
     </Modal>
 
     <!-- 消耗弹窗 -->
-    <Modal v-model="showConsumeModal" title="📝 记录上课" @confirm="handleConsume">
+    <Modal
+      v-model="showConsumeModal"
+      title="📝 记录上课"
+      @confirm="handleConsume"
+    >
       <div class="space-y-3">
         <div>
           <label class="block text-sm font-medium text-gray-700">选择课程</label>
@@ -212,7 +278,7 @@
             type="number"
             min="1"
             class="w-full rounded-xl border-gray-200 p-2.5 text-sm"
-          />
+          >
         </div>
         <div>
           <label class="block text-sm font-medium text-gray-700">上课日期</label>
@@ -224,7 +290,7 @@
             v-model="consumeForm.note"
             type="text"
             class="w-full rounded-xl border-gray-200 p-2.5 text-sm"
-          />
+          >
         </div>
       </div>
     </Modal>

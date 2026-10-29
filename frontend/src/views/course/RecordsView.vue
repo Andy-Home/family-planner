@@ -1,9 +1,19 @@
 <template>
   <div class="max-w-5xl mx-auto space-y-4">
     <div class="flex items-center gap-2 text-sm text-gray-500">
-      <router-link to="/" class="hover:text-purple-600"> 🏠 首页 </router-link>
+      <router-link
+        to="/"
+        class="hover:text-purple-600"
+      >
+        🏠 首页
+      </router-link>
       <span>/</span>
-      <router-link to="/courses" class="hover:text-purple-600"> 📚 课时管理 </router-link>
+      <router-link
+        to="/courses"
+        class="hover:text-purple-600"
+      >
+        📚 课时管理
+      </router-link>
       <span>/</span>
       <span class="text-gray-700 font-medium">📋 全部记录</span>
     </div>
@@ -16,8 +26,14 @@
           v-model.number="filterChildId"
           class="rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 transition p-2 text-sm"
         >
-          <option :value="0">全部孩子</option>
-          <option v-for="u in childUsers" :key="u.ID" :value="u.ID">
+          <option :value="0">
+            全部孩子
+          </option>
+          <option
+            v-for="u in childUsers"
+            :key="u.ID"
+            :value="u.ID"
+          >
             {{ u.DisplayName }}
           </option>
         </select>
@@ -27,8 +43,14 @@
           v-model="filterCourse"
           class="w-52 rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 transition p-2 text-sm"
         >
-          <option value="all">全部课程</option>
-          <option v-for="c in availableCourses" :key="c.ID" :value="String(c.ID)">
+          <option value="all">
+            全部课程
+          </option>
+          <option
+            v-for="c in availableCourses"
+            :key="c.ID"
+            :value="String(c.ID)"
+          >
             {{ c.CourseName }}{{ c.ChildName ? ' · ' + c.ChildName : '' }}
           </option>
         </select>
@@ -38,9 +60,15 @@
           v-model="filterType"
           class="rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 transition p-2 text-sm"
         >
-          <option value="all">全部类型</option>
-          <option value="hourly">课时记录</option>
-          <option value="visit">周期卡打卡</option>
+          <option value="all">
+            全部类型
+          </option>
+          <option value="hourly">
+            课时记录
+          </option>
+          <option value="visit">
+            周期卡打卡
+          </option>
         </select>
 
         <div class="flex-1" />
@@ -72,14 +100,25 @@
       </div>
 
       <!-- 加载中 -->
-      <div v-if="loading" class="text-center py-8 text-gray-400">加载中...</div>
+      <div
+        v-if="loading"
+        class="text-center py-8 text-gray-400"
+      >
+        加载中...
+      </div>
 
       <!-- ============ 列表视图 ============ -->
       <div v-else-if="viewMode === 'list'">
-        <div v-if="filteredTimeline.length === 0" class="text-center py-8 text-gray-400">
+        <div
+          v-if="filteredTimeline.length === 0"
+          class="text-center py-8 text-gray-400"
+        >
           没有符合条件的记录
         </div>
-        <div v-else class="space-y-2">
+        <div
+          v-else
+          class="space-y-2"
+        >
           <div
             v-for="record in filteredTimeline"
             :key="record.id"
@@ -123,8 +162,12 @@
                 </div>
               </template>
               <template v-else>
-                <div class="text-purple-600 font-bold text-sm">✓ 打卡</div>
-                <div class="text-xs text-gray-400">周期卡</div>
+                <div class="text-purple-600 font-bold text-sm">
+                  ✓ 打卡
+                </div>
+                <div class="text-xs text-gray-400">
+                  周期卡
+                </div>
               </template>
             </div>
 
@@ -154,11 +197,17 @@
       <div v-else>
         <!-- 月份切换 -->
         <div class="flex items-center justify-between mb-4">
-          <button class="p-2 rounded-full hover:bg-gray-100 transition" @click="prevMonth">
+          <button
+            class="p-2 rounded-full hover:bg-gray-100 transition"
+            @click="prevMonth"
+          >
             ◀
           </button>
           <span class="text-lg font-semibold">{{ currentYear }}年{{ currentMonth + 1 }}月</span>
-          <button class="p-2 rounded-full hover:bg-gray-100 transition" @click="nextMonth">
+          <button
+            class="p-2 rounded-full hover:bg-gray-100 transition"
+            @click="nextMonth"
+          >
             ▶
           </button>
         </div>
@@ -255,7 +304,10 @@
             </div>
           </div>
         </div>
-        <div v-else-if="selectedDate" class="mt-4 text-center text-gray-400 text-sm">
+        <div
+          v-else-if="selectedDate"
+          class="mt-4 text-center text-gray-400 text-sm"
+        >
           当天没有记录
         </div>
       </div>

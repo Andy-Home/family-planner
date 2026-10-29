@@ -1,5 +1,8 @@
 <template>
-  <div v-if="course" class="max-w-4xl mx-auto space-y-6">
+  <div
+    v-if="course"
+    class="max-w-4xl mx-auto space-y-6"
+  >
     <router-link
       to="/courses"
       class="text-purple-600 hover:text-purple-800 flex items-center gap-1 text-sm"
@@ -19,7 +22,10 @@
         >
           📅 周期卡
         </span>
-        <span v-else class="text-xs px-2 py-0.5 rounded-full bg-blue-100 text-blue-600">
+        <span
+          v-else
+          class="text-xs px-2 py-0.5 rounded-full bg-blue-100 text-blue-600"
+        >
           📚 课时卡
         </span>
       </div>
@@ -44,13 +50,20 @@
           </p>
         </template>
 
-        <p v-if="course.Teacher"><span class="text-gray-500">老师：</span>{{ course.Teacher }}</p>
-        <p v-if="course.Location"><span class="text-gray-500">地点：</span>{{ course.Location }}</p>
+        <p v-if="course.Teacher">
+          <span class="text-gray-500">老师：</span>{{ course.Teacher }}
+        </p>
+        <p v-if="course.Location">
+          <span class="text-gray-500">地点：</span>{{ course.Location }}
+        </p>
         <p><span class="text-gray-500">总花费：</span>¥{{ course.TotalPrice || 0 }}</p>
       </div>
 
       <!-- 课时卡：操作按钮 -->
-      <div v-if="course.CourseType === 'hourly'" class="flex flex-wrap gap-3 mt-6">
+      <div
+        v-if="course.CourseType === 'hourly'"
+        class="flex flex-wrap gap-3 mt-6"
+      >
         <button
           class="py-2 px-5 rounded-xl font-medium transition flex items-center justify-center gap-2 bg-red-500 text-white hover:bg-red-600 shadow-md"
           @click="openConsumeModal"
@@ -74,19 +87,28 @@
           <div class="text-3xl font-bold text-purple-600">
             {{ visitStats.TotalVisits }}
           </div>
-          <div class="text-xs text-gray-500 mt-1">累计打卡</div>
+          <div class="text-xs text-gray-500 mt-1">
+            累计打卡
+          </div>
         </div>
         <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 text-center">
-          <div class="text-3xl font-bold" :style="{ color: daysColor }">
+          <div
+            class="text-3xl font-bold"
+            :style="{ color: daysColor }"
+          >
             {{ visitStats.RemainingDays }}
           </div>
-          <div class="text-xs text-gray-500 mt-1">剩余天数</div>
+          <div class="text-xs text-gray-500 mt-1">
+            剩余天数
+          </div>
         </div>
         <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 text-center">
           <div class="text-3xl font-bold text-orange-500">
             {{ Math.round(visitStats.ProgressPct) }}%
           </div>
-          <div class="text-xs text-gray-500 mt-1">有效期进度</div>
+          <div class="text-xs text-gray-500 mt-1">
+            有效期进度
+          </div>
         </div>
       </div>
 
@@ -111,17 +133,25 @@
         >
           ⏰ 课程已过期
         </div>
-        <div class="text-xs text-gray-400 mt-2 text-center">打卡日历中可点击日期补录或取消</div>
+        <div class="text-xs text-gray-400 mt-2 text-center">
+          打卡日历中可点击日期补录或取消
+        </div>
       </div>
 
       <!-- 打卡日历 -->
       <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4">
         <div class="flex items-center justify-between mb-3">
-          <button class="p-2 rounded-full hover:bg-gray-100 transition" @click="prevVisitMonth">
+          <button
+            class="p-2 rounded-full hover:bg-gray-100 transition"
+            @click="prevVisitMonth"
+          >
             ◀
           </button>
           <span class="text-base font-semibold">{{ visitYear }}年{{ visitMonth + 1 }}月</span>
-          <button class="p-2 rounded-full hover:bg-gray-100 transition" @click="nextVisitMonth">
+          <button
+            class="p-2 rounded-full hover:bg-gray-100 transition"
+            @click="nextVisitMonth"
+          >
             ▶
           </button>
         </div>
@@ -152,11 +182,19 @@
 
       <!-- 打卡记录 -->
       <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4">
-        <h3 class="text-lg font-bold mb-3">📋 打卡记录（{{ visits.length }}）</h3>
-        <div v-if="visits.length === 0" class="text-center py-6 text-gray-400 text-sm">
+        <h3 class="text-lg font-bold mb-3">
+          📋 打卡记录（{{ visits.length }}）
+        </h3>
+        <div
+          v-if="visits.length === 0"
+          class="text-center py-6 text-gray-400 text-sm"
+        >
           暂无记录
         </div>
-        <div v-else class="space-y-1.5 max-h-80 overflow-y-auto">
+        <div
+          v-else
+          class="space-y-1.5 max-h-80 overflow-y-auto"
+        >
           <div
             v-for="v in visits"
             :key="v.ID"
@@ -170,7 +208,10 @@
             >
               待办
             </span>
-            <span v-if="v.Note" class="text-xs text-gray-400">{{ v.Note }}</span>
+            <span
+              v-if="v.Note"
+              class="text-xs text-gray-400"
+            >{{ v.Note }}</span>
             <button
               class="text-red-400 hover:text-red-600 text-xs ml-1"
               title="删除"
@@ -188,21 +229,47 @@
       v-if="course.CourseType === 'hourly'"
       class="bg-white rounded-2xl shadow-md border border-gray-100 p-6"
     >
-      <h3 class="text-lg font-bold mb-4">📋 课时记录</h3>
-      <div v-if="transactions.length === 0" class="text-center text-gray-400 py-6">暂无记录</div>
-      <table v-else class="w-full text-sm">
+      <h3 class="text-lg font-bold mb-4">
+        📋 课时记录
+      </h3>
+      <div
+        v-if="transactions.length === 0"
+        class="text-center text-gray-400 py-6"
+      >
+        暂无记录
+      </div>
+      <table
+        v-else
+        class="w-full text-sm"
+      >
         <thead>
           <tr class="border-b border-gray-200">
-            <th class="text-center py-2">日期</th>
-            <th class="text-center">变动</th>
-            <th class="text-center">类型</th>
-            <th class="text-center">金额</th>
-            <th class="text-center">备注</th>
-            <th class="text-center">操作</th>
+            <th class="text-center py-2">
+              日期
+            </th>
+            <th class="text-center">
+              变动
+            </th>
+            <th class="text-center">
+              类型
+            </th>
+            <th class="text-center">
+              金额
+            </th>
+            <th class="text-center">
+              备注
+            </th>
+            <th class="text-center">
+              操作
+            </th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="tx in transactions" :key="tx.ID" class="border-b border-gray-100">
+          <tr
+            v-for="tx in transactions"
+            :key="tx.ID"
+            class="border-b border-gray-100"
+          >
             <td class="py-2 text-center">
               {{ formatDateOnly(tx.TransactionDate) }}
             </td>
@@ -213,7 +280,10 @@
               {{ tx.ChangeAmount > 0 ? '+' : '' }}{{ tx.ChangeAmount }}
             </td>
             <td class="text-center">
-              <span :class="getTransactionTypeColor(tx.TransactionType)" class="font-medium">
+              <span
+                :class="getTransactionTypeColor(tx.TransactionType)"
+                class="font-medium"
+              >
                 {{ getTransactionTypeIcon(tx.TransactionType) }}
                 {{ getTransactionTypeLabel(tx.TransactionType) }}
               </span>
@@ -259,7 +329,7 @@
             step="0.5"
             min="0.5"
             class="w-full rounded-xl border-gray-200 p-2.5 text-sm"
-          />
+          >
         </div>
         <div>
           <label class="block text-sm font-medium text-gray-700">类型</label>
@@ -267,8 +337,12 @@
             v-model="purchaseForm.type"
             class="w-full rounded-xl border-gray-200 p-2.5 text-sm"
           >
-            <option value="add">购买/续费</option>
-            <option value="gift">赠送</option>
+            <option value="add">
+              购买/续费
+            </option>
+            <option value="gift">
+              赠送
+            </option>
           </select>
         </div>
         <div v-if="purchaseForm.type === 'add'">
@@ -279,7 +353,7 @@
             min="0"
             step="0.01"
             class="w-full rounded-xl border-gray-200 p-2.5 text-sm"
-          />
+          >
         </div>
         <div>
           <label class="block text-sm font-medium text-gray-700">日期</label>
@@ -291,7 +365,7 @@
             v-model="purchaseForm.note"
             type="text"
             class="w-full rounded-xl border-gray-200 p-2.5 text-sm"
-          />
+          >
         </div>
       </div>
     </Modal>
@@ -311,7 +385,7 @@
             step="0.5"
             min="0.5"
             class="w-full rounded-xl border-gray-200 p-2.5 text-sm"
-          />
+          >
         </div>
         <div>
           <label class="block text-sm font-medium text-gray-700">上课日期</label>
@@ -324,7 +398,7 @@
             type="text"
             class="w-full rounded-xl border-gray-200 p-2.5 text-sm"
             placeholder="例如：第3单元"
-          />
+          >
         </div>
       </div>
     </Modal>
@@ -338,7 +412,12 @@
       @updated="onTxUpdated"
     />
   </div>
-  <div v-else class="text-center text-gray-400 py-12">加载中...</div>
+  <div
+    v-else
+    class="text-center text-gray-400 py-12"
+  >
+    加载中...
+  </div>
 </template>
 
 <script setup lang="ts">

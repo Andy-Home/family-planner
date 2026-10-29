@@ -2,15 +2,28 @@
   <div class="w-full max-w-3xl mx-auto space-y-4">
     <!-- 面包屑 -->
     <div class="flex items-center gap-2 text-sm text-gray-500">
-      <router-link to="/" class="hover:text-purple-600"> 🏠 首页 </router-link>
+      <router-link
+        to="/"
+        class="hover:text-purple-600"
+      >
+        🏠 首页
+      </router-link>
       <span>/</span>
-      <router-link to="/todos" class="hover:text-purple-600"> 📝 待办事项 </router-link>
+      <router-link
+        to="/todos"
+        class="hover:text-purple-600"
+      >
+        📝 待办事项
+      </router-link>
       <span>/</span>
       <span class="text-gray-700 font-medium">详情</span>
     </div>
 
     <!-- 加载中 -->
-    <div v-if="loading" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+    <div
+      v-if="loading"
+      class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6"
+    >
       <div class="animate-pulse space-y-3">
         <div class="h-4 bg-gray-200 rounded w-1/4" />
         <div class="h-7 bg-gray-200 rounded w-2/3" />
@@ -23,7 +36,10 @@
       <!-- ============ 主卡片 ============ -->
       <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
         <!-- 状态色条 -->
-        <div :class="statusBarClass" class="h-1" />
+        <div
+          :class="statusBarClass"
+          class="h-1"
+        />
 
         <div class="p-6 space-y-5">
           <!-- ① 状态标签 -->
@@ -112,7 +128,10 @@
               "
             >
               📅 {{ formatRelativeDate(todo.DueDate) }}
-              <span v-if="isOverdue" class="ml-0.5">· 逾期{{ overdueDays }}天</span>
+              <span
+                v-if="isOverdue"
+                class="ml-0.5"
+              >· 逾期{{ overdueDays }}天</span>
             </span>
 
             <!-- 分配给（非 child） -->
@@ -148,7 +167,10 @@
           </div>
 
           <!-- ★ 子任务区域（新增） -->
-          <div v-if="todo.Items && todo.Items.length > 0" class="pt-2">
+          <div
+            v-if="todo.Items && todo.Items.length > 0"
+            class="pt-2"
+          >
             <div class="flex items-center justify-between mb-3">
               <h3 class="text-sm font-semibold text-gray-700 flex items-center gap-2">
                 <span>📋 子任务清单</span>
@@ -165,7 +187,10 @@
               </div>
             </div>
 
-            <TodoItemList :items="todo.Items" @toggle="handleToggleItem" />
+            <TodoItemList
+              :items="todo.Items"
+              @toggle="handleToggleItem"
+            />
 
             <div
               v-if="todo.Completed"
@@ -176,8 +201,13 @@
           </div>
 
           <!-- ⑥ 描述 -->
-          <div v-if="todo.Description" class="pt-1">
-            <div class="text-xs text-gray-400 mb-1.5 font-medium">📝 描述</div>
+          <div
+            v-if="todo.Description"
+            class="pt-1"
+          >
+            <div class="text-xs text-gray-400 mb-1.5 font-medium">
+              📝 描述
+            </div>
             <div
               class="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed bg-gray-50 rounded-xl p-4"
             >
@@ -186,13 +216,21 @@
           </div>
 
           <!-- ⑦ 附件 -->
-          <AttachmentPanel v-if="todo.HasAttachment" :todo-id="todo.ID" :readonly="true" />
+          <AttachmentPanel
+            v-if="todo.HasAttachment"
+            :todo-id="todo.ID"
+            :readonly="true"
+          />
 
           <!-- ⑧ 元数据（小字） -->
           <div class="pt-3 border-t border-gray-100 text-xs text-gray-400 space-y-0.5">
             <div>创建于：{{ formatDateTime(todo.CreatedAt) }}</div>
-            <div v-if="todo.CompletedAt">完成于：{{ formatDateTime(todo.CompletedAt) }}</div>
-            <div v-if="todo.AbandonedAt">放弃于：{{ formatDateTime(todo.AbandonedAt) }}</div>
+            <div v-if="todo.CompletedAt">
+              完成于：{{ formatDateTime(todo.CompletedAt) }}
+            </div>
+            <div v-if="todo.AbandonedAt">
+              放弃于：{{ formatDateTime(todo.AbandonedAt) }}
+            </div>
           </div>
         </div>
       </div>
@@ -257,7 +295,12 @@
     </template>
 
     <!-- 未找到 -->
-    <div v-else class="text-center py-12 text-gray-400">待办不存在</div>
+    <div
+      v-else
+      class="text-center py-12 text-gray-400"
+    >
+      待办不存在
+    </div>
   </div>
 </template>
 

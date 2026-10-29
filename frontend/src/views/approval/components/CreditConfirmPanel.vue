@@ -1,7 +1,9 @@
 <template>
   <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4">
     <div class="flex items-center justify-between mb-3">
-      <h3 class="font-bold text-gray-800">待核销的券</h3>
+      <h3 class="font-bold text-gray-800">
+        待核销的券
+      </h3>
       <div class="flex items-center gap-2">
         <span class="text-sm text-gray-500">{{ pendingCredits.length }} 张</span>
         <button
@@ -14,12 +16,27 @@
       </div>
     </div>
 
-    <div v-if="loading" class="text-center py-8 text-gray-400">加载中...</div>
-    <div v-else-if="pendingCredits.length === 0" class="text-center py-12 text-gray-400">
-      <div class="text-4xl mb-2">🎉</div>
-      <div class="text-sm">没有待核销的券</div>
+    <div
+      v-if="loading"
+      class="text-center py-8 text-gray-400"
+    >
+      加载中...
     </div>
-    <div v-else class="space-y-3">
+    <div
+      v-else-if="pendingCredits.length === 0"
+      class="text-center py-12 text-gray-400"
+    >
+      <div class="text-4xl mb-2">
+        🎉
+      </div>
+      <div class="text-sm">
+        没有待核销的券
+      </div>
+    </div>
+    <div
+      v-else
+      class="space-y-3"
+    >
       <div
         v-for="c in pendingCredits"
         :key="c.ID"
@@ -30,7 +47,11 @@
           <div
             class="w-16 h-16 rounded-xl flex items-center justify-center overflow-hidden flex-shrink-0 bg-white"
           >
-            <RewardIcon :image-url="c.RewardImage" emoji="🎫" size="xl" />
+            <RewardIcon
+              :image-url="c.RewardImage"
+              emoji="🎫"
+              size="xl"
+            />
           </div>
 
           <div class="flex-1 min-w-0">

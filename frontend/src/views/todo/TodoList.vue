@@ -2,9 +2,19 @@
   <div class="w-full space-y-4">
     <!-- 面包屑 -->
     <div class="flex items-center gap-2 text-sm text-gray-500">
-      <router-link to="/" class="hover:text-purple-600"> 🏠 首页 </router-link>
+      <router-link
+        to="/"
+        class="hover:text-purple-600"
+      >
+        🏠 首页
+      </router-link>
       <span>/</span>
-      <router-link to="/todos" class="hover:text-purple-600"> 📝 待办事项 </router-link>
+      <router-link
+        to="/todos"
+        class="hover:text-purple-600"
+      >
+        📝 待办事项
+      </router-link>
       <span>/</span>
       <span class="text-gray-700 font-medium">全部</span>
     </div>
@@ -34,8 +44,14 @@
           v-model.number="filter.category_id"
           class="rounded-xl border-gray-200 text-sm p-2 focus:border-purple-400 focus:ring-2 focus:ring-purple-200"
         >
-          <option :value="0">全部分类</option>
-          <option v-for="c in store.categories" :key="c.ID" :value="c.ID">
+          <option :value="0">
+            全部分类
+          </option>
+          <option
+            v-for="c in store.categories"
+            :key="c.ID"
+            :value="c.ID"
+          >
             {{ c.Icon }} {{ c.Name }}
           </option>
         </select>
@@ -45,8 +61,16 @@
           v-model.number="filter.tag_id"
           class="rounded-xl border-gray-200 text-sm p-2 focus:border-purple-400 focus:ring-2 focus:ring-purple-200"
         >
-          <option :value="0">全部标签</option>
-          <option v-for="t in store.tags" :key="t.ID" :value="t.ID">#{{ t.Name }}</option>
+          <option :value="0">
+            全部标签
+          </option>
+          <option
+            v-for="t in store.tags"
+            :key="t.ID"
+            :value="t.ID"
+          >
+            #{{ t.Name }}
+          </option>
         </select>
 
         <!-- 承担人筛选（管理员用） -->
@@ -55,8 +79,14 @@
           v-model.number="filter.assignee_id"
           class="rounded-xl border-gray-200 text-sm p-2 focus:border-purple-400 focus:ring-2 focus:ring-purple-200"
         >
-          <option :value="0">全部承担人</option>
-          <option v-for="u in familyUsers" :key="u.ID" :value="u.ID">
+          <option :value="0">
+            全部承担人
+          </option>
+          <option
+            v-for="u in familyUsers"
+            :key="u.ID"
+            :value="u.ID"
+          >
             {{ u.DisplayName }}
           </option>
         </select>
@@ -75,12 +105,23 @@
     <!-- 列表 -->
     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4">
       <!-- 骨架屏 -->
-      <div v-if="store.loading" class="space-y-2">
-        <TodoItemSkeleton v-for="i in 4" :key="i" />
+      <div
+        v-if="store.loading"
+        class="space-y-2"
+      >
+        <TodoItemSkeleton
+          v-for="i in 4"
+          :key="i"
+        />
       </div>
       <!-- 空状态 -->
-      <div v-else-if="store.todos.length === 0" class="text-center py-12 text-gray-400">
-        <div class="text-4xl mb-2">📭</div>
+      <div
+        v-else-if="store.todos.length === 0"
+        class="text-center py-12 text-gray-400"
+      >
+        <div class="text-4xl mb-2">
+          📭
+        </div>
         <div>没有符合条件的待办</div>
       </div>
       <!-- 列表 -->

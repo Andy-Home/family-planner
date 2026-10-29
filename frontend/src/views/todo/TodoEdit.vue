@@ -2,15 +2,28 @@
   <div class="w-full max-w-3xl mx-auto space-y-4">
     <!-- 面包屑 -->
     <div class="flex items-center gap-2 text-sm text-gray-500">
-      <router-link to="/" class="hover:text-purple-600"> 🏠 首页 </router-link>
+      <router-link
+        to="/"
+        class="hover:text-purple-600"
+      >
+        🏠 首页
+      </router-link>
       <span>/</span>
-      <router-link to="/todos" class="hover:text-purple-600"> 📝 待办事项 </router-link>
+      <router-link
+        to="/todos"
+        class="hover:text-purple-600"
+      >
+        📝 待办事项
+      </router-link>
       <span>/</span>
       <span class="text-gray-700 font-medium">{{ isNew ? '新建' : '编辑' }}</span>
     </div>
 
     <!-- 加载中 -->
-    <div v-if="loading" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+    <div
+      v-if="loading"
+      class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6"
+    >
       <div class="animate-pulse space-y-3">
         <div class="h-6 bg-gray-200 rounded w-1/2" />
         <div class="h-3 bg-gray-100 rounded w-full" />
@@ -18,9 +31,15 @@
     </div>
 
     <!-- 表单 -->
-    <div v-else class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 space-y-5">
+    <div
+      v-else
+      class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 space-y-5"
+    >
       <!-- 待办类型选择（仅新建时显示，编辑时不允许改类型） -->
-      <div v-if="isNew" class="flex items-center gap-4">
+      <div
+        v-if="isNew"
+        class="flex items-center gap-4"
+      >
         <label class="w-20 text-right text-sm font-medium text-gray-700 flex-shrink-0">类型</label>
         <div class="flex-1 flex gap-2">
           <button
@@ -60,7 +79,7 @@
           type="text"
           placeholder="要做什么？"
           class="w-full rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 p-3 text-base"
-        />
+        >
       </div>
 
       <!-- 描述 -->
@@ -75,13 +94,17 @@
       </div>
 
       <!-- ============ 普通待办：子任务编辑区 ============ -->
-      <div v-if="form.TodoType === 'normal'" class="flex items-start gap-4">
-        <label class="w-20 text-right text-sm font-medium text-gray-700 flex-shrink-0 pt-2"
-          >子任务</label
-        >
+      <div
+        v-if="form.TodoType === 'normal'"
+        class="flex items-start gap-4"
+      >
+        <label class="w-20 text-right text-sm font-medium text-gray-700 flex-shrink-0 pt-2">子任务</label>
         <div class="flex-1 space-y-2">
           <!-- 列表渲染，支持删除 -->
-          <div v-if="normalItems.length > 0" class="space-y-1.5 mb-2">
+          <div
+            v-if="normalItems.length > 0"
+            class="space-y-1.5 mb-2"
+          >
             <div
               v-for="(item, idx) in normalItems"
               :key="idx"
@@ -92,7 +115,7 @@
                 v-model="item.Title"
                 type="text"
                 class="flex-1 bg-transparent border-b border-gray-200 text-sm focus:outline-none focus:border-purple-400 p-1"
-              />
+              >
               <button
                 class="text-red-400 hover:text-red-600 text-sm"
                 @click="normalItems.splice(idx, 1)"
@@ -109,7 +132,7 @@
               placeholder="添加子任务，如：西红柿"
               class="flex-1 rounded-xl border-gray-200 p-2.5 text-sm"
               @keyup.enter="addNormalItem"
-            />
+            >
             <button
               type="button"
               class="px-4 py-2.5 rounded-xl bg-gray-100 text-gray-700 text-sm hover:bg-gray-200 transition"
@@ -122,13 +145,17 @@
       </div>
 
       <!-- ============ 锻炼待办：动作与组数编辑区 ============ -->
-      <div v-if="form.TodoType === 'workout'" class="flex items-start gap-4">
-        <label class="w-20 text-right text-sm font-medium text-gray-700 flex-shrink-0 pt-2"
-          >动作清单</label
-        >
+      <div
+        v-if="form.TodoType === 'workout'"
+        class="flex items-start gap-4"
+      >
+        <label class="w-20 text-right text-sm font-medium text-gray-700 flex-shrink-0 pt-2">动作清单</label>
         <div class="flex-1 space-y-3">
           <!-- 已选动作与组数列表 -->
-          <div v-if="workoutItems.length > 0" class="space-y-2 mb-2">
+          <div
+            v-if="workoutItems.length > 0"
+            class="space-y-2 mb-2"
+          >
             <div
               v-for="(item, idx) in workoutItems"
               :key="idx"
@@ -141,7 +168,7 @@
                 min="1"
                 class="w-16 border rounded p-1 text-center text-sm"
                 placeholder="组数"
-              />
+              >
               <span class="text-gray-400">×</span>
               <input
                 v-model.number="item.Reps"
@@ -149,7 +176,7 @@
                 min="1"
                 class="w-16 border rounded p-1 text-center text-sm"
                 placeholder="次数"
-              />
+              >
               <span class="text-gray-500 text-xs">{{ item.Unit === 'seconds' ? '秒' : '个' }}</span>
               <button
                 class="text-red-400 hover:text-red-600 text-sm ml-auto"
@@ -223,8 +250,14 @@
             v-model.number="form.CategoryID"
             class="w-full rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 p-2.5 text-sm"
           >
-            <option :value="0">无分类</option>
-            <option v-for="c in store.categories" :key="c.ID" :value="c.ID">
+            <option :value="0">
+              无分类
+            </option>
+            <option
+              v-for="c in store.categories"
+              :key="c.ID"
+              :value="c.ID"
+            >
               {{ c.Icon }} {{ c.Name }}
             </option>
           </select>
@@ -240,10 +273,16 @@
         <label class="block text-sm font-medium text-gray-700 mb-1">
           标签 <span class="text-xs font-normal text-gray-400">（点击选择）</span>
         </label>
-        <div v-if="store.tags.length === 0" class="text-xs text-gray-400 py-1">
+        <div
+          v-if="store.tags.length === 0"
+          class="text-xs text-gray-400 py-1"
+        >
           暂无标签，可在「标签管理」中创建
         </div>
-        <div v-else class="flex flex-wrap gap-1.5">
+        <div
+          v-else
+          class="flex flex-wrap gap-1.5"
+        >
           <button
             v-for="tag in store.tags"
             :key="tag.ID"
@@ -269,7 +308,11 @@
           v-model.number="form.AssigneeID"
           class="w-full rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 p-2.5 text-sm"
         >
-          <option v-for="u in assignableUsers" :key="u.ID" :value="u.ID">
+          <option
+            v-for="u in assignableUsers"
+            :key="u.ID"
+            :value="u.ID"
+          >
             {{ u.DisplayName }} {{ u.ID === currentUserId ? '（我自己）' : '' }}
           </option>
         </select>
@@ -284,7 +327,9 @@
         class="p-3 bg-purple-50 rounded-xl border border-purple-100 text-xs text-purple-700"
       >
         🔁 当前重复规则：{{ repeatLabel }}
-        <div class="mt-1 text-purple-500">只有重复任务的最后一次可以修改规则</div>
+        <div class="mt-1 text-purple-500">
+          只有重复任务的最后一次可以修改规则
+        </div>
       </div>
 
       <!-- 附件（仅编辑已有任务时） -->
@@ -293,7 +338,10 @@
         :todo-id="todo.ID"
         :readonly="!auth.hasPermission('todo:upload')"
       />
-      <div v-else class="text-xs text-gray-400 p-3 bg-gray-50 rounded-lg">
+      <div
+        v-else
+        class="text-xs text-gray-400 p-3 bg-gray-50 rounded-lg"
+      >
         💡 附件功能在保存后可上传
       </div>
 
@@ -308,21 +356,33 @@
           type="number"
           min="0"
           class="w-full rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 p-2.5 text-sm"
-        />
+        >
       </div>
-      <div v-else class="text-xs text-gray-400 p-2 bg-gray-50 rounded-lg">
+      <div
+        v-else
+        class="text-xs text-gray-400 p-2 bg-gray-50 rounded-lg"
+      >
         💡 完成此待办可获得 {{ form.PointsPerCompletion }} 积分
       </div>
 
       <!-- 课程待办 -->
       <div class="border-t border-gray-100 pt-4">
         <label class="flex items-center gap-2 cursor-pointer">
-          <input v-model="form.IsCourseTask" type="checkbox" class="rounded" />
+          <input
+            v-model="form.IsCourseTask"
+            type="checkbox"
+            class="rounded"
+          >
           <span class="text-sm font-medium text-gray-700">🎓 这是课程待办</span>
         </label>
-        <p class="text-xs text-gray-400 mt-1 ml-6">完成后会生成待确认的课时消耗记录</p>
+        <p class="text-xs text-gray-400 mt-1 ml-6">
+          完成后会生成待确认的课时消耗记录
+        </p>
 
-        <div v-if="form.IsCourseTask" class="mt-3 ml-6 space-y-3">
+        <div
+          v-if="form.IsCourseTask"
+          class="mt-3 ml-6 space-y-3"
+        >
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">关联课程</label>
             <select
@@ -339,14 +399,24 @@
                       : '请选择'
                 }}
               </option>
-              <option v-for="c in courses" :key="c.ID" :value="c.ID">
+              <option
+                v-for="c in courses"
+                :key="c.ID"
+                :value="c.ID"
+              >
                 {{ c.CourseName }}（剩余 {{ c.RemainingHours }} 课时）
               </option>
             </select>
-            <p v-if="!form.AssigneeID" class="text-xs text-gray-400 mt-1">
+            <p
+              v-if="!form.AssigneeID"
+              class="text-xs text-gray-400 mt-1"
+            >
               请先在上方选择"分配给"哪个孩子
             </p>
-            <p v-else-if="courses.length === 0" class="text-xs text-gray-400 mt-1">
+            <p
+              v-else-if="courses.length === 0"
+              class="text-xs text-gray-400 mt-1"
+            >
               该孩子还没有任何课程，请先到课时管理中添加
             </p>
           </div>
@@ -357,7 +427,7 @@
               type="text"
               placeholder="如：画画课"
               class="w-full rounded-xl border-gray-200 p-2.5 text-sm"
-            />
+            >
           </div>
         </div>
       </div>

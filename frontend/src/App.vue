@@ -15,7 +15,10 @@
 
         <div class="flex items-center gap-3">
           <!-- 用户菜单 -->
-          <div ref="menuWrapperRef" class="relative">
+          <div
+            ref="menuWrapperRef"
+            class="relative"
+          >
             <button
               class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/20 hover:bg-white/30 transition text-sm"
               @click="showMenu = !showMenu"
