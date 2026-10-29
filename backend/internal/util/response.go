@@ -26,3 +26,5 @@ func SuccessMsg(c *gin.Context, msg string) {
 func Error(c *gin.Context, httpStatus int, message string) {
 	c.JSON(httpStatus, Response{Code: httpStatus, Message: message})
 }
+
+// test

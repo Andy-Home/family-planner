@@ -1,4 +1,13 @@
-.PHONY: help dev backend frontend build lint clean
+.PHONY: setup dev backend frontend build lint clean
+
+setup:
+	@echo "🔧 配置 Git hooks..."
+	@bash .githooks/setup.sh
+	@echo "🔧 安装前端依赖..."
+	@cd frontend && pnpm install
+	@echo ""
+	@echo "✅ 初始化完成"
+	@echo "   现在 make dev 即可启动开发环境"
 
 # 默认目标：显示帮助信息
 help:
@@ -28,8 +37,8 @@ lint:
 	@echo "🔍 检查后端规范..."
 	cd backend && golangci-lint run
 	@echo "🔍 检查前端规范..."
-	cd frontend && pnpm lint
-	cd frontend && pnpm format
+	cd frontend && pnpm run lint:check
+	cd frontend && pnpm run type-check
 
 # 编译生产包
 build:

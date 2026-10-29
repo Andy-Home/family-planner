@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+# 提交前自动格式化 + Lint（前后端统一）
+set -e
+
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[0;33m'
+NC='\033[0m'
+
+# 获取暂存区改动的文件（A=新增 C=修改 M=修改）
+STAGED_GO=$(git diff --cached --name-only --diff-filter=ACM -- '*.go')
+STAGED_FRONTEND=$(git diff --cached --name-only --diff-filter=ACM -- \
+  'frontend/**/*.ts' 'frontend/**/*.vue' 'frontend/**/*.js')
+
+# 没有相关改动就放行（比如只改了 README）
+if [ -z "$STAGED_GO" ] && [ -z "$STAGED_FRONTEND" ]; then
+  exit 0
+fi
+
+# ============ 后端 ============
+if [ -n "$STAGED_GO" ]; then
+  echo -e "${YELLOW}🔍 检查后端改动...${NC}"
+
+  if command -v gofmt >/dev/null 2>&1; then
+    while IFS= read -r f; do
+      [ -z "$f" ] && continue
+      gofmt -w "$f"
+      git add "$f"
+    done <<< "$STAGED_GO"
+  else
+    echo -e "${RED}❌ gofmt 未安装${NC}"
+    exit 1
+  fi
+
+  if command -v golangci-lint >/dev/null 2>&1; then
+    # 首次 commit 时 HEAD 不存在，跳过增量检查
+    if git rev-parse --verify HEAD >/dev/null 2>&1; then
+      cd backend
+      if ! golangci-lint run --new-from-rev=HEAD --fix; then
+        echo -e "${RED}❌ 后端 lint 失败，请修复后再提交${NC}"
+        exit 1
+      fi
+      cd ..
+      # --fix 可能改动文件，重新 add
+      while IFS= read -r f; do
+        [ -z "$f" ] && continue
+        git add "$f"
+      done <<< "$STAGED_GO"
+    else
+      echo -e "${YELLOW}⚠️  首次提交，跳过后端 lint${NC}"
+    fi
+  else
+    echo -e "${YELLOW}⚠️  golangci-lint 未安装，跳过后端 lint${NC}"
+  fi
+
+  echo -e "${GREEN}✅ 后端检查通过${NC}"
+fi
+
+# ============ 前端 ============
+if [ -n "$STAGED_FRONTEND" ]; then
+  echo -e "${YELLOW}🔍 检查前端改动...${NC}"
+
+  # 去掉 frontend/ 前缀
+  RELATIVE_FILES=$(echo "$STAGED_FRONTEND" | sed 's|^frontend/||')
+
+  cd frontend
+  # eslint --fix
+  if ! pnpm exec eslint --fix $RELATIVE_FILES; then
+    echo -e "${RED}❌ 前端 eslint 失败，请修复后再提交${NC}"
+    exit 1
+  fi
+  # prettier
+  pnpm exec prettier --write $RELATIVE_FILES >/dev/null 2>&1 || true
+  cd ..
+
+  # 重新 add 被格式化过的文件
+  while IFS= read -r f; do
+    [ -z "$f" ] && continue
+    git add "$f"
+  done <<< "$STAGED_FRONTEND"
+
+  echo -e "${GREEN}✅ 前端检查通过${NC}"
+fi
+
+exit 0
