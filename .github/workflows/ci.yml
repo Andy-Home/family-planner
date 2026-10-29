@@ -46,29 +46,18 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v6
-        with:
-          node-version: '22'
-
-      # 1. 原生安装 pnpm，完全没有 Node 20 的弃用警告
+      # 1. 先利用 runner 自带的 Node 安装 pnpm
       - name: Install pnpm
         run: npm install -g pnpm@9
 
-      # 2. 获取 pnpm 的全局缓存路径（用于下一步的 actions/cache）
-      - name: Get pnpm store directory
-        id: pnpm-cache
-        shell: bash
-        run: echo "STORE_PATH=$(pnpm store path)" >> $GITHUB_OUTPUT
-
-      # 3. 官方缓存机制，缓存 pnpm 的包存储区（速度极快且安全）
-      - name: Setup pnpm cache
-        uses: actions/cache@v4
+      # 2. 再使用 setup-node 安装指定 Node 版本并启用其内置的 pnpm 缓存
+      - uses: actions/setup-node@v6
         with:
-          path: ${{ steps.pnpm-cache.outputs.STORE_PATH }}
-          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('frontend/pnpm-lock.yaml') }}
-          restore-keys: |
-            ${{ runner.os }}-pnpm-store-
+          node-version: '22'
+          cache: 'pnpm'
+          cache-dependency-path: frontend/pnpm-lock.yaml
 
+      # 3. 正常安装依赖（此时会自动命中缓存，且不再需要 actions/cache）
       - name: Install deps
         run: pnpm install --frozen-lockfile
 
