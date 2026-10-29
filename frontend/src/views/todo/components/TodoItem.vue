@@ -18,7 +18,7 @@
           ? 'bg-gray-100 border-gray-200 cursor-not-allowed'
           : todo.Completed
             ? isCourseTask
-              ? 'bg-purple-500 border-purple-500 text-white' // 课程待办完成用紫色
+              ? 'bg-purple-500 border-purple-500 text-white'
               : 'bg-green-500 border-green-500 text-white'
             : 'border-gray-300 hover:border-purple-400 cursor-pointer',
       ]"
@@ -35,14 +35,8 @@
       "
       @click.stop="toggle"
     >
-      <span
-        v-if="todo.Completed"
-        class="text-xs"
-      >✓</span>
-      <span
-        v-else-if="todo.Abandoned"
-        class="text-xs text-gray-400"
-      >—</span>
+      <span v-if="todo.Completed" class="text-xs">✓</span>
+      <span v-else-if="todo.Abandoned" class="text-xs text-gray-400">—</span>
     </button>
 
     <!-- 优先级色条 -->
@@ -52,18 +46,16 @@
       :title="priority.name"
     />
 
-    <!-- 内容区 -->
+    <!-- 内容区：主行 + 次行 -->
     <div class="flex-1 min-w-0">
-      <div class="flex items-start justify-between gap-3">
-        <!-- 左侧 -->
-        <div
-          class="flex-1 min-w-0 cursor-pointer"
-          @click="$emit('view', todo)"
-        >
-          <div class="flex items-center gap-2 min-w-0">
+      <!-- ========== 主行：标题 + 时间 + 菜单（始终优先显示） ========== -->
+      <div class="flex items-start gap-2">
+        <!-- 标题区：独占剩余空间 -->
+        <div class="flex-1 min-w-0 cursor-pointer" @click="$emit('view', todo)">
+          <div class="flex items-center gap-2 flex-wrap min-w-0">
             <span
               :class="[
-                'text-sm font-medium truncate',
+                'text-sm font-medium break-words',
                 todo.Abandoned
                   ? 'text-gray-400 line-through italic'
                   : todo.Completed
@@ -86,73 +78,16 @@
               逾期 {{ overdueDays }} 天
             </span>
           </div>
-
-          <!-- 新增：子任务进度 -->
-          <span
-            v-if="todo.Items && todo.Items.length > 0"
-            class="text-xs text-purple-600 bg-purple-50 px-1.5 py-0.5 rounded"
-          >
-            📋 {{ todo.Items.filter((i) => i.Completed).length }}/{{ todo.Items.length }}
-          </span>
-
-          <div
-            v-if="showAssignee"
-            class="mt-1.5 text-xs text-gray-400 flex items-center gap-1"
-          >
-            <span>👤</span>
-            <span>{{ assigneeName }}</span>
-          </div>
         </div>
 
-        <!-- 右侧 -->
+        <!-- 右侧固定区：时间 + 菜单（不参与标题挤压） -->
         <div class="flex items-center gap-1.5 flex-shrink-0">
-          <template v-if="hasTags">
-            <span
-              v-for="tag in todo.Tags"
-              :key="tag.ID"
-              class="text-xs px-2 py-0.5 rounded-full whitespace-nowrap"
-              :style="{
-                backgroundColor: (tag.Color || '#636e72') + '15',
-                color: tag.Color || '#636e72',
-              }"
-            >
-              #{{ tag.Name }}
-            </span>
-          </template>
-
-          <span
-            v-if="todo.Category"
-            class="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full whitespace-nowrap"
-            :style="{
-              backgroundColor: (todo.Category.Color || '#7c3aed') + '15',
-              color: todo.Category.Color || '#7c3aed',
-            }"
-          >
-            <span v-if="todo.Category.Icon">{{ todo.Category.Icon }}</span>
-            {{ todo.Category.Name }}
-          </span>
-
-          <template v-if="isOverdue && !todo.Abandoned && !todo.Completed">
-            <button
-              class="text-xs text-orange-500 hover:text-orange-600 hover:bg-orange-50 transition px-2 py-1 rounded-md flex items-center gap-0.5 whitespace-nowrap"
-              title="顺延到今天"
-              @click.stop="$emit('postpone', todo)"
-            >
-              📅 顺延
-            </button>
-          </template>
-          <span
-            v-if="timeInfo"
-            :class="['text-xs whitespace-nowrap', timeInfo.color]"
-          >
+          <span v-if="timeInfo" :class="['text-xs whitespace-nowrap', timeInfo.color]">
             <span v-if="timeInfo.prefix">{{ timeInfo.prefix }} · </span>{{ timeInfo.label }}
           </span>
 
-          <!-- 三点菜单按钮 -->
-          <div
-            ref="menuRef"
-            class="relative"
-          >
+          <!-- 三点菜单 -->
+          <div ref="menuRef" class="relative">
             <button
               ref="menuBtnRef"
               class="text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition w-6 h-6 rounded-md flex items-center justify-center text-base leading-none"
@@ -162,61 +97,119 @@
               ⋮
             </button>
           </div>
-
-          <!-- 菜单本体：Teleport 到 body -->
-          <Teleport to="body">
-            <Transition
-              enter-active-class="transition duration-150 ease-out"
-              enter-from-class="opacity-0"
-              enter-to-class="opacity-100"
-              leave-active-class="transition duration-100 ease-in"
-              leave-from-class="opacity-100"
-              leave-to-class="opacity-0"
-            >
-              <div
-                v-if="showMenu"
-                ref="menuContentRef"
-                class="fixed w-32 bg-white rounded-xl shadow-xl border border-gray-100 py-1 text-sm z-[200]"
-                :style="menuStyle"
-                @click.stop
-              >
-                <button
-                  class="w-full text-left px-3 py-1.5 hover:bg-purple-50 text-gray-700 transition flex items-center gap-2"
-                  @click="handleMenuClick('edit')"
-                >
-                  ✏️ 编辑
-                </button>
-                <button
-                  class="w-full text-left px-3 py-1.5 hover:bg-green-50 text-gray-700 transition flex items-center gap-2"
-                  @click="handleMenuClick('toggle')"
-                >
-                  {{ toggleMenuLabel }}
-                </button>
-                <button
-                  v-if="!todo.Completed && !todo.Abandoned"
-                  class="w-full text-left px-3 py-1.5 hover:bg-orange-50 text-orange-600 transition flex items-center gap-2"
-                  @click="handleMenuClick('abandon')"
-                >
-                  {{ isCourseTask ? '🚫 未上课' : '🚫 放弃' }}
-                </button>
-                <button
-                  v-if="todo.Abandoned"
-                  class="w-full text-left px-3 py-1.5 hover:bg-orange-50 text-orange-600 transition flex items-center gap-2"
-                  @click="handleMenuClick('unabandon')"
-                >
-                  {{ isCourseTask ? '↩️ 撤销未上课' : '↩️ 恢复' }}
-                </button>
-                <button
-                  class="w-full text-left px-3 py-1.5 hover:bg-red-50 text-red-600 transition flex items-center gap-2"
-                  @click="handleMenuClick('delete')"
-                >
-                  🗑️ 删除
-                </button>
-              </div>
-            </Transition>
-          </Teleport>
         </div>
       </div>
+
+      <!-- ========== 次行：元信息（可自由换行，不挤压标题） ========== -->
+      <div
+        v-if="hasMeta"
+        class="mt-1.5 flex items-center gap-1.5 flex-wrap cursor-pointer"
+        @click="$emit('view', todo)"
+      >
+        <!-- 子任务进度 -->
+        <span
+          v-if="todo.Items && todo.Items.length > 0"
+          class="text-xs text-purple-600 bg-purple-50 px-1.5 py-0.5 rounded"
+        >
+          📋 {{ todo.Items.filter((i) => i.Completed).length }}/{{ todo.Items.length }}
+        </span>
+
+        <!-- 分配给 -->
+        <span v-if="showAssignee" class="text-xs text-gray-400 flex items-center gap-0.5">
+          👤 {{ assigneeName }}
+        </span>
+
+        <!-- 分类 -->
+        <span
+          v-if="todo.Category"
+          class="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full whitespace-nowrap"
+          :style="{
+            backgroundColor: (todo.Category.Color || '#7c3aed') + '15',
+            color: todo.Category.Color || '#7c3aed',
+          }"
+        >
+          <span v-if="todo.Category.Icon">{{ todo.Category.Icon }}</span>
+          {{ todo.Category.Name }}
+        </span>
+
+        <!-- 标签 -->
+        <template v-if="hasTags">
+          <span
+            v-for="tag in todo.Tags"
+            :key="tag.ID"
+            class="text-xs px-2 py-0.5 rounded-full whitespace-nowrap"
+            :style="{
+              backgroundColor: (tag.Color || '#636e72') + '15',
+              color: tag.Color || '#636e72',
+            }"
+          >
+            #{{ tag.Name }}
+          </span>
+        </template>
+
+        <!-- 顺延按钮 -->
+        <button
+          v-if="isOverdue && !todo.Abandoned && !todo.Completed"
+          class="text-xs text-orange-500 hover:text-orange-600 hover:bg-orange-50 transition px-2 py-1 rounded-md flex items-center gap-0.5 whitespace-nowrap"
+          title="顺延到今天"
+          @click.stop="$emit('postpone', todo)"
+        >
+          📅 顺延
+        </button>
+      </div>
+
+      <!-- 菜单本体：Teleport 到 body -->
+      <Teleport to="body">
+        <Transition
+          enter-active-class="transition duration-150 ease-out"
+          enter-from-class="opacity-0"
+          enter-to-class="opacity-100"
+          leave-active-class="transition duration-100 ease-in"
+          leave-from-class="opacity-100"
+          leave-to-class="opacity-0"
+        >
+          <div
+            v-if="showMenu"
+            ref="menuContentRef"
+            class="fixed w-32 bg-white rounded-xl shadow-xl border border-gray-100 py-1 text-sm z-[200]"
+            :style="menuStyle"
+            @click.stop
+          >
+            <button
+              class="w-full text-left px-3 py-1.5 hover:bg-purple-50 text-gray-700 transition flex items-center gap-2"
+              @click="handleMenuClick('edit')"
+            >
+              ✏️ 编辑
+            </button>
+            <button
+              class="w-full text-left px-3 py-1.5 hover:bg-green-50 text-gray-700 transition flex items-center gap-2"
+              @click="handleMenuClick('toggle')"
+            >
+              {{ toggleMenuLabel }}
+            </button>
+            <button
+              v-if="!todo.Completed && !todo.Abandoned"
+              class="w-full text-left px-3 py-1.5 hover:bg-orange-50 text-orange-600 transition flex items-center gap-2"
+              @click="handleMenuClick('abandon')"
+            >
+              {{ isCourseTask ? '🚫 未上课' : '🚫 放弃' }}
+            </button>
+            <button
+              v-if="todo.Abandoned"
+              class="w-full text-left px-3 py-1.5 hover:bg-orange-50 text-orange-600 transition flex items-center gap-2"
+              @click="handleMenuClick('unabandon')"
+            >
+              {{ isCourseTask ? '↩️ 撤销未上课' : '↩️ 恢复' }}
+            </button>
+            <button
+              class="w-full text-left px-3 py-1.5 hover:bg-red-50 text-red-600 transition flex items-center gap-2"
+              @click="handleMenuClick('delete')"
+            >
+              🗑️ 删除
+            </button>
+          </div>
+        </Transition>
+      </Teleport>
     </div>
   </div>
 </template>
@@ -241,14 +234,15 @@ const props = withDefaults(
 )
 
 const emit = defineEmits<{
-  (e: 'view', todo: Todo): void // 进详情页
-  (e: 'edit', todo: Todo): void // 进编辑页
+  (e: 'view', todo: Todo): void
+  (e: 'edit', todo: Todo): void
   (e: 'toggle', todo: Todo): void
   (e: 'delete', todo: Todo): void
   (e: 'postpone', todo: Todo): void
   (e: 'abandon', todo: Todo): void
   (e: 'unabandon', todo: Todo): void
 }>()
+
 const priority = computed(() => getPriorityInfo(props.todo.Priority))
 
 const overdueDays = computed(() => {
@@ -262,7 +256,6 @@ const overdueDays = computed(() => {
 })
 
 const isOverdue = computed(() => {
-  // ★ 修复：已完成 或 已放弃 的任务，都不算逾期
   if (!props.todo.DueDate || props.todo.Completed || props.todo.Abandoned) {
     return false
   }
@@ -280,6 +273,17 @@ const barColor = computed(() => {
 })
 
 const hasTags = computed(() => props.todo.Tags && props.todo.Tags.length > 0)
+
+// 次行是否有任何元信息需要展示
+const hasMeta = computed(() => {
+  if (props.todo.Items && props.todo.Items.length > 0) return true
+  if (props.todo.Category) return true
+  if (hasTags.value) return true
+  if (showAssignee.value) return true
+  if (isOverdue.value && !props.todo.Abandoned && !props.todo.Completed) return true
+  return false
+})
+
 const showAssignee = computed(() => {
   if (props.hideAssignee) return false
   return props.todo.AssigneeID !== props.currentUserId
@@ -292,7 +296,6 @@ const assigneeName = computed(() => {
 
 const isCourseTask = computed(() => props.todo.IsCourseTask || false)
 
-// 三点菜单"标记完成"项的文案
 const toggleMenuLabel = computed(() => {
   if (props.todo.Abandoned) {
     return isCourseTask.value ? '已标记未上课' : '已放弃'
@@ -303,9 +306,7 @@ const toggleMenuLabel = computed(() => {
   return isCourseTask.value ? '✓ 标记已上课' : '✓ 标记完成'
 })
 
-// 根据状态返回要显示的时间和样式
 const timeInfo = computed(() => {
-  // 已完成：显示完成时间
   if (props.todo.Completed && props.todo.CompletedAt) {
     return {
       label: formatDateTime(props.todo.CompletedAt),
@@ -314,7 +315,6 @@ const timeInfo = computed(() => {
     }
   }
 
-  // 已放弃 / 未上课：显示放弃时间
   if (props.todo.Abandoned && props.todo.AbandonedAt) {
     return {
       label: formatDateTime(props.todo.AbandonedAt),
@@ -323,7 +323,6 @@ const timeInfo = computed(() => {
     }
   }
 
-  // 未完成：显示截止日期（原有逻辑）
   if (props.todo.DueDate) {
     return {
       label: formatRelativeDate(props.todo.DueDate),
@@ -350,10 +349,7 @@ function formatDateTime(s: string): string {
 }
 
 function toggle() {
-  // 已放弃的任务，不能再切换完成状态
-  if (props.todo.Abandoned) {
-    return
-  }
+  if (props.todo.Abandoned) return
   emit('toggle', props.todo)
 }
 
@@ -364,26 +360,21 @@ const menuContentRef = ref<HTMLElement>()
 const showMenu = ref(false)
 const menuStyle = ref<{ top: string; left: string }>({ top: '0px', left: '0px' })
 
-const MENU_WIDTH = 128 // w-32 = 8rem = 128px
-const MENU_HEIGHT = 140 // 大约高度，用于判断方向
+const MENU_WIDTH = 128
+const MENU_HEIGHT = 140
 
 function updateMenuPosition() {
   if (!menuBtnRef.value) return
   const rect = menuBtnRef.value.getBoundingClientRect()
 
-  // 默认对齐到按钮右边
   let left = rect.right - MENU_WIDTH
-  // 防止溢出左边界
   if (left < 8) left = 8
-  // 防止溢出右边界
   if (left + MENU_WIDTH > window.innerWidth - 8) {
     left = window.innerWidth - MENU_WIDTH - 8
   }
 
-  // 判断向上还是向下
   const spaceBelow = window.innerHeight - rect.bottom
   const dropUp = spaceBelow < MENU_HEIGHT + 12
-
   const top = dropUp ? rect.top - MENU_HEIGHT - 4 : rect.bottom + 4
 
   menuStyle.value = {
@@ -420,16 +411,13 @@ function handleMenuClick(action: 'edit' | 'toggle' | 'delete' | 'abandon' | 'una
   }
 }
 
-// 点击外部关闭
 function handleDocumentClick(e: MouseEvent) {
   const target = e.target as Node
-  // 点在按钮上或菜单内都不关
   if (menuBtnRef.value?.contains(target)) return
   if (menuContentRef.value?.contains(target)) return
   showMenu.value = false
 }
 
-// 滚动或 resize 时关闭菜单（避免位置错乱）
 function handleScrollOrResize() {
   if (showMenu.value) showMenu.value = false
 }

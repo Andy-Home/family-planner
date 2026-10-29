@@ -4,7 +4,7 @@ set -e
 # ===================== 配置 =====================
 BACKEND_IMAGE="family-backend"
 FRONTEND_IMAGE="family-frontend"
-TAG="v3.5.2"                         # 可自定义版本标签
+TAG="v3.6.1"                         # 可自定义版本标签
 OUTPUT_ZIP="family-planner-deploy.zip"
 TEMP_DIR="deploy-package"          # 临时打包目录
 

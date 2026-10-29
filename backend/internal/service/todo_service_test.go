@@ -5,31 +5,39 @@ import (
 
 	"family-planner/backend/internal/dto"
 	"family-planner/backend/internal/model"
-	"family-planner/backend/internal/repository"
+	"family-planner/backend/internal/testutil" // ⬅️ 新增
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 // 辅助函数：组装包含各种 Fake 的 TodoService
-func setupTodoService() (*TodoService, *FakeTodoRepo, *FakeTodoItemRepo, *FakePointRepo, *FakeFragmentRepo) {
-	todoRepo := &FakeTodoRepo{Todos: make(map[uint]*model.Todo), Templates: make(map[uint]*model.TodoTemplate), NextID: 1}
-	itemRepo := &FakeTodoItemRepo{Items: make(map[uint][]model.TodoItem)}
+func setupTodoService() (
+	*TodoService,
+	*testutil.FakeTodoRepo, // ⬅️ 改
+	*testutil.FakeTodoItemRepo, // ⬅️ 改
+	*testutil.FakePointRepo, // ⬅️ 改
+	*testutil.FakeFragmentRepo, // ⬅️ 改
+) {
+	todoRepo := testutil.NewFakeTodoRepo()
+	itemRepo := testutil.NewFakeTodoItemRepo()
+	userRepo := testutil.NewFakeUserRepo() // ⬅️ 改用 NewFakeUserRepo
 
+	// 注入种子用户
 	u := &model.User{FamilyID: 1, DisplayName: "孩子"}
 	u.ID = 2
-	userRepo := &FakeUserRepo{Users: map[uint]*model.User{2: u}}
+	userRepo.Users[2] = u
 
-	workoutRepo := &repository.WorkoutRepo{}
+	workoutRepo := &testutil.FakeWorkoutRepo{}
 
-	pointRepo := &FakePointRepo{}
-	settingsRepo := &repository.FamilySettingsRepo{}
+	pointRepo := &testutil.FakePointRepo{}
+	settingsRepo := &testutil.FakeFamilySettingsRepo{}
 	pointSvc := NewPointService(pointRepo, settingsRepo)
 
-	fragRepo := &FakeFragmentRepo{}
+	fragRepo := &testutil.FakeFragmentRepo{}
 	fragSvc := NewFragmentService(fragRepo)
 
-	pendingRepo := &repository.PendingConsumptionRepo{}
+	pendingRepo := &testutil.FakePendingConsumptionRepo{}
 	pendingSvc := NewPendingConsumptionService(pendingRepo, nil, nil, nil)
 
 	svc := NewTodoService(
