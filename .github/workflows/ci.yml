@@ -72,3 +72,24 @@ jobs:
 
       - name: Build
         run: pnpm run build
+
+  integration:
+    name: Integration Tests (MySQL)
+    runs-on: ubuntu-24.04
+    needs: [backend]
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+
+      - name: Run integration tests
+        run: go test ./internal/repository/... -tags=integration -v -timeout 300s
+        env:
+          RUN_INTEGRATION_TESTS: "1"
