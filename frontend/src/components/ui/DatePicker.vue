@@ -1,8 +1,5 @@
 <template>
-  <div
-    ref="wrapperRef"
-    class="relative"
-  >
+  <div ref="wrapperRef" class="relative">
     <!-- 触发按钮 -->
     <button
       type="button"
@@ -16,10 +13,9 @@
           {{ displayText }}
         </span>
       </span>
-      <span
-        class="text-gray-400 text-xs transition-transform"
-        :class="{ 'rotate-180': isOpen }"
-      >▼</span>
+      <span class="text-gray-400 text-xs transition-transform" :class="{ 'rotate-180': isOpen }"
+        >▼</span
+      >
     </button>
 
     <!-- 弹出面板 -->

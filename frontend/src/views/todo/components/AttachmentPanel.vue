@@ -23,22 +23,14 @@
       class="hidden"
       accept="image/jpeg,image/png,image/gif,image/webp,application/pdf"
       @change="handleFileChange"
-    >
+    />
 
     <!-- 空 -->
-    <div
-      v-if="attachments.length === 0"
-      class="text-xs text-gray-400 py-1"
-    >
-      暂无附件
-    </div>
+    <div v-if="attachments.length === 0" class="text-xs text-gray-400 py-1">暂无附件</div>
 
     <template v-else>
       <!-- 图片网格：完整展示，不裁剪 -->
-      <div
-        v-if="imageAttachments.length > 0"
-        class="space-y-3 mb-3"
-      >
+      <div v-if="imageAttachments.length > 0" class="space-y-3 mb-3">
         <div
           v-for="att in imageAttachments"
           :key="att.ID"
@@ -51,11 +43,8 @@
             class="w-full h-auto max-h-[500px] object-contain cursor-pointer block"
             :alt="att.FileName"
             @click="previewImage(att)"
-          >
-          <div
-            v-else
-            class="w-full h-48 flex items-center justify-center text-gray-300 text-3xl"
-          >
+          />
+          <div v-else class="w-full h-48 flex items-center justify-center text-gray-300 text-3xl">
             🖼️
           </div>
 
@@ -102,10 +91,7 @@
       </div>
 
       <!-- 非图片文件列表 -->
-      <div
-        v-if="nonImageAttachments.length > 0"
-        class="space-y-1.5"
-      >
+      <div v-if="nonImageAttachments.length > 0" class="space-y-1.5">
         <div
           v-for="att in nonImageAttachments"
           :key="att.ID"
@@ -160,11 +146,7 @@
           class="fixed inset-0 z-[200] bg-black/90 flex items-center justify-center p-4"
           @click="previewUrl = ''"
         >
-          <img
-            :src="previewUrl"
-            class="max-w-full max-h-full rounded-lg shadow-2xl"
-            alt="预览"
-          >
+          <img :src="previewUrl" class="max-w-full max-h-full rounded-lg shadow-2xl" alt="预览" />
           <button
             class="absolute top-4 right-4 text-white text-3xl hover:opacity-70 transition"
             @click="previewUrl = ''"

@@ -5,11 +5,8 @@
     :alt="alt"
     :class="['object-contain flex-shrink-0', sizeClass]"
     @error="imgFailed = true"
-  >
-  <span
-    v-else
-    :class="['flex items-center justify-center flex-shrink-0', sizeClass, emojiClass]"
-  >
+  />
+  <span v-else :class="['flex items-center justify-center flex-shrink-0', sizeClass, emojiClass]">
     {{ emoji || '💎' }}
   </span>
 </template>

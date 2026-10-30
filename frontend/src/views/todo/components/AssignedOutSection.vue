@@ -13,14 +13,8 @@
     </button>
 
     <!-- 展开内容：按孩子分组 -->
-    <div
-      v-if="open"
-      class="space-y-3"
-    >
-      <div
-        v-for="group in groups"
-        :key="group.userId"
-      >
+    <div v-if="open" class="space-y-3">
+      <div v-for="group in groups" :key="group.userId">
         <div class="flex items-center gap-2 mb-1.5">
           <span
             class="w-2 h-2 rounded-full flex-shrink-0"

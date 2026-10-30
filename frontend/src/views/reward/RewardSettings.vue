@@ -2,19 +2,9 @@
   <div class="w-full max-w-4xl mx-auto space-y-4">
     <!-- 面包屑 -->
     <div class="flex items-center gap-2 text-sm text-gray-500">
-      <router-link
-        to="/"
-        class="hover:text-purple-600"
-      >
-        🏠 首页
-      </router-link>
+      <router-link to="/" class="hover:text-purple-600"> 🏠 首页 </router-link>
       <span>/</span>
-      <router-link
-        to="/todos"
-        class="hover:text-purple-600"
-      >
-        📝 待办事项
-      </router-link>
+      <router-link to="/todos" class="hover:text-purple-600"> 📝 待办事项 </router-link>
       <span>/</span>
       <span class="text-gray-700 font-medium">⚙️ 奖励设置</span>
     </div>
@@ -24,33 +14,25 @@
         <div class="text-2xl font-bold text-purple-600">
           {{ stats.fragmentTypes }}
         </div>
-        <div class="text-xs text-gray-500 mt-1">
-          碎片类型
-        </div>
+        <div class="text-xs text-gray-500 mt-1">碎片类型</div>
       </div>
       <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 text-center">
         <div class="text-2xl font-bold text-blue-600">
           {{ stats.fragmentRules }}
         </div>
-        <div class="text-xs text-gray-500 mt-1">
-          碎片规则
-        </div>
+        <div class="text-xs text-gray-500 mt-1">碎片规则</div>
       </div>
       <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 text-center">
         <div class="text-2xl font-bold text-pink-600">
           {{ stats.redemptionRules }}
         </div>
-        <div class="text-xs text-gray-500 mt-1">
-          兑换规则
-        </div>
+        <div class="text-xs text-gray-500 mt-1">兑换规则</div>
       </div>
     </div>
 
     <!-- 积分默认值 -->
     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
-      <h2 class="text-lg font-bold mb-3">
-        🏆 积分设置
-      </h2>
+      <h2 class="text-lg font-bold mb-3">🏆 积分设置</h2>
       <div class="flex items-center gap-3">
         <span class="text-sm text-gray-600">普通待办默认积分</span>
         <input
@@ -58,7 +40,7 @@
           type="number"
           min="0"
           class="w-24 rounded-xl border-gray-200 p-2 text-sm text-center"
-        >
+        />
         <button
           class="px-4 py-2 rounded-xl bg-purple-600 text-white text-sm font-medium hover:bg-purple-700"
           @click="saveDefaultPoints"
@@ -71,9 +53,7 @@
     <!-- 碎片类型 -->
     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
       <div class="flex items-center justify-between mb-4">
-        <h2 class="text-lg font-bold">
-          💎 碎片类型
-        </h2>
+        <h2 class="text-lg font-bold">💎 碎片类型</h2>
         <div class="flex gap-2">
           <button
             class="px-3 py-1.5 rounded-lg bg-purple-50 text-purple-600 text-sm font-medium hover:bg-purple-100"
@@ -89,16 +69,10 @@
           </button>
         </div>
       </div>
-      <div
-        v-if="fragmentTypes.length === 0"
-        class="text-center py-6 text-gray-400 text-sm"
-      >
+      <div v-if="fragmentTypes.length === 0" class="text-center py-6 text-gray-400 text-sm">
         暂无碎片类型
       </div>
-      <div
-        v-else
-        class="space-y-2"
-      >
+      <div v-else class="space-y-2">
         <div
           v-for="t in fragmentTypes"
           :key="t.ID"
@@ -108,11 +82,7 @@
             class="w-10 h-10 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0"
             :style="t.IconURL ? {} : { backgroundColor: (t.Color || '#7c3aed') + '20' }"
           >
-            <RewardIcon
-              :image-url="t.IconURL"
-              :emoji="t.Icon"
-              size="md"
-            />
+            <RewardIcon :image-url="t.IconURL" :emoji="t.Icon" size="md" />
           </div>
           <div class="flex-1">
             <div class="font-medium">
@@ -125,10 +95,7 @@
           >
             ✏️
           </button>
-          <button
-            class="text-xs text-red-500 hover:text-red-700 px-2"
-            @click="deleteType(t)"
-          >
+          <button class="text-xs text-red-500 hover:text-red-700 px-2" @click="deleteType(t)">
             🗑️
           </button>
         </div>
@@ -138,9 +105,7 @@
     <!-- 碎片规则 -->
     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
       <div class="flex items-center justify-between mb-4">
-        <h2 class="text-lg font-bold">
-          📜 碎片规则
-        </h2>
+        <h2 class="text-lg font-bold">📜 碎片规则</h2>
         <button
           class="px-4 py-2 rounded-xl bg-purple-600 text-white text-sm font-medium hover:bg-purple-700"
           @click="openRuleModal()"
@@ -148,16 +113,10 @@
           ➕ 新建规则
         </button>
       </div>
-      <div
-        v-if="fragmentRules.length === 0"
-        class="text-center py-6 text-gray-400 text-sm"
-      >
+      <div v-if="fragmentRules.length === 0" class="text-center py-6 text-gray-400 text-sm">
         暂无规则，配置后完成任务时会自动掉落碎片
       </div>
-      <div
-        v-else
-        class="space-y-2"
-      >
+      <div v-else class="space-y-2">
         <div
           v-for="r in fragmentRules"
           :key="r.ID"
@@ -189,10 +148,7 @@
           >
             ✏️
           </button>
-          <button
-            class="text-xs text-red-500 hover:text-red-700 px-2"
-            @click="deleteRule(r)"
-          >
+          <button class="text-xs text-red-500 hover:text-red-700 px-2" @click="deleteRule(r)">
             🗑️
           </button>
         </div>
@@ -202,9 +158,7 @@
     <!-- 兑换规则 -->
     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
       <div class="flex items-center justify-between mb-4">
-        <h2 class="text-lg font-bold">
-          🎁 兑换规则
-        </h2>
+        <h2 class="text-lg font-bold">🎁 兑换规则</h2>
         <div class="flex gap-2">
           <button
             class="px-3 py-1.5 rounded-lg bg-purple-50 text-purple-600 text-sm font-medium hover:bg-purple-100"
@@ -220,16 +174,10 @@
           </button>
         </div>
       </div>
-      <div
-        v-if="redemptionRules.length === 0"
-        class="text-center py-6 text-gray-400 text-sm"
-      >
+      <div v-if="redemptionRules.length === 0" class="text-center py-6 text-gray-400 text-sm">
         暂无兑换规则
       </div>
-      <div
-        v-else
-        class="space-y-2"
-      >
+      <div v-else class="space-y-2">
         <div
           v-for="r in redemptionRules"
           :key="r.ID"
@@ -239,11 +187,7 @@
           <div
             class="w-10 h-10 rounded-lg flex items-center justify-center overflow-hidden flex-shrink-0 bg-orange-50"
           >
-            <RewardIcon
-              :image-url="r.RewardImage"
-              emoji="🎫"
-              size="md"
-            />
+            <RewardIcon :image-url="r.RewardImage" emoji="🎫" size="md" />
           </div>
 
           <div class="flex-1 min-w-0">
@@ -264,18 +208,8 @@
               {{ formatTiers(r.Tiers) }}
             </div>
           </div>
-          <button
-            class="text-xs text-purple-600 px-2"
-            @click="openRedemptionModal(r)"
-          >
-            ✏️
-          </button>
-          <button
-            class="text-xs text-red-500 px-2"
-            @click="deleteRedemption(r)"
-          >
-            🗑️
-          </button>
+          <button class="text-xs text-purple-600 px-2" @click="openRedemptionModal(r)">✏️</button>
+          <button class="text-xs text-red-500 px-2" @click="deleteRedemption(r)">🗑️</button>
         </div>
       </div>
     </div>
@@ -293,14 +227,8 @@
             v-model.number="redemptionForm.FragmentTypeID"
             class="w-full rounded-xl border-gray-200 p-2.5 text-sm"
           >
-            <option :value="0">
-              请选择
-            </option>
-            <option
-              v-for="t in fragmentTypes"
-              :key="t.ID"
-              :value="t.ID"
-            >
+            <option :value="0">请选择</option>
+            <option v-for="t in fragmentTypes" :key="t.ID" :value="t.ID">
               {{ t.Icon }} {{ t.Name }}
             </option>
           </select>
@@ -312,7 +240,7 @@
             type="text"
             placeholder="如：奶茶券"
             class="w-full rounded-xl border-gray-200 p-2.5 text-sm"
-          >
+          />
         </div>
         <div>
           <label class="block text-sm font-medium text-gray-700 mb-1">券图片（可选）</label>
@@ -320,11 +248,7 @@
             <div
               class="w-16 h-16 rounded-xl flex items-center justify-center overflow-hidden flex-shrink-0 border-2 border-dashed border-gray-200 bg-orange-50"
             >
-              <RewardIcon
-                :image-url="redemptionForm.RewardImage"
-                emoji="🎫"
-                size="lg"
-              />
+              <RewardIcon :image-url="redemptionForm.RewardImage" emoji="🎫" size="lg" />
             </div>
             <div class="flex-1 space-y-2">
               <button
@@ -351,10 +275,12 @@
             class="hidden"
             accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml"
             @change="handleRuleImageChange"
-          >
+          />
         </div>
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-2">阶梯（碎片数 → 券张数）</label>
+          <label class="block text-sm font-medium text-gray-700 mb-2"
+            >阶梯（碎片数 → 券张数）</label
+          >
           <div
             v-for="(tier, idx) in redemptionForm.Tiers"
             :key="idx"
@@ -365,14 +291,14 @@
               type="number"
               min="1"
               class="w-20 rounded-lg border-gray-200 p-2 text-sm text-center"
-            >
+            />
             <span class="text-gray-400">个换</span>
             <input
               v-model.number="tier.amount"
               type="number"
               min="1"
               class="w-20 rounded-lg border-gray-200 p-2 text-sm text-center"
-            >
+            />
             <span class="text-gray-400">张</span>
             <button
               class="text-red-400 text-sm ml-auto"
@@ -404,7 +330,7 @@
             v-model="typeForm.Name"
             type="text"
             class="w-full rounded-xl border-gray-200 p-2.5 text-sm"
-          >
+          />
         </div>
 
         <!-- 图标 -->
@@ -418,11 +344,7 @@
                 typeForm.IconURL ? {} : { backgroundColor: (typeForm.Color || '#7c3aed') + '15' }
               "
             >
-              <RewardIcon
-                :image-url="typeForm.IconURL"
-                :emoji="typeForm.Icon"
-                size="lg"
-              />
+              <RewardIcon :image-url="typeForm.IconURL" :emoji="typeForm.Icon" size="lg" />
             </div>
 
             <div class="flex-1 space-y-2">
@@ -442,7 +364,7 @@
                   maxlength="4"
                   class="w-16 rounded-lg border-gray-200 p-1.5 text-sm text-center"
                   placeholder="💎"
-                >
+                />
                 <button
                   v-if="typeForm.IconURL"
                   type="button"
@@ -460,10 +382,8 @@
             class="hidden"
             accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml"
             @change="handleTypeImageChange"
-          >
-          <p class="text-xs text-gray-400 mt-1.5">
-            推荐使用 256×256 透明背景的 PNG 或 SVG
-          </p>
+          />
+          <p class="text-xs text-gray-400 mt-1.5">推荐使用 256×256 透明背景的 PNG 或 SVG</p>
         </div>
 
         <div>
@@ -472,7 +392,7 @@
             v-model="typeForm.Color"
             type="color"
             class="w-full h-[42px] rounded-xl border-gray-200 p-1 cursor-pointer"
-          >
+          />
         </div>
       </div>
     </Modal>
@@ -490,14 +410,8 @@
             v-model.number="ruleForm.TodoTemplateID"
             class="w-full rounded-xl border-gray-200 p-2.5 text-sm"
           >
-            <option :value="0">
-              请选择
-            </option>
-            <option
-              v-for="t in templates"
-              :key="t.ID"
-              :value="t.ID"
-            >
+            <option :value="0">请选择</option>
+            <option v-for="t in templates" :key="t.ID" :value="t.ID">
               {{ t.Title }}
             </option>
           </select>
@@ -508,14 +422,8 @@
             v-model.number="ruleForm.FragmentTypeID"
             class="w-full rounded-xl border-gray-200 p-2.5 text-sm"
           >
-            <option :value="0">
-              请选择
-            </option>
-            <option
-              v-for="t in fragmentTypes"
-              :key="t.ID"
-              :value="t.ID"
-            >
+            <option :value="0">请选择</option>
+            <option v-for="t in fragmentTypes" :key="t.ID" :value="t.ID">
               {{ t.Icon }} {{ t.Name }}
             </option>
           </select>
@@ -527,17 +435,13 @@
             type="number"
             min="1"
             class="w-full rounded-xl border-gray-200 p-2.5 text-sm"
-          >
+          />
         </div>
       </div>
     </Modal>
 
     <!-- 发放碎片弹窗 -->
-    <Modal
-      v-model="showAwardModal"
-      title="🎁 手动发放碎片"
-      @confirm="handleAward"
-    >
+    <Modal v-model="showAwardModal" title="🎁 手动发放碎片" @confirm="handleAward">
       <div class="space-y-3">
         <div>
           <label class="block text-sm font-medium text-gray-700 mb-1">
@@ -547,14 +451,8 @@
             v-model.number="awardForm.ChildUserID"
             class="w-full rounded-xl border-gray-200 p-2.5 text-sm"
           >
-            <option :value="0">
-              请选择
-            </option>
-            <option
-              v-for="u in childUsers"
-              :key="u.ID"
-              :value="u.ID"
-            >
+            <option :value="0">请选择</option>
+            <option v-for="u in childUsers" :key="u.ID" :value="u.ID">
               {{ u.DisplayName }}
             </option>
           </select>
@@ -568,14 +466,8 @@
             v-model.number="awardForm.FragmentTypeID"
             class="w-full rounded-xl border-gray-200 p-2.5 text-sm"
           >
-            <option :value="0">
-              请选择
-            </option>
-            <option
-              v-for="t in fragmentTypes"
-              :key="t.ID"
-              :value="t.ID"
-            >
+            <option :value="0">请选择</option>
+            <option v-for="t in fragmentTypes" :key="t.ID" :value="t.ID">
               {{ t.Icon }} {{ t.Name }}
             </option>
           </select>
@@ -590,7 +482,7 @@
             type="number"
             min="1"
             class="w-full rounded-xl border-gray-200 p-2.5 text-sm"
-          >
+          />
         </div>
 
         <div>
@@ -600,16 +492,12 @@
             type="text"
             placeholder="例如：周末表现好"
             class="w-full rounded-xl border-gray-200 p-2.5 text-sm"
-          >
+          />
         </div>
       </div>
     </Modal>
 
-    <Modal
-      v-model="showAwardCreditModal"
-      title="🎫 手动发券"
-      @confirm="handleAwardCredit"
-    >
+    <Modal v-model="showAwardCreditModal" title="🎫 手动发券" @confirm="handleAwardCredit">
       <div class="space-y-3">
         <!-- 给孩子 -->
         <div>
@@ -620,14 +508,8 @@
             v-model.number="awardCreditForm.ChildUserID"
             class="w-full rounded-xl border-gray-200 p-2.5 text-sm"
           >
-            <option :value="0">
-              请选择
-            </option>
-            <option
-              v-for="u in childUsers"
-              :key="u.ID"
-              :value="u.ID"
-            >
+            <option :value="0">请选择</option>
+            <option v-for="u in childUsers" :key="u.ID" :value="u.ID">
               {{ u.DisplayName }}
             </option>
           </select>
@@ -642,14 +524,8 @@
             v-model.number="awardCreditForm.RuleID"
             class="w-full rounded-xl border-gray-200 p-2.5 text-sm"
           >
-            <option :value="0">
-              ➕ 自定义券
-            </option>
-            <option
-              v-for="r in redemptionRules.filter((r) => r.Active)"
-              :key="r.ID"
-              :value="r.ID"
-            >
+            <option :value="0">➕ 自定义券</option>
+            <option v-for="r in redemptionRules.filter((r) => r.Active)" :key="r.ID" :value="r.ID">
               {{ r.RewardName }}
             </option>
           </select>
@@ -666,7 +542,7 @@
               type="text"
               placeholder="如：游乐场券"
               class="w-full rounded-xl border-gray-200 p-2.5 text-sm"
-            >
+            />
           </div>
 
           <div>
@@ -675,11 +551,7 @@
               <div
                 class="w-16 h-16 rounded-xl flex items-center justify-center overflow-hidden flex-shrink-0 border-2 border-dashed border-gray-200 bg-orange-50"
               >
-                <RewardIcon
-                  :image-url="awardCreditForm.RewardImage"
-                  emoji="🎫"
-                  size="lg"
-                />
+                <RewardIcon :image-url="awardCreditForm.RewardImage" emoji="🎫" size="lg" />
               </div>
               <div class="flex-1 space-y-2">
                 <button
@@ -706,15 +578,12 @@
               class="hidden"
               accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml"
               @change="handleAwardCreditImageChange"
-            >
+            />
           </div>
         </template>
 
         <!-- 如果从规则选，显示预览 -->
-        <div
-          v-else
-          class="flex items-center gap-3 p-3 bg-gray-50 rounded-xl"
-        >
+        <div v-else class="flex items-center gap-3 p-3 bg-gray-50 rounded-xl">
           <div
             class="w-12 h-12 rounded-lg flex items-center justify-center overflow-hidden flex-shrink-0 bg-orange-50"
           >
@@ -745,7 +614,7 @@
             min="1"
             max="50"
             class="w-full rounded-xl border-gray-200 p-2.5 text-sm"
-          >
+          />
         </div>
 
         <!-- 备注 -->
@@ -756,7 +625,7 @@
             type="text"
             placeholder="例如：周末奖励"
             class="w-full rounded-xl border-gray-200 p-2.5 text-sm"
-          >
+          />
         </div>
       </div>
     </Modal>

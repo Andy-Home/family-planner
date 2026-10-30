@@ -16,10 +16,7 @@
         ]"
         @click.stop="$emit('toggle', item)"
       >
-        <span
-          v-if="item.Completed"
-          class="text-xs"
-        >✓</span>
+        <span v-if="item.Completed" class="text-xs">✓</span>
       </button>
 
       <!-- 内容区 -->
@@ -42,10 +39,7 @@
               {{ getMeta(item).sets }}组 × {{ getMeta(item).reps
               }}{{ getMeta(item).unit === 'seconds' ? '秒' : '个' }}
             </span>
-            <span
-              v-if="getMeta(item).modifier"
-              class="text-xs text-orange-500 font-normal"
-            >
+            <span v-if="getMeta(item).modifier" class="text-xs text-orange-500 font-normal">
               （{{ getMeta(item).modifier === 'left' ? '左侧' : '右侧' }}）
             </span>
           </div>

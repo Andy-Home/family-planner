@@ -2,19 +2,9 @@
   <div class="w-full max-w-4xl mx-auto space-y-4">
     <!-- 面包屑 -->
     <div class="flex items-center gap-2 text-sm text-gray-500">
-      <router-link
-        to="/"
-        class="hover:text-purple-600"
-      >
-        🏠 首页
-      </router-link>
+      <router-link to="/" class="hover:text-purple-600"> 🏠 首页 </router-link>
       <span>/</span>
-      <router-link
-        to="/todos"
-        class="hover:text-purple-600"
-      >
-        📝 待办事项
-      </router-link>
+      <router-link to="/todos" class="hover:text-purple-600"> 📝 待办事项 </router-link>
       <span>/</span>
       <span class="text-gray-700 font-medium">🏆 奖励池</span>
     </div>
@@ -53,41 +43,22 @@
     </div>
 
     <!-- 积分 Tab -->
-    <div
-      v-if="tab === 'points'"
-      class="space-y-4"
-    >
+    <div v-if="tab === 'points'" class="space-y-4">
       <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 text-center">
-        <div class="text-xs text-gray-500 mb-2">
-          当前总积分
-        </div>
+        <div class="text-xs text-gray-500 mb-2">当前总积分</div>
         <div class="text-5xl font-bold text-purple-600">
           {{ rewardStore.balance }}
         </div>
       </div>
 
       <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4">
-        <h3 class="font-bold mb-3">
-          积分流水
-        </h3>
-        <div
-          v-if="rewardStore.logs.length === 0"
-          class="text-center py-12 text-gray-400"
-        >
-          <div class="text-5xl mb-3">
-            🌟
-          </div>
-          <div class="text-sm">
-            还没有积分记录
-          </div>
-          <div class="text-xs mt-1 text-gray-300">
-            完成待办就能获得积分
-          </div>
+        <h3 class="font-bold mb-3">积分流水</h3>
+        <div v-if="rewardStore.logs.length === 0" class="text-center py-12 text-gray-400">
+          <div class="text-5xl mb-3">🌟</div>
+          <div class="text-sm">还没有积分记录</div>
+          <div class="text-xs mt-1 text-gray-300">完成待办就能获得积分</div>
         </div>
-        <div
-          v-else
-          class="space-y-1.5"
-        >
+        <div v-else class="space-y-1.5">
           <div
             v-for="log in rewardStore.logs"
             :key="log.ID"
@@ -101,41 +72,25 @@
                 {{ formatDateTime(log.CreatedAt) }}
               </div>
             </div>
-            <div class="text-sm font-semibold text-purple-600">
-              +{{ log.Points }}
-            </div>
+            <div class="text-sm font-semibold text-purple-600">+{{ log.Points }}</div>
           </div>
         </div>
       </div>
     </div>
 
     <!-- 碎片 Tab -->
-    <div
-      v-if="tab === 'fragments'"
-      class="space-y-4"
-    >
+    <div v-if="tab === 'fragments'" class="space-y-4">
       <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4">
-        <h3 class="font-bold mb-3">
-          碎片余额
-        </h3>
+        <h3 class="font-bold mb-3">碎片余额</h3>
         <div
           v-if="rewardStore.fragmentBalances.length === 0"
           class="text-center py-12 text-gray-400"
         >
-          <div class="text-5xl mb-3">
-            💎
-          </div>
-          <div class="text-sm">
-            还没有碎片
-          </div>
-          <div class="text-xs mt-1 text-gray-300">
-            完成特定任务可以收集碎片
-          </div>
+          <div class="text-5xl mb-3">💎</div>
+          <div class="text-sm">还没有碎片</div>
+          <div class="text-xs mt-1 text-gray-300">完成特定任务可以收集碎片</div>
         </div>
-        <div
-          v-else
-          class="space-y-2"
-        >
+        <div v-else class="space-y-2">
           <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
             <div
               v-for="f in rewardStore.fragmentBalances"
@@ -147,11 +102,7 @@
                 class="w-20 h-20 rounded-2xl flex items-center justify-center overflow-hidden mb-3"
                 :style="f.IconURL ? {} : { backgroundColor: (f.Color || '#7c3aed') + '15' }"
               >
-                <RewardIcon
-                  :image-url="f.IconURL"
-                  :emoji="f.Icon"
-                  size="2xl"
-                />
+                <RewardIcon :image-url="f.IconURL" :emoji="f.Icon" size="2xl" />
               </div>
 
               <!-- 名称 -->
@@ -160,15 +111,10 @@
               </div>
 
               <!-- 余额 -->
-              <div
-                class="mt-1 text-2xl font-bold"
-                :style="{ color: f.Color || '#7c3aed' }"
-              >
+              <div class="mt-1 text-2xl font-bold" :style="{ color: f.Color || '#7c3aed' }">
                 {{ f.Amount }}
               </div>
-              <div class="text-xs text-gray-400">
-                个
-              </div>
+              <div class="text-xs text-gray-400">个</div>
             </div>
           </div>
         </div>
@@ -182,9 +128,7 @@
       >
         <div class="flex items-center justify-between mb-3">
           <div>
-            <div class="font-bold text-gray-800">
-              🎁 {{ rule.RewardName }}
-            </div>
+            <div class="font-bold text-gray-800">🎁 {{ rule.RewardName }}</div>
             <div class="text-xs text-gray-500 mt-1">
               消耗 {{ getFragmentName(rule.FragmentTypeID) }}：
               {{ formatTiers(rule.Tiers) }}
@@ -202,34 +146,25 @@
     </div>
 
     <!-- 券 Tab -->
-    <div
-      v-if="tab === 'credits'"
-      class="space-y-4"
-    >
+    <div v-if="tab === 'credits'" class="space-y-4">
       <div class="grid grid-cols-3 gap-3">
         <div class="bg-white rounded-xl shadow p-4 text-center">
           <div class="text-2xl font-bold text-orange-500">
             {{ rewardStore.creditCounts.available }}
           </div>
-          <div class="text-xs text-gray-500">
-            待使用
-          </div>
+          <div class="text-xs text-gray-500">待使用</div>
         </div>
         <div class="bg-white rounded-xl shadow p-4 text-center">
           <div class="text-2xl font-bold text-blue-500">
             {{ rewardStore.creditCounts.used }}
           </div>
-          <div class="text-xs text-gray-500">
-            待核销
-          </div>
+          <div class="text-xs text-gray-500">待核销</div>
         </div>
         <div class="bg-white rounded-xl shadow p-4 text-center">
           <div class="text-2xl font-bold text-green-500">
             {{ rewardStore.creditCounts.confirmed }}
           </div>
-          <div class="text-xs text-gray-500">
-            已核销
-          </div>
+          <div class="text-xs text-gray-500">已核销</div>
         </div>
       </div>
 
@@ -250,24 +185,12 @@
           </button>
         </div>
 
-        <div
-          v-if="rewardStore.credits.length === 0"
-          class="text-center py-12 text-gray-400"
-        >
-          <div class="text-5xl mb-3">
-            🎫
-          </div>
-          <div class="text-sm">
-            还没有券
-          </div>
-          <div class="text-xs mt-1 text-gray-300">
-            收集碎片可以兑换券
-          </div>
+        <div v-if="rewardStore.credits.length === 0" class="text-center py-12 text-gray-400">
+          <div class="text-5xl mb-3">🎫</div>
+          <div class="text-sm">还没有券</div>
+          <div class="text-xs mt-1 text-gray-300">收集碎片可以兑换券</div>
         </div>
-        <div
-          v-else
-          class="space-y-2"
-        >
+        <div v-else class="space-y-2">
           <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
             <div
               v-for="c in rewardStore.credits"
@@ -295,11 +218,7 @@
               <!-- 券图片大图 -->
               <div class="pt-6 px-4 flex items-center justify-center">
                 <div class="w-24 h-24 flex items-center justify-center">
-                  <RewardIcon
-                    :image-url="c.RewardImage"
-                    emoji="🎫"
-                    size="2xl"
-                  />
+                  <RewardIcon :image-url="c.RewardImage" emoji="🎫" size="2xl" />
                 </div>
               </div>
 
@@ -320,10 +239,7 @@
                 >
                   使用
                 </button>
-                <div
-                  v-else
-                  class="mt-2 py-1.5 text-xs text-gray-400"
-                >
+                <div v-else class="mt-2 py-1.5 text-xs text-gray-400">
                   {{
                     c.Status === 'used' ? '等待家长核销' : c.Status === 'confirmed' ? '已核销' : ''
                   }}

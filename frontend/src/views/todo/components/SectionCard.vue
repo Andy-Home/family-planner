@@ -15,10 +15,7 @@
           {{ count }}
         </span>
       </div>
-      <span
-        class="text-gray-400 text-sm transition-transform"
-        :class="{ 'rotate-180': open }"
-      >
+      <span class="text-gray-400 text-sm transition-transform" :class="{ 'rotate-180': open }">
         ▼
       </span>
     </button>
@@ -31,14 +28,8 @@
       leave-from="opacity-100"
       leave-to="opacity-0 -translate-y-2"
     >
-      <div
-        v-if="open"
-        class="px-4 pb-4"
-      >
-        <div
-          v-if="subtitle"
-          class="text-xs text-gray-400 mb-3"
-        >
+      <div v-if="open" class="px-4 pb-4">
+        <div v-if="subtitle" class="text-xs text-gray-400 mb-3">
           {{ subtitle }}
         </div>
         <slot />

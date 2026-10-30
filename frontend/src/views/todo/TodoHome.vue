@@ -3,12 +3,7 @@
     <!-- 面包屑 + 工具入口 -->
     <div class="flex items-center justify-between flex-wrap gap-3">
       <div class="flex items-center gap-2 text-sm text-gray-500">
-        <router-link
-          to="/"
-          class="hover:text-purple-600"
-        >
-          🏠 首页
-        </router-link>
+        <router-link to="/" class="hover:text-purple-600"> 🏠 首页 </router-link>
         <span>/</span>
         <span class="text-gray-700 font-medium">📝 待办事项</span>
       </div>
@@ -47,7 +42,7 @@
           placeholder="快速添加到收集箱..."
           class="flex-1 rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 p-2.5 text-sm"
           @keyup.enter="handleQuickAdd"
-        >
+        />
         <button
           class="px-4 py-2.5 rounded-xl bg-purple-600 text-white text-sm font-medium hover:bg-purple-700 shadow-md flex items-center gap-1 flex-shrink-0"
           @click="router.push('/todos/new')"
@@ -58,35 +53,17 @@
     </div>
 
     <!-- 加载中 -->
-    <div
-      v-if="store.loading"
-      class="grid grid-cols-1 md:grid-cols-3 gap-4"
-    >
-      <CardSkeleton
-        v-for="i in 3"
-        :key="i"
-      />
+    <div v-if="store.loading" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <CardSkeleton v-for="i in 3" :key="i" />
     </div>
 
     <!-- 三列 -->
-    <div
-      v-else
-      class="grid grid-cols-1 md:grid-cols-3 gap-4 items-start"
-    >
+    <div v-else class="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
       <!-- 今日待办 -->
-      <SectionCard
-        title="📌 今日待办"
-        :count="todayBucket.totalCount"
-        accent="orange"
-      >
+      <SectionCard title="📌 今日待办" :count="todayBucket.totalCount" accent="orange">
         <!-- 空状态 -->
-        <div
-          v-if="todayBucket.totalCount === 0"
-          class="text-center py-8 text-gray-400 text-sm"
-        >
-          <div class="text-3xl mb-2">
-            🎉
-          </div>
+        <div v-if="todayBucket.totalCount === 0" class="text-center py-8 text-gray-400 text-sm">
+          <div class="text-3xl mb-2">🎉</div>
           <div>今天没有待办</div>
         </div>
 
@@ -191,10 +168,7 @@
             }}</span>
           </button>
 
-          <div
-            v-if="showTodayCompleted"
-            class="space-y-1.5"
-          >
+          <div v-if="showTodayCompleted" class="space-y-1.5">
             <div
               v-for="todo in todayBucket.processedToday"
               :key="todo.ID"
@@ -212,10 +186,7 @@
               </span>
 
               <!-- 主体（点击进详情） -->
-              <div
-                class="flex-1 min-w-0 cursor-pointer"
-                @click="goDetail(todo)"
-              >
+              <div class="flex-1 min-w-0 cursor-pointer" @click="goDetail(todo)">
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span
                     :class="[
@@ -237,7 +208,9 @@
                     👤
                     {{ familyUsers.find((u) => u.ID === todo.AssigneeID)?.DisplayName || '未知' }}
                   </span>
-                  <span>{{ formatTime(getProcessedTime(todo)) }} {{ getProcessedLabel(todo) }}</span>
+                  <span
+                    >{{ formatTime(getProcessedTime(todo)) }} {{ getProcessedLabel(todo) }}</span
+                  >
                 </div>
               </div>
 
@@ -256,27 +229,15 @@
       </SectionCard>
 
       <!-- 最近七天 -->
-      <SectionCard
-        title="📅 最近七天"
-        :count="weekBucket.totalCount"
-        accent="purple"
-      >
-        <div
-          v-if="weekBucket.totalCount === 0"
-          class="text-center py-8 text-gray-400 text-sm"
-        >
-          <div class="text-3xl mb-2">
-            ☀️
-          </div>
+      <SectionCard title="📅 最近七天" :count="weekBucket.totalCount" accent="purple">
+        <div v-if="weekBucket.totalCount === 0" class="text-center py-8 text-gray-400 text-sm">
+          <div class="text-3xl mb-2">☀️</div>
           <div>未来七天暂时没有安排</div>
         </div>
 
         <template v-else>
           <!-- 我的任务 -->
-          <div
-            v-if="weekBucket.mine.length > 0"
-            class="space-y-2"
-          >
+          <div v-if="weekBucket.mine.length > 0" class="space-y-2">
             <TodoItem
               v-for="todo in weekBucket.mine"
               :key="todo.ID"
@@ -324,56 +285,45 @@
               <div class="text-3xl font-bold text-purple-600">
                 {{ rewardStore.balance }}
               </div>
-              <div class="text-xs text-gray-500 mt-1">
-                我的积分
-              </div>
+              <div class="text-xs text-gray-500 mt-1">我的积分</div>
             </div>
 
             <!-- 碎片 -->
-            <div
-              v-if="hasFragments"
-              class="pt-2 border-t border-gray-100 space-y-1.5"
-            >
+            <div v-if="hasFragments" class="pt-2 border-t border-gray-100 space-y-1.5">
               <div
                 v-for="f in rewardStore.fragmentBalances"
                 :key="f.TypeID"
                 class="flex items-center justify-between text-sm"
               >
                 <span class="flex items-center gap-1.5">
-                  <RewardIcon
-                    :image-url="f.IconURL"
-                    :emoji="f.Icon"
-                    size="sm"
-                  />
+                  <RewardIcon :image-url="f.IconURL" :emoji="f.Icon" size="sm" />
                   <span class="text-gray-600 text-xs">{{ f.Name }}</span>
                 </span>
-                <span
-                  class="font-semibold"
-                  :style="{ color: f.Color || '#7c3aed' }"
-                >{{
+                <span class="font-semibold" :style="{ color: f.Color || '#7c3aed' }">{{
                   f.Amount
                 }}</span>
               </div>
             </div>
 
             <!-- 券 -->
-            <div
-              v-if="hasCredits"
-              class="pt-2 border-t border-gray-100 space-y-1.5"
-            >
+            <div v-if="hasCredits" class="pt-2 border-t border-gray-100 space-y-1.5">
               <div
                 v-if="rewardStore.creditCounts.available > 0"
                 class="flex items-center justify-between text-sm"
               >
                 <span class="text-gray-600 text-xs">🎫 待使用</span>
-                <span class="font-semibold text-orange-500">{{ rewardStore.creditCounts.available }} 张</span>
+                <span class="font-semibold text-orange-500"
+                  >{{ rewardStore.creditCounts.available }} 张</span
+                >
               </div>
               <div
                 v-if="rewardStore.creditCounts.used > 0"
                 class="flex items-center justify-between text-sm"
               >
                 <span class="text-gray-600 text-xs">⏳ 待核销</span>
-                <span class="font-semibold text-blue-500">{{ rewardStore.creditCounts.used }} 张</span>
+                <span class="font-semibold text-blue-500"
+                  >{{ rewardStore.creditCounts.used }} 张</span
+                >
               </div>
             </div>
 
@@ -387,26 +337,14 @@
           </div>
         </SectionCard>
 
-        <SectionCard
-          title="📥 收集箱"
-          :count="inboxBucket.totalCount"
-          accent="blue"
-        >
-          <div
-            v-if="inboxBucket.totalCount === 0"
-            class="text-center py-8 text-gray-400 text-sm"
-          >
-            <div class="text-3xl mb-2">
-              📭
-            </div>
+        <SectionCard title="📥 收集箱" :count="inboxBucket.totalCount" accent="blue">
+          <div v-if="inboxBucket.totalCount === 0" class="text-center py-8 text-gray-400 text-sm">
+            <div class="text-3xl mb-2">📭</div>
             <div>收集箱是空的</div>
           </div>
 
           <template v-else>
-            <div
-              v-if="inboxBucket.mine.length > 0"
-              class="space-y-2"
-            >
+            <div v-if="inboxBucket.mine.length > 0" class="space-y-2">
               <TodoItem
                 v-for="todo in inboxBucket.mine"
                 :key="todo.ID"

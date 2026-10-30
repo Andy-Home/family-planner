@@ -22,7 +22,7 @@
           type="text"
           class="flex-1 rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 p-2.5 text-sm"
           placeholder="可选"
-        >
+        />
       </div>
 
       <!-- 动作分组 -->
@@ -54,17 +54,8 @@
             :key="sIdx"
             class="flex items-center gap-2 flex-wrap p-1.5 rounded-lg bg-white border border-gray-100"
           >
-            <select
-              v-model.number="set.Level"
-              class="w-20 rounded-lg border-gray-200 p-2 text-sm"
-            >
-              <option
-                v-for="l in LEVELS"
-                :key="l.value"
-                :value="l.value"
-              >
-                （{{ l.label }}）
-              </option>
+            <select v-model.number="set.Level" class="w-20 rounded-lg border-gray-200 p-2 text-sm">
+              <option v-for="l in LEVELS" :key="l.value" :value="l.value">（{{ l.label }}）</option>
             </select>
 
             <template v-if="set.Unit === 'seconds'">
@@ -74,7 +65,7 @@
                 type="number"
                 min="1"
                 class="w-20 rounded-lg border-gray-200 p-2 text-sm text-center"
-              >
+              />
               <span class="text-sm text-gray-500">秒</span>
             </template>
             <template v-else>
@@ -83,25 +74,18 @@
                 type="number"
                 min="1"
                 class="w-14 rounded-lg border-gray-200 p-2 text-sm text-center"
-              >
+              />
               <span class="text-gray-400">×</span>
               <input
                 v-model.number="set.Reps"
                 type="number"
                 min="1"
                 class="w-14 rounded-lg border-gray-200 p-2 text-sm text-center"
-              >
+              />
             </template>
 
-            <select
-              v-model="set.Modifier"
-              class="w-20 rounded-lg border-gray-200 p-2 text-sm"
-            >
-              <option
-                v-for="m in MODIFIERS"
-                :key="m.value"
-                :value="m.value"
-              >
+            <select v-model="set.Modifier" class="w-20 rounded-lg border-gray-200 p-2 text-sm">
+              <option v-for="m in MODIFIERS" :key="m.value" :value="m.value">
                 {{ m.label }}
               </option>
             </select>

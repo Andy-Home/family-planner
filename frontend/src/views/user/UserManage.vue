@@ -1,21 +1,14 @@
 <template>
   <div class="max-w-4xl mx-auto space-y-4">
     <div class="flex items-center gap-2 text-sm text-gray-500">
-      <router-link
-        to="/"
-        class="hover:text-purple-600"
-      >
-        🏠 首页
-      </router-link>
+      <router-link to="/" class="hover:text-purple-600"> 🏠 首页 </router-link>
       <span>/</span>
       <span class="text-gray-700 font-medium">👥 用户管理</span>
     </div>
 
     <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-6">
       <div class="flex items-center justify-between mb-4">
-        <h2 class="text-xl font-bold">
-          家庭成员
-        </h2>
+        <h2 class="text-xl font-bold">家庭成员</h2>
         <button
           class="px-4 py-2 rounded-xl bg-purple-600 text-white text-sm font-medium hover:bg-purple-700 shadow-md"
           @click="openCreate"
@@ -24,16 +17,8 @@
         </button>
       </div>
 
-      <div
-        v-if="users.length === 0"
-        class="text-center py-8 text-gray-400"
-      >
-        暂无成员
-      </div>
-      <div
-        v-else
-        class="space-y-2"
-      >
+      <div v-if="users.length === 0" class="text-center py-8 text-gray-400">暂无成员</div>
+      <div v-else class="space-y-2">
         <div
           v-for="u in users"
           :key="u.ID"
@@ -48,9 +33,7 @@
             <div class="font-medium text-gray-800">
               {{ u.DisplayName }}
             </div>
-            <div class="text-xs text-gray-400">
-              {{ u.Username }} · {{ roleLabel(u.Role) }}
-            </div>
+            <div class="text-xs text-gray-400">{{ u.Username }} · {{ roleLabel(u.Role) }}</div>
           </div>
           <button
             class="px-3 py-1.5 rounded-lg text-xs font-medium text-purple-600 bg-purple-50 hover:bg-purple-100 transition"
@@ -70,11 +53,7 @@
     </div>
 
     <!-- 添加/编辑弹窗 -->
-    <Modal
-      v-model="showModal"
-      :title="editTarget ? '编辑成员' : '添加成员'"
-      @confirm="handleSave"
-    >
+    <Modal v-model="showModal" :title="editTarget ? '编辑成员' : '添加成员'" @confirm="handleSave">
       <div class="space-y-3">
         <div v-if="!editTarget">
           <label class="block text-sm font-medium text-gray-700 mb-1">用户名</label>
@@ -82,7 +61,7 @@
             v-model="form.Username"
             type="text"
             class="w-full rounded-xl border-gray-200 p-2.5 text-sm"
-          >
+          />
         </div>
         <div>
           <label class="block text-sm font-medium text-gray-700 mb-1">显示名</label>
@@ -90,26 +69,15 @@
             v-model="form.DisplayName"
             type="text"
             class="w-full rounded-xl border-gray-200 p-2.5 text-sm"
-          >
+          />
         </div>
         <div>
           <label class="block text-sm font-medium text-gray-700 mb-1">角色</label>
-          <select
-            v-model="form.Role"
-            class="w-full rounded-xl border-gray-200 p-2.5 text-sm"
-          >
-            <option value="admin">
-              管理员
-            </option>
-            <option value="member">
-              成员
-            </option>
-            <option value="viewer">
-              访客
-            </option>
-            <option value="child">
-              孩子
-            </option>
+          <select v-model="form.Role" class="w-full rounded-xl border-gray-200 p-2.5 text-sm">
+            <option value="admin">管理员</option>
+            <option value="member">成员</option>
+            <option value="viewer">访客</option>
+            <option value="child">孩子</option>
           </select>
         </div>
         <div>
@@ -120,10 +88,12 @@
             v-model="form.Password"
             type="password"
             class="w-full rounded-xl border-gray-200 p-2.5 text-sm"
-          >
+          />
         </div>
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">权限覆盖（每行一个，前缀 - 表示移除）</label>
+          <label class="block text-sm font-medium text-gray-700 mb-1"
+            >权限覆盖（每行一个，前缀 - 表示移除）</label
+          >
           <textarea
             v-model="permissionsText"
             rows="3"

@@ -3,7 +3,9 @@
     <!-- 日期和备注 -->
     <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-4 space-y-3">
       <div class="flex items-center gap-4">
-        <label class="w-20 text-right text-sm font-medium text-gray-700">日期 <span class="text-red-500">*</span></label>
+        <label class="w-20 text-right text-sm font-medium text-gray-700"
+          >日期 <span class="text-red-500">*</span></label
+        >
         <div class="flex-1">
           <DatePicker v-model="date" />
         </div>
@@ -15,7 +17,7 @@
           type="text"
           class="flex-1 rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 p-2.5 text-sm"
           placeholder="可选"
-        >
+        />
       </div>
     </div>
 
@@ -47,10 +49,7 @@
           >
             🔥 生成热身
           </button>
-          <button
-            class="text-red-400 hover:text-red-600 text-sm"
-            @click="removeExercise(idx)"
-          >
+          <button class="text-red-400 hover:text-red-600 text-sm" @click="removeExercise(idx)">
             ✕
           </button>
         </div>
@@ -70,23 +69,12 @@
             v-if="set.isWarmup"
             class="text-xs text-orange-500 font-medium w-8 text-center"
             title="热身组"
-          >🔥</span>
-          <span
-            v-else
-            class="w-8"
-          />
-
-          <select
-            v-model.number="set.Level"
-            class="w-20 rounded-lg border-gray-200 p-2 text-sm"
+            >🔥</span
           >
-            <option
-              v-for="l in LEVELS"
-              :key="l.value"
-              :value="l.value"
-            >
-              （{{ l.label }}）
-            </option>
+          <span v-else class="w-8" />
+
+          <select v-model.number="set.Level" class="w-20 rounded-lg border-gray-200 p-2 text-sm">
+            <option v-for="l in LEVELS" :key="l.value" :value="l.value">（{{ l.label }}）</option>
           </select>
 
           <!-- 秒数输入（静态动作） -->
@@ -97,7 +85,7 @@
               type="number"
               min="1"
               class="w-20 rounded-lg border-gray-200 p-2 text-sm text-center"
-            >
+            />
             <span class="text-sm text-gray-500">秒</span>
           </template>
 
@@ -108,25 +96,18 @@
               type="number"
               min="1"
               class="w-14 rounded-lg border-gray-200 p-2 text-sm text-center"
-            >
+            />
             <span class="text-gray-400">×</span>
             <input
               v-model.number="set.Reps"
               type="number"
               min="1"
               class="w-14 rounded-lg border-gray-200 p-2 text-sm text-center"
-            >
+            />
           </template>
 
-          <select
-            v-model="set.Modifier"
-            class="w-20 rounded-lg border-gray-200 p-2 text-sm"
-          >
-            <option
-              v-for="m in MODIFIERS"
-              :key="m.value"
-              :value="m.value"
-            >
+          <select v-model="set.Modifier" class="w-20 rounded-lg border-gray-200 p-2 text-sm">
+            <option v-for="m in MODIFIERS" :key="m.value" :value="m.value">
               {{ m.label }}
             </option>
           </select>
@@ -135,10 +116,7 @@
             {{ calculateScore(set.Level, set.Sets, set.Reps, set.Unit, set.Modifier).toFixed(1) }}
             分
           </span>
-          <button
-            class="text-red-400 hover:text-red-600 text-sm"
-            @click="removeSet(idx, sIdx)"
-          >
+          <button class="text-red-400 hover:text-red-600 text-sm" @click="removeSet(idx, sIdx)">
             🗑️
           </button>
         </div>
@@ -174,9 +152,7 @@
       class="bg-white rounded-2xl shadow-md border border-gray-100 p-4 flex items-center justify-between sticky bottom-4"
     >
       <div>
-        <div class="text-sm text-gray-500">
-          总积分
-        </div>
+        <div class="text-sm text-gray-500">总积分</div>
         <div class="text-2xl font-bold text-purple-600">
           {{ totalScore.toFixed(1) }}
         </div>

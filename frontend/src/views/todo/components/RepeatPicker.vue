@@ -40,12 +40,7 @@
           {{ day }}
         </button>
       </div>
-      <div
-        v-if="weekDayList.length === 0"
-        class="text-xs text-red-500 mt-1.5"
-      >
-        请至少选择一天
-      </div>
+      <div v-if="weekDayList.length === 0" class="text-xs text-red-500 mt-1.5">请至少选择一天</div>
     </div>
 
     <!-- 每月：选几号 -->
@@ -67,19 +62,11 @@
           {{ d }}
         </button>
       </div>
-      <div
-        v-if="monthDayList.length === 0"
-        class="text-xs text-red-500 mt-1.5"
-      >
-        请至少选择一天
-      </div>
+      <div v-if="monthDayList.length === 0" class="text-xs text-red-500 mt-1.5">请至少选择一天</div>
     </div>
 
     <!-- 自定义：每 N 天 -->
-    <div
-      v-if="modelValue.RepeatType === 'custom'"
-      class="flex items-center gap-2"
-    >
+    <div v-if="modelValue.RepeatType === 'custom'" class="flex items-center gap-2">
       <span class="text-sm text-gray-500">每隔</span>
       <input
         :value="modelValue.RepeatInterval"
@@ -87,7 +74,7 @@
         min="1"
         class="w-20 rounded-xl border-gray-200 p-2 text-sm text-center focus:border-purple-400 focus:ring-2 focus:ring-purple-200"
         @input="updateInterval"
-      >
+      />
       <span class="text-sm text-gray-500">天</span>
     </div>
 

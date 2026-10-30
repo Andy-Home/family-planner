@@ -1,9 +1,7 @@
 <template>
   <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4">
     <div class="flex items-center justify-between mb-3">
-      <h3 class="font-bold text-gray-800">
-        待确认的课时消耗
-      </h3>
+      <h3 class="font-bold text-gray-800">待确认的课时消耗</h3>
       <button
         v-if="list.length > 1"
         class="text-xs px-3 py-1.5 rounded-lg bg-green-500 text-white hover:bg-green-600 transition"
@@ -13,27 +11,12 @@
       </button>
     </div>
 
-    <div
-      v-if="loading"
-      class="text-center py-8 text-gray-400"
-    >
-      加载中...
+    <div v-if="loading" class="text-center py-8 text-gray-400">加载中...</div>
+    <div v-else-if="list.length === 0" class="text-center py-12 text-gray-400">
+      <div class="text-4xl mb-2">✅</div>
+      <div class="text-sm">没有待处理的记录</div>
     </div>
-    <div
-      v-else-if="list.length === 0"
-      class="text-center py-12 text-gray-400"
-    >
-      <div class="text-4xl mb-2">
-        ✅
-      </div>
-      <div class="text-sm">
-        没有待处理的记录
-      </div>
-    </div>
-    <div
-      v-else
-      class="space-y-3"
-    >
+    <div v-else class="space-y-3">
       <div
         v-for="p in list"
         :key="p.ID"
@@ -59,11 +42,7 @@
                 v-model.number="p.CourseID"
                 class="w-full rounded-lg border-gray-200 p-2 text-sm"
               >
-                <option
-                  v-for="c in courses"
-                  :key="c.ID"
-                  :value="c.ID"
-                >
+                <option v-for="c in courses" :key="c.ID" :value="c.ID">
                   {{ c.CourseName }}
                 </option>
               </select>
@@ -76,7 +55,7 @@
                 step="0.5"
                 min="0.5"
                 class="w-full rounded-lg border-gray-200 p-2 text-sm"
-              >
+              />
             </div>
           </div>
           <div>
@@ -85,7 +64,7 @@
               v-model="p.Note"
               type="text"
               class="w-full rounded-lg border-gray-200 p-2 text-sm"
-            >
+            />
           </div>
           <div class="flex gap-2 pt-1">
             <button

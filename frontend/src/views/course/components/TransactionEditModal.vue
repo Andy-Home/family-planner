@@ -12,15 +12,9 @@
           v-model="form.TransactionType"
           class="w-full rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 transition p-2.5 text-sm"
         >
-          <option value="add">
-            购买
-          </option>
-          <option value="gift">
-            赠送
-          </option>
-          <option value="consume">
-            消耗
-          </option>
+          <option value="add">购买</option>
+          <option value="gift">赠送</option>
+          <option value="consume">消耗</option>
         </select>
       </div>
 
@@ -34,7 +28,7 @@
           step="0.5"
           min="0.5"
           class="w-full rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 transition p-2.5 text-sm"
-        >
+        />
       </div>
 
       <div v-if="form.TransactionType === 'add'">
@@ -45,7 +39,7 @@
           min="0"
           step="0.01"
           class="w-full rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 transition p-2.5 text-sm"
-        >
+        />
       </div>
 
       <div>
@@ -61,7 +55,7 @@
           v-model="form.Note"
           type="text"
           class="w-full rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 transition p-2.5 text-sm"
-        >
+        />
       </div>
     </div>
   </Modal>

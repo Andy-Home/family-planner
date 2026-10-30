@@ -12,10 +12,7 @@
           <h2 class="text-xl font-bold">
             {{ title }}
           </h2>
-          <button
-            class="text-gray-400 hover:text-gray-600 text-2xl leading-none"
-            @click="close"
-          >
+          <button class="text-gray-400 hover:text-gray-600 text-2xl leading-none" @click="close">
             &times;
           </button>
         </div>

@@ -2,19 +2,9 @@
   <div class="max-w-2xl mx-auto space-y-4">
     <!-- 面包屑 -->
     <div class="flex items-center gap-2 text-sm text-gray-500">
-      <router-link
-        to="/"
-        class="hover:text-purple-600"
-      >
-        🏠 首页
-      </router-link>
+      <router-link to="/" class="hover:text-purple-600"> 🏠 首页 </router-link>
       <span>/</span>
-      <router-link
-        to="/courses"
-        class="hover:text-purple-600"
-      >
-        📚 课时管理
-      </router-link>
+      <router-link to="/courses" class="hover:text-purple-600"> 📚 课时管理 </router-link>
       <span>/</span>
       <span class="text-gray-700 font-medium">添加课程</span>
     </div>
@@ -24,10 +14,7 @@
         <span class="text-2xl">➕</span> 添加课程
       </h1>
 
-      <form
-        class="space-y-4"
-        @submit.prevent="handleSubmit"
-      >
+      <form class="space-y-4" @submit.prevent="handleSubmit">
         <!-- 课程类型 -->
         <div class="flex items-start gap-4">
           <label class="w-24 text-right text-sm font-medium text-gray-700 flex-shrink-0 pt-3">
@@ -72,14 +59,11 @@
             placeholder="例如：英语、击剑、游泳卡"
             class="flex-1 rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 p-2.5 text-sm"
             required
-          >
+          />
         </div>
 
         <!-- 课时卡：总课时 -->
-        <div
-          v-if="form.CourseType === 'hourly'"
-          class="flex items-center gap-4"
-        >
+        <div v-if="form.CourseType === 'hourly'" class="flex items-center gap-4">
           <label class="w-24 text-right text-sm font-medium text-gray-700 flex-shrink-0">
             总课时 <span class="text-red-500">*</span>
           </label>
@@ -90,7 +74,7 @@
             min="0.5"
             class="flex-1 rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 p-2.5 text-sm"
             required
-          >
+          />
         </div>
 
         <!-- 周期卡：开始/结束日期 -->
@@ -125,7 +109,7 @@
             min="0"
             class="flex-1 rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 p-2.5 text-sm"
             required
-          >
+          />
         </div>
 
         <!-- 课时卡：自动显示单价 -->
@@ -151,10 +135,7 @@
             >
               还没有孩子账号，请先到用户管理中添加
             </div>
-            <div
-              v-else
-              class="flex flex-wrap gap-2"
-            >
+            <div v-else class="flex flex-wrap gap-2">
               <button
                 v-for="c in childUsers"
                 :key="c.ID"
@@ -185,7 +166,7 @@
             v-model="form.Teacher"
             type="text"
             class="flex-1 rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 p-2.5 text-sm"
-          >
+          />
         </div>
 
         <!-- 地点 -->
@@ -197,7 +178,7 @@
             v-model="form.Location"
             type="text"
             class="flex-1 rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 p-2.5 text-sm"
-          >
+          />
         </div>
 
         <!-- 提交 -->
