@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { describeRepeatForm, validateRepeatForm, emptyRepeatForm } from '@/utils/repeat'
 
 describe('describeRepeatForm', () => {
-  it('简单类型返回固定文本', () => {
+  it('简单重复类型返回固定文案', () => {
     expect(describeRepeatForm({ ...emptyRepeatForm(), RepeatType: 'none' })).toBe('不重复')
     expect(describeRepeatForm({ ...emptyRepeatForm(), RepeatType: 'daily' })).toBe('每天')
     expect(describeRepeatForm({ ...emptyRepeatForm(), RepeatType: 'weekday' })).toBe(
@@ -13,13 +13,13 @@ describe('describeRepeatForm', () => {
     ).toBe('每 3 天')
   })
 
-  it('每周逻辑：无选择提示，有选择生成中文', () => {
+  it('每周：未选日期时提示，已选则生成中文列表', () => {
     expect(describeRepeatForm({ ...emptyRepeatForm(), RepeatType: 'weekly' })).toBe('请选择周几')
     const form = { ...emptyRepeatForm(), RepeatType: 'weekly', RepeatDaysOfWeek: '1,3,5' }
     expect(describeRepeatForm(form)).toBe('每周 周一、周三、周五')
   })
 
-  it('每月逻辑：无选择提示，有选择生成中文', () => {
+  it('每月：未选日期时提示，已选则生成"X号"列表', () => {
     expect(describeRepeatForm({ ...emptyRepeatForm(), RepeatType: 'monthly' })).toBe('请选择日期')
     const form = { ...emptyRepeatForm(), RepeatType: 'monthly', RepeatDaysOfMonth: '1,15' }
     expect(describeRepeatForm(form)).toBe('每月 1号、15号')
@@ -34,7 +34,7 @@ describe('validateRepeatForm', () => {
     ).toBeNull()
   })
 
-  it('不合法表单返回对应错误信息', () => {
+  it('不合法表单返回对应业务错误信息', () => {
     expect(
       validateRepeatForm({ ...emptyRepeatForm(), RepeatType: 'weekly', RepeatDaysOfWeek: '' }),
     ).toBe('请至少选择一周中的一天')
