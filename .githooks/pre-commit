@@ -64,13 +64,13 @@ if [ -n "$STAGED_FRONTEND" ]; then
   RELATIVE_FILES=$(echo "$STAGED_FRONTEND" | sed 's|^frontend/||')
 
   cd frontend
+  # prettier
+  pnpm exec prettier --write $RELATIVE_FILES >/dev/null 2>&1 || true
   # eslint --fix
   if ! pnpm exec eslint --fix $RELATIVE_FILES; then
     echo -e "${RED}❌ 前端 eslint 失败，请修复后再提交${NC}"
     exit 1
   fi
-  # prettier
-  pnpm exec prettier --write $RELATIVE_FILES >/dev/null 2>&1 || true
   cd ..
 
   # 重新 add 被格式化过的文件

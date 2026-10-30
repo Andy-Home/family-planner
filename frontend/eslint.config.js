@@ -2,7 +2,8 @@ import js from '@eslint/js'
 import pluginVue from 'eslint-plugin-vue'
 import tseslint from 'typescript-eslint'
 import vueParser from 'vue-eslint-parser'
-import globals from 'globals' // ⬅️ 新增
+import globals from 'globals'
+import eslintConfigPrettier from 'eslint-config-prettier'
 
 export default tseslint.config(
   {
@@ -21,22 +22,24 @@ export default tseslint.config(
         sourceType: 'module',
       },
       globals: {
-        ...globals.browser, // ⬅️ 注入浏览器全局变量
-        ...globals.node,    // ⬅️ 注入 Node 全局变量 (console, process 等)
+        ...globals.browser,
+        ...globals.node,
       },
     },
   },
   {
     rules: {
       'vue/multi-word-component-names': 'off',
-      'vue/require-default-prop': 'off', // 关掉 props 默认值警告（可选）
-      '@typescript-eslint/no-explicit-any': 'off', // 暂时关闭 any 警告，后续慢慢改
+      'vue/require-default-prop': 'off',
+      '@typescript-eslint/no-explicit-any': 'off',
       '@typescript-eslint/no-unused-vars': [
         'warn',
-        { argsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_' }, // 允许以 _ 开头的忽略变量和 catch(e)
+        { argsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_' },
       ],
-      'no-console': 'off', // 允许 console
+      'no-console': 'off',
       'no-empty': 'warn',
     },
-  }
+  },
+  // ⚠️ 必须放在最后：关闭所有与 Prettier 冲突的 ESLint 规则
+  eslintConfigPrettier,
 )
