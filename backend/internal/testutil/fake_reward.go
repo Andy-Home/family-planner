@@ -1,6 +1,10 @@
 package testutil
 
-import "family-planner/backend/internal/model"
+import (
+	"errors"
+
+	"family-planner/backend/internal/model"
+)
 
 // ============ FakePointRepo ============
 
@@ -104,8 +108,15 @@ func (f *FakeFragmentRepo) UpdateRule(rule *model.FragmentRule) error { return n
 
 func (f *FakeFragmentRepo) DeleteRule(familyID, id uint) error { return nil }
 
+// GetBalances 从 Logs 汇总每个碎片类型的余额（真实计算，不是空实现）
 func (f *FakeFragmentRepo) GetBalances(familyID, childUserID uint) (map[uint]int, error) {
-	return nil, nil
+	result := make(map[uint]int)
+	for _, l := range f.Logs {
+		if l.FamilyID == familyID && l.ChildUserID == childUserID {
+			result[l.FragmentTypeID] += l.Amount
+		}
+	}
+	return result, nil
 }
 
 func (f *FakeFragmentRepo) ListLogs(familyID, childUserID uint, typeID uint, limit int) ([]model.FragmentLog, error) {
@@ -114,28 +125,60 @@ func (f *FakeFragmentRepo) ListLogs(familyID, childUserID uint, typeID uint, lim
 
 // ============ FakePendingConsumptionRepo ============
 
-type FakePendingConsumptionRepo struct{}
-
-func (f *FakePendingConsumptionRepo) Create(p *model.PendingConsumption) error { return nil }
-
-func (f *FakePendingConsumptionRepo) FindByID(familyID, id uint) (*model.PendingConsumption, error) {
-	return nil, nil
+type FakePendingConsumptionRepo struct {
+	Records map[uint]*model.PendingConsumption
+	NextID  uint
 }
 
+func NewFakePendingConsumptionRepo() *FakePendingConsumptionRepo {
+	return &FakePendingConsumptionRepo{
+		Records: make(map[uint]*model.PendingConsumption),
+		NextID:  1,
+	}
+}
+
+// ensureInit 支持 `&FakePendingConsumptionRepo{}` 这种无字段初始化
+func (f *FakePendingConsumptionRepo) ensureInit() {
+	if f.Records == nil {
+		f.Records = make(map[uint]*model.PendingConsumption)
+		f.NextID = 1
+	}
+}
+
+func (f *FakePendingConsumptionRepo) Create(p *model.PendingConsumption) error {
+	f.ensureInit()
+	p.ID = f.NextID
+	f.NextID++
+	f.Records[p.ID] = p
+	return nil
+}
+
+func (f *FakePendingConsumptionRepo) FindByID(familyID, id uint) (*model.PendingConsumption, error) {
+	f.ensureInit()
+	p, ok := f.Records[id]
+	if !ok || p.FamilyID != familyID {
+		return nil, errors.New("not found")
+	}
+	return p, nil
+}
+
+func (f *FakePendingConsumptionRepo) Update(p *model.PendingConsumption) error {
+	f.ensureInit()
+	f.Records[p.ID] = p
+	return nil
+}
+
+// 其余方法保持空实现
 func (f *FakePendingConsumptionRepo) FindByTodoID(todoID uint) (*model.PendingConsumption, error) {
 	return nil, nil
 }
-
 func (f *FakePendingConsumptionRepo) ListPending(familyID uint) ([]model.PendingConsumption, error) {
 	return nil, nil
 }
-
 func (f *FakePendingConsumptionRepo) ListByStatus(familyID uint, status string) ([]model.PendingConsumption, error) {
 	return nil, nil
 }
-
-func (f *FakePendingConsumptionRepo) Update(p *model.PendingConsumption) error { return nil }
-
 func (f *FakePendingConsumptionRepo) DeleteByTodoID(todoID uint) error { return nil }
-
-func (f *FakePendingConsumptionRepo) CountPending(familyID uint) (int64, error) { return 0, nil }
+func (f *FakePendingConsumptionRepo) CountPending(familyID uint) (int64, error) {
+	return 0, nil
+}

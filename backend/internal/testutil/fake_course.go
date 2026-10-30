@@ -85,7 +85,18 @@ func (f *FakeCourseRepo) DeleteTransaction(id uint) error { return nil }
 func (f *FakeCourseRepo) RestoreTransaction(id uint) error { return nil }
 
 func (f *FakeCourseRepo) ConsumeHoursDirect(familyID, courseID uint, amount float64, note string, childUserID uint, transactionDate time.Time) error {
-	return nil
+	course, ok := f.Courses[courseID]
+	if !ok || course.FamilyID != familyID {
+		return errors.New("not found")
+	}
+	course.RemainingHours -= amount
+	return f.CreateTransaction(&model.CourseTransaction{
+		CourseID:        courseID,
+		ChangeAmount:    -amount,
+		TransactionType: "consume",
+		TransactionDate: transactionDate,
+		Note:            note,
+	})
 }
 
 func (f *FakeCourseRepo) HasVisitOnDate(courseID uint, date time.Time) (bool, error) {
