@@ -316,15 +316,20 @@ func (r *TodoRepo) UpdateTemplateFields(id uint, fields map[string]interface{}) 
 
 func (r *TodoRepo) DeleteTemplate(familyID, id uint) error {
 	return r.db.Transaction(func(tx *gorm.DB) error {
-		if err := tx.Where("family_id = ? AND template_id = ? AND completed = ?", familyID, id, false).
-			Delete(&model.Todo{}).Error; err != nil {
+		// 1. 未完成且未放弃的实例 → 软删除
+		if err := tx.Where(
+			"family_id = ? AND template_id = ? AND completed = ? AND abandoned = ?",
+			familyID, id, false, false,
+		).Delete(&model.Todo{}).Error; err != nil {
 			return err
 		}
+		// 2. 所有剩余实例（已完成 + 已放弃）→ 解绑 template_id，保留历史
 		if err := tx.Model(&model.Todo{}).
 			Where("family_id = ? AND template_id = ?", familyID, id).
 			Update("template_id", 0).Error; err != nil {
 			return err
 		}
+		// 3. 删除模板
 		return tx.Where("family_id = ?", familyID).Delete(&model.TodoTemplate{}, id).Error
 	})
 }
