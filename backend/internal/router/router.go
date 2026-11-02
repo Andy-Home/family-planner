@@ -70,7 +70,7 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 	approvalHandler := handler.NewApprovalHandler(pendingService, creditService)
 	rewardImageHandler := handler.NewRewardImageHandler(uploadDir)
 
-	//r.GET("/api/v1/public/uploads/*path", rewardImageHandler.Serve)
+	r.GET("/api/v1/public/uploads/*path", rewardImageHandler.Serve)
 
 	api := r.Group("/api/v1")
 	{

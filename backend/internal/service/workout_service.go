@@ -2,12 +2,12 @@ package service
 
 import (
 	"errors"
-	"time"
 
 	"family-planner/backend/internal/domain/workout"
 	"family-planner/backend/internal/dto"
 	"family-planner/backend/internal/model"
 	"family-planner/backend/internal/service/contract"
+	"family-planner/backend/internal/util"
 )
 
 type WorkoutService struct{ repo contract.WorkoutRepository }
@@ -17,7 +17,7 @@ func NewWorkoutService(repo contract.WorkoutRepository) *WorkoutService {
 }
 
 func (s *WorkoutService) CreateSession(familyID, userID uint, req dto.CreateWorkoutReq) (*model.WorkoutSession, error) {
-	date, err := time.Parse("2006-01-02", req.Date)
+	date, err := util.ParseDate(req.Date)
 	if err != nil {
 		return nil, errors.New("日期格式错误")
 	}
@@ -69,7 +69,7 @@ func (s *WorkoutService) UpdateSession(familyID, id uint, req dto.UpdateWorkoutR
 		return errors.New("记录不存在")
 	}
 
-	date, err := time.Parse("2006-01-02", req.Date)
+	date, err := util.ParseDate(req.Date)
 	if err != nil {
 		return errors.New("日期格式错误")
 	}
