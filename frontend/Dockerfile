@@ -1,7 +1,14 @@
-FROM node:20-alpine AS builder
+FROM node:22-alpine AS builder
 WORKDIR /app
+
+# 装 pnpm（版本与本地一致）
+RUN npm install -g pnpm@9
+
+# 先只拷依赖清单，利用 Docker layer cache
 COPY package.json pnpm-lock.yaml ./
-RUN npm install -g pnpm@9 && pnpm install --frozen-lockfile
+RUN pnpm install --frozen-lockfile
+
+# 再拷源码并构建
 COPY . .
 RUN pnpm build
 
