@@ -9,6 +9,20 @@
           : 'bg-white border-gray-100 hover:border-purple-200 hover:shadow-sm',
     ]"
   >
+    <!-- 批量模式复选框 -->
+    <div
+      v-if="showCheckbox"
+      class="flex-shrink-0 flex items-center justify-center w-5 h-5 mt-0.5 mr-1"
+    >
+      <input
+        type="checkbox"
+        :checked="isChecked"
+        class="w-4 h-4 rounded border-gray-300 text-purple-600 focus:ring-purple-500 cursor-pointer"
+        @change="$emit('check', todo.ID)"
+        @click.stop
+      />
+    </div>
+
     <!-- 复选框 -->
     <button
       :disabled="todo.Abandoned"
@@ -227,6 +241,8 @@ const props = withDefaults(
     currentUserId: number
     familyUsers?: User[]
     hideAssignee?: boolean
+    showCheckbox?: boolean
+    isChecked?: boolean
   }>(),
   {
     hideAssignee: false,
@@ -241,6 +257,7 @@ const emit = defineEmits<{
   (e: 'postpone', todo: Todo): void
   (e: 'abandon', todo: Todo): void
   (e: 'unabandon', todo: Todo): void
+  (e: 'check', id: number): void
 }>()
 
 const priority = computed(() => getPriorityInfo(props.todo.Priority))

@@ -77,6 +77,10 @@
 
     <div :class="isAuthPage ? '' : 'w-full px-4 sm:px-6 lg:px-8 py-6'">
       <router-view v-slot="{ Component }">
+        <!-- 缓存特定的页面，例如 TodoHome 和 WorkoutTrend -->
+        <keep-alive :include="['TodoHome', 'WorkoutTrend']">
+          <component :is="Component" :key="route.path" />
+        </keep-alive>
         <Transition
           mode="out-in"
           enter-active-class="transition duration-200 ease-out"
@@ -86,7 +90,6 @@
           leave-from-class="opacity-100"
           leave-to-class="opacity-0"
         >
-          <component :is="Component" :key="$route.fullPath" />
         </Transition>
       </router-view>
     </div>

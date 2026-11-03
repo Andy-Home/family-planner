@@ -1,5 +1,5 @@
 <template>
-  <div class="w-full space-y-4">
+  <div class="w-full space-y-4 pb-20">
     <!-- 面包屑 + 工具入口 -->
     <div class="flex items-center justify-between flex-wrap gap-3">
       <div class="flex items-center gap-2 text-sm text-gray-500">
@@ -9,6 +9,18 @@
       </div>
 
       <div class="flex items-center gap-1.5">
+        <button
+          v-if="hasOverdue"
+          :class="[
+            'text-xs px-3 py-1.5 rounded-lg border transition',
+            bulkMode
+              ? 'bg-purple-600 text-white border-purple-600 shadow-sm'
+              : 'bg-white border-gray-200 text-gray-600 hover:border-purple-300 hover:text-purple-600',
+          ]"
+          @click="toggleBulkMode"
+        >
+          {{ bulkMode ? '✕ 取消批量' : '☑️ 批量顺延' }}
+        </button>
         <router-link
           v-if="auth.user?.Role !== 'child'"
           to="/todos/categories"
@@ -70,8 +82,15 @@
         <template v-else>
           <!-- 我的逾期 -->
           <div v-if="todayBucket.myOverdue.length > 0">
-            <div class="text-xs text-red-500 font-medium mb-2">
+            <div class="text-xs text-red-500 font-medium mb-2 flex items-center gap-2">
               ⚠️ 逾期（{{ todayBucket.myOverdue.length }}）
+              <button
+                v-if="bulkMode"
+                class="text-[10px] bg-red-100 px-1.5 py-0.5 rounded text-red-600"
+                @click="selectAllOverdue"
+              >
+                全选逾期
+              </button>
             </div>
             <div class="space-y-2">
               <TodoItem
@@ -80,6 +99,9 @@
                 :todo="todo"
                 :current-user-id="currentUserId"
                 :family-users="familyUsers"
+                :show-checkbox="bulkMode"
+                :is-checked="selectedIds.has(todo.ID)"
+                @check="toggleSelect(todo.ID)"
                 @view="goDetail"
                 @edit="goEdit"
                 @toggle="handleToggle"
@@ -109,6 +131,9 @@
                 :todo="todo"
                 :current-user-id="currentUserId"
                 :family-users="familyUsers"
+                :show-checkbox="bulkMode"
+                :is-checked="selectedIds.has(todo.ID)"
+                @check="toggleSelect(todo.ID)"
                 @view="goDetail"
                 @edit="goEdit"
                 @toggle="handleToggle"
@@ -127,6 +152,11 @@
             :total-count="todayBucket.assignedOutOverdueCount"
             :current-user-id="currentUserId"
             :family-users="familyUsers"
+            :bulk-mode="bulkMode"
+            :selected-ids="selectedIds"
+            show-select-all
+            @select-all="selectAllAssignedOutOverdue"
+            @check="toggleSelect"
             @view="goDetail"
             @edit="goEdit"
             @toggle="handleToggle"
@@ -143,6 +173,9 @@
             :total-count="todayBucket.assignedOutTodayCount"
             :current-user-id="currentUserId"
             :family-users="familyUsers"
+            :bulk-mode="bulkMode"
+            :selected-ids="selectedIds"
+            @check="toggleSelect"
             @view="goDetail"
             @edit="goEdit"
             @toggle="handleToggle"
@@ -151,7 +184,7 @@
             @abandon="handleAbandon"
           />
         </template>
-        <!-- ===== 今日已处理（新增）===== -->
+        <!-- 今日已处理（折叠） -->
         <div
           v-if="todayBucket.processedTodayCount > 0"
           class="border-t border-dashed border-gray-200 mt-3 pt-3"
@@ -388,11 +421,38 @@
         📋 查看全部待办 →
       </router-link>
     </div>
+
+    <!-- 批量操作悬浮栏 -->
+    <Transition
+      enter-active-class="transition transform duration-200 ease-out"
+      enter-from-class="translate-y-10 opacity-0"
+      enter-to-class="translate-y-0 opacity-100"
+      leave-active-class="transition transform duration-150 ease-in"
+      leave-from-class="translate-y-0 opacity-100"
+      leave-to-class="translate-y-10 opacity-0"
+    >
+      <div
+        v-if="bulkMode"
+        class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-gray-900 text-white rounded-full shadow-2xl px-6 py-3 flex items-center gap-6 z-50"
+      >
+        <div class="text-sm">
+          已选 <span class="font-bold text-purple-400">{{ selectedIds.size }}</span> 项
+        </div>
+        <div class="w-px h-6 bg-gray-700"></div>
+        <button
+          :disabled="selectedIds.size === 0 || batching"
+          class="text-sm font-medium bg-purple-600 hover:bg-purple-500 disabled:opacity-50 disabled:cursor-not-allowed px-4 py-1.5 rounded-full transition flex items-center gap-1"
+          @click="handleBatchPostpone"
+        >
+          {{ batching ? '处理中...' : '📅 顺延到今天' }}
+        </button>
+      </div>
+    </Transition>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onActivated, onDeactivated } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useTodoStore } from '@/stores/todo'
@@ -418,7 +478,82 @@ const quickTitle = ref('')
 // 今日已完成折叠状态
 const showTodayCompleted = ref(false)
 
+// 批量操作相关状态
+const bulkMode = ref(false)
+const selectedIds = ref<Set<number>>(new Set())
+const batching = ref(false)
+
 const currentUserId = computed(() => auth.user?.ID || 0)
+
+// 是否有逾期任务（决定是否显示批量按钮）
+const hasOverdue = computed(() => {
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  return store.todos.some(
+    (t) => !t.Completed && !t.Abandoned && t.DueDate && new Date(t.DueDate) < today,
+  )
+})
+
+// 切换批量模式
+function toggleBulkMode() {
+  bulkMode.value = !bulkMode.value
+  if (!bulkMode.value) {
+    selectedIds.value.clear()
+  }
+}
+
+// 选择/取消选择
+function toggleSelect(id: number) {
+  if (selectedIds.value.has(id)) {
+    selectedIds.value.delete(id)
+  } else {
+    selectedIds.value.add(id)
+  }
+}
+
+// 一键全选逾期
+function selectAllOverdue() {
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  store.todos.forEach((t) => {
+    if (!t.Completed && !t.Abandoned && t.DueDate && new Date(t.DueDate) < today) {
+      selectedIds.value.add(t.ID)
+    }
+  })
+}
+
+// 仅全选「分配出去的逾期」
+function selectAllAssignedOutOverdue() {
+  todayBucket.value.assignedOutOverdue.forEach((group) => {
+    group.todos.forEach((todo) => {
+      selectedIds.value.add(todo.ID)
+    })
+  })
+}
+
+// 批量顺延
+async function handleBatchPostpone() {
+  if (selectedIds.value.size === 0) return
+  batching.value = true
+  try {
+    const today = new Date()
+    today.setHours(12, 0, 0, 0)
+    const isoStr = today.toISOString()
+
+    // 并发请求
+    await Promise.all(
+      Array.from(selectedIds.value).map((id) => store.updateTodo(id, { DueDate: isoStr })),
+    )
+    toast.success(`已批量顺延 ${selectedIds.value.size} 项任务`)
+    selectedIds.value.clear()
+    bulkMode.value = false
+    await loadAll()
+  } catch (e: any) {
+    toast.error('批量操作失败：' + (e.message || '未知错误'))
+  } finally {
+    batching.value = false
+  }
+}
 
 // ============ 基础拆分 ============
 
@@ -712,5 +847,14 @@ async function handleQuickAdd() {
 onMounted(async () => {
   await Promise.all([loadAll(), loadFamilyUsers()])
   await loadMyReward()
+})
+
+let scrollY = 0
+onDeactivated(() => {
+  scrollY = window.scrollY
+})
+onActivated(() => {
+  loadAll()
+  window.scrollTo(0, scrollY)
 })
 </script>

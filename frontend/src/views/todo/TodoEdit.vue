@@ -1,395 +1,455 @@
 <template>
-  <div class="w-full max-w-3xl mx-auto space-y-4">
+  <div class="w-full max-w-3xl mx-auto space-y-4 pb-12">
     <!-- 面包屑 -->
     <div class="flex items-center gap-2 text-sm text-gray-500">
-      <router-link to="/" class="hover:text-purple-600"> 🏠 首页 </router-link>
+      <router-link to="/" class="hover:text-purple-600 transition">🏠 首页</router-link>
       <span>/</span>
-      <router-link to="/todos" class="hover:text-purple-600"> 📝 待办事项 </router-link>
+      <router-link to="/todos" class="hover:text-purple-600 transition">📝 待办事项</router-link>
       <span>/</span>
-      <span class="text-gray-700 font-medium">{{ isNew ? '新建' : '编辑' }}</span>
+      <span class="text-gray-800 font-medium">{{ isNew ? '新建待办' : '编辑待办' }}</span>
     </div>
 
     <!-- 加载中 -->
-    <div v-if="loading" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
-      <div class="animate-pulse space-y-3">
-        <div class="h-6 bg-gray-200 rounded w-1/2" />
-        <div class="h-3 bg-gray-100 rounded w-full" />
+    <div v-if="loading" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
+      <div class="animate-pulse space-y-4">
+        <div class="h-8 bg-gray-100 rounded-lg w-1/3" />
+        <div class="h-24 bg-gray-50 rounded-xl w-full" />
       </div>
     </div>
 
-    <!-- 表单 -->
-    <div v-else class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 space-y-5">
-      <!-- 标题 -->
-      <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">
-          标题 <span class="text-red-500">*</span>
-        </label>
-        <input
-          v-model="form.Title"
-          type="text"
-          placeholder="要做什么？"
-          class="w-full rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 p-3 text-base"
-        />
-      </div>
+    <!-- 主体表单 -->
+    <div v-else class="space-y-4">
+      <!-- 卡片 1：核心信息 -->
+      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 sm:p-8 space-y-5">
+        <!-- 标题 -->
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-2"
+            >标题 <span class="text-red-500">*</span></label
+          >
+          <input
+            v-model="form.Title"
+            type="text"
+            placeholder="准备做点什么？"
+            class="w-full text-xl sm:text-2xl font-bold text-gray-800 placeholder-gray-300 rounded-xl border border-transparent bg-gray-50/50 hover:bg-gray-50 focus:bg-white focus:border-purple-400 focus:ring-4 focus:ring-purple-100 px-4 py-3 transition-all"
+            autofocus
+          />
+          <p v-if="!isNew" class="text-xs text-gray-400 mt-2">修改标题后，点击下方的保存按钮生效</p>
+        </div>
 
-      <!-- 描述 -->
-      <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">描述</label>
-        <textarea
-          v-model="form.Description"
-          rows="4"
-          placeholder="补充说明（可选）"
-          class="w-full rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 p-3 text-base"
-        />
-      </div>
+        <!-- 描述 -->
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-2">描述</label>
+          <textarea
+            v-model="form.Description"
+            rows="3"
+            placeholder="补充说明（可选）..."
+            class="w-full rounded-xl border border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-100 p-3.5 text-sm text-gray-700 placeholder-gray-400 transition-all resize-none"
+          />
+        </div>
 
-      <!-- ============ 子任务：有内容时才显示 label ============ -->
-      <div class="flex items-start gap-4">
-        <label
-          v-if="normalItems.length > 0"
-          class="w-20 text-right text-sm font-medium text-gray-700 flex-shrink-0 pt-2"
-        >
-          子任务
-        </label>
-        <div class="flex-1 space-y-2">
-          <div v-if="normalItems.length > 0" class="space-y-1.5 mb-2">
+        <!-- 子任务区 -->
+        <div class="flex items-start gap-3 pt-2">
+          <div class="flex-1 space-y-3">
+            <div v-if="normalItems.length > 0" class="space-y-2">
+              <div
+                v-for="(item, idx) in normalItems"
+                :key="idx"
+                class="group flex items-center gap-3 p-2.5 bg-gray-50 hover:bg-gray-100/80 rounded-xl transition-colors border border-transparent hover:border-gray-200"
+              >
+                <div
+                  class="w-1.5 h-1.5 rounded-full bg-gray-300 group-hover:bg-purple-400 transition-colors flex-shrink-0"
+                />
+                <input
+                  v-model="item.Title"
+                  type="text"
+                  class="flex-1 bg-transparent text-sm text-gray-700 focus:outline-none"
+                />
+                <button
+                  class="text-gray-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all text-sm px-1"
+                  title="删除子任务"
+                  @click="normalItems.splice(idx, 1)"
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+
             <div
-              v-for="(item, idx) in normalItems"
-              :key="idx"
-              class="flex items-center gap-2 p-2 bg-gray-50 rounded-lg"
+              v-if="isAddingItem"
+              class="flex items-center gap-2 bg-purple-50/50 p-2 rounded-xl border border-purple-100"
             >
               <input
-                v-model="item.Title"
+                v-model="newItemTitle"
                 type="text"
-                class="flex-1 bg-transparent border-b border-gray-200 text-sm focus:outline-none focus:border-purple-400 p-1"
+                placeholder="输入子任务内容，回车确认"
+                class="flex-1 rounded-lg border-gray-200 p-2 text-sm focus:border-purple-400 focus:ring-1 focus:ring-purple-200 bg-white"
+                @keyup.enter="addNormalItem"
               />
               <button
-                class="text-red-400 hover:text-red-600 text-sm px-2"
-                @click="normalItems.splice(idx, 1)"
+                type="button"
+                class="px-3 py-2 rounded-lg bg-purple-600 text-white text-sm hover:bg-purple-700 transition shadow-sm"
+                @click="addNormalItem"
               >
-                ✕
+                添加
+              </button>
+              <button
+                type="button"
+                class="px-3 py-2 rounded-lg bg-white text-gray-600 text-sm border border-gray-200 hover:bg-gray-50 transition"
+                @click="cancelAddItem"
+              >
+                取消
               </button>
             </div>
-          </div>
-
-          <div v-if="isAddingItem" class="flex items-center gap-2">
-            <input
-              v-model="newItemTitle"
-              type="text"
-              placeholder="输入子任务内容，回车确认"
-              class="flex-1 rounded-xl border-gray-200 p-2.5 text-sm focus:border-purple-400 focus:ring-2 focus:ring-purple-200"
-              @keyup.enter="addNormalItem"
-            />
             <button
+              v-else
               type="button"
-              class="px-4 py-2.5 rounded-xl bg-purple-600 text-white text-sm hover:bg-purple-700 transition"
-              @click="addNormalItem"
+              class="text-sm font-medium text-purple-600 hover:text-purple-800 flex items-center gap-1.5 py-1 px-2 -ml-2 rounded-lg hover:bg-purple-50 transition-colors"
+              @click="isAddingItem = true"
             >
-              添加
-            </button>
-            <button
-              type="button"
-              class="px-4 py-2.5 rounded-xl bg-gray-100 text-gray-700 text-sm hover:bg-gray-200 transition"
-              @click="cancelAddItem"
-            >
-              取消
-            </button>
-          </div>
-          <button
-            v-else
-            type="button"
-            class="text-sm font-medium text-purple-600 hover:text-purple-700 flex items-center gap-1 py-1"
-            @click="isAddingItem = true"
-          >
-            ➕ 新建子任务
-          </button>
-        </div>
-      </div>
-
-      <!-- ============ 优先级（自定义下拉）+ 分配给 ============ -->
-      <div class="flex flex-col sm:flex-row gap-4">
-        <!-- 优先级：自定义下拉，触发按钮跟随颜色，选项各自颜色 -->
-        <div class="flex-1">
-          <label class="block text-sm font-medium text-gray-700 mb-1">优先级</label>
-          <div ref="priorityDropdownRef" class="relative">
-            <!-- 触发按钮 -->
-            <button
-              type="button"
-              :class="[
-                'w-full rounded-xl border-2 pl-8 pr-8 p-2.5 text-sm text-left flex items-center transition',
-                currentPriority.borderClass,
-                currentPriority.textClass,
-                currentPriority.bgClass,
-              ]"
-              @click="priorityOpen = !priorityOpen"
-            >
-              <span
-                class="absolute left-3 top-1/2 -translate-y-1/2 w-3 h-3 rounded-full pointer-events-none"
-                :style="{ backgroundColor: currentPriority.color }"
-              />
-              <span class="flex-1">{{ currentPriority.name }}</span>
-              <svg
-                :class="[
-                  'absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none transition-transform',
-                  priorityOpen ? 'rotate-180' : '',
-                ]"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
                   stroke-linecap="round"
                   stroke-linejoin="round"
                   stroke-width="2"
-                  d="M19 9l-7 7-7-7"
+                  d="M12 4v16m8-8H4"
                 />
               </svg>
+              添加子任务
             </button>
+          </div>
+        </div>
+      </div>
 
-            <!-- 下拉列表：每个选项有自己的颜色 -->
-            <Transition
-              enter-active-class="transition ease-out duration-100"
-              enter-from-class="opacity-0 -translate-y-1"
-              enter-to-class="opacity-100 translate-y-0"
-              leave-active-class="transition ease-in duration-75"
-              leave-from-class="opacity-100 translate-y-0"
-              leave-to-class="opacity-0 -translate-y-1"
-            >
-              <div
-                v-if="priorityOpen"
-                class="absolute z-20 mt-1 w-full bg-white rounded-xl shadow-lg border border-gray-200 py-1 overflow-hidden"
+      <!-- 卡片 2：分类与标签 -->
+      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 sm:p-8 space-y-5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <!-- 优先级 (自定义下拉) -->
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1.5">优先级</label>
+            <div ref="priorityDropdownRef" class="relative">
+              <button
+                type="button"
+                :class="[
+                  'w-full rounded-xl border-2 pl-9 pr-8 p-2.5 text-sm text-left flex items-center transition-all',
+                  currentPriority.borderClass,
+                  currentPriority.textClass,
+                  currentPriority.bgClass,
+                ]"
+                @click="priorityOpen = !priorityOpen"
               >
-                <button
-                  v-for="p in PRIORITIES"
-                  :key="p.value"
-                  type="button"
+                <span
+                  class="absolute left-3.5 top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full pointer-events-none"
+                  :style="{ backgroundColor: currentPriority.color }"
+                />
+                <span class="flex-1 font-medium">{{ currentPriority.name }}</span>
+                <svg
                   :class="[
-                    'w-full px-3 py-2 text-sm text-left flex items-center gap-2 hover:bg-gray-50 transition',
-                    form.Priority === p.value ? 'bg-gray-50 font-medium' : '',
+                    'absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none transition-transform duration-200',
+                    priorityOpen ? 'rotate-180' : '',
                   ]"
-                  @click="selectPriority(p.value)"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
                 >
-                  <span
-                    class="w-3 h-3 rounded-full flex-shrink-0"
-                    :style="{ backgroundColor: p.color }"
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M19 9l-7 7-7-7"
                   />
-                  <span :class="p.textClass">{{ p.name }}</span>
-                  <svg
-                    v-if="form.Priority === p.value"
-                    class="ml-auto w-4 h-4 text-purple-600"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
+                </svg>
+              </button>
+
+              <Transition
+                enter-active-class="transition ease-out duration-100"
+                enter-from-class="opacity-0 -translate-y-1"
+                enter-to-class="opacity-100 translate-y-0"
+                leave-active-class="transition ease-in duration-75"
+                leave-from-class="opacity-100 translate-y-0"
+                leave-to-class="opacity-0 -translate-y-1"
+              >
+                <div
+                  v-if="priorityOpen"
+                  class="absolute z-20 mt-1 w-full bg-white rounded-xl shadow-lg border border-gray-200 py-1.5 overflow-hidden"
+                >
+                  <button
+                    v-for="p in PRIORITIES"
+                    :key="p.value"
+                    type="button"
+                    :class="[
+                      'w-full px-4 py-2.5 text-sm text-left flex items-center gap-3 hover:bg-gray-50 transition-colors',
+                      form.Priority === p.value ? 'bg-gray-50' : '',
+                    ]"
+                    @click="selectPriority(p.value)"
                   >
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="2"
-                      d="M5 13l4 4L19 7"
+                    <span
+                      class="w-2.5 h-2.5 rounded-full flex-shrink-0"
+                      :style="{ backgroundColor: p.color }"
                     />
-                  </svg>
-                </button>
-              </div>
-            </Transition>
+                    <span :class="['font-medium', p.textClass]">{{ p.name }}</span>
+                    <svg
+                      v-if="form.Priority === p.value"
+                      class="ml-auto w-4 h-4 text-purple-600"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M5 13l4 4L19 7"
+                      />
+                    </svg>
+                  </button>
+                </div>
+              </Transition>
+            </div>
+          </div>
+
+          <!-- 分类 -->
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1.5">分类</label>
+            <select
+              v-model.number="form.CategoryID"
+              class="w-full rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-100 p-2.5 text-sm text-gray-700"
+            >
+              <option :value="0">无分类</option>
+              <option v-for="c in sortedCategories" :key="c.ID" :value="c.ID">
+                {{ c.Icon }} {{ c.Name }}
+              </option>
+            </select>
+          </div>
+
+          <!-- 截止日期 -->
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1.5">截止日期</label>
+            <DatePicker v-model="form.DueDate" />
+          </div>
+
+          <!-- 分配给 -->
+          <div v-if="auth.user?.Role !== 'child'">
+            <label class="block text-sm font-medium text-gray-700 mb-1.5">分配给</label>
+            <select
+              v-model.number="form.AssigneeID"
+              class="w-full rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-100 p-2.5 text-sm text-gray-700"
+            >
+              <option v-for="u in assignableUsers" :key="u.ID" :value="u.ID">
+                {{ u.DisplayName }} {{ u.ID === currentUserId ? '（我自己）' : '' }}
+              </option>
+            </select>
           </div>
         </div>
 
-        <!-- 分配给 -->
-        <div v-if="auth.user?.Role !== 'child'" class="flex-1">
-          <label class="block text-sm font-medium text-gray-700 mb-1">分配给</label>
-          <select
-            v-model.number="form.AssigneeID"
-            class="w-full rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 p-2.5 text-sm"
-          >
-            <option v-for="u in assignableUsers" :key="u.ID" :value="u.ID">
-              {{ u.DisplayName }} {{ u.ID === currentUserId ? '（我自己）' : '' }}
-            </option>
-          </select>
+        <!-- 标签 -->
+        <div class="pt-2">
+          <label class="block text-sm font-medium text-gray-700 mb-2">标签</label>
+          <div v-if="store.tags.length === 0" class="text-xs text-gray-400 py-1">
+            暂无标签，可在「标签管理」中创建
+          </div>
+          <div v-else class="flex flex-wrap gap-2">
+            <button
+              v-for="tag in store.tags"
+              :key="tag.ID"
+              type="button"
+              :class="[
+                'text-xs px-3 py-1.5 rounded-full border transition-all duration-200',
+                form.TagIDs.includes(tag.ID)
+                  ? 'border-transparent text-white shadow-sm font-medium'
+                  : 'border-gray-200 text-gray-600 hover:border-gray-300 bg-white',
+              ]"
+              :style="
+                form.TagIDs.includes(tag.ID) ? { backgroundColor: tag.Color || '#636e72' } : {}
+              "
+              @click="toggleTag(tag.ID)"
+            >
+              #{{ tag.Name }}
+            </button>
+          </div>
         </div>
       </div>
 
-      <!-- 分类 + 截止日期 -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">分类</label>
-          <select
-            v-model.number="form.CategoryID"
-            class="w-full rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 p-2.5 text-sm"
-          >
-            <option :value="0">无分类</option>
-            <option v-for="c in sortedCategories" :key="c.ID" :value="c.ID">
-              {{ c.Icon }} {{ c.Name }}
-            </option>
-          </select>
-        </div>
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">截止日期</label>
-          <DatePicker v-model="form.DueDate" />
-        </div>
-      </div>
-
-      <!-- 标签 -->
-      <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">
-          标签 <span class="text-xs font-normal text-gray-400">（点击选择）</span>
-        </label>
-        <div v-if="store.tags.length === 0" class="text-xs text-gray-400 py-1">
-          暂无标签，可在「标签管理」中创建
-        </div>
-        <div v-else class="flex flex-wrap gap-1.5">
-          <button
-            v-for="tag in store.tags"
-            :key="tag.ID"
-            type="button"
-            :class="[
-              'text-xs px-2.5 py-1 rounded-full border transition',
-              form.TagIDs.includes(tag.ID)
-                ? 'border-transparent text-white'
-                : 'border-gray-200 text-gray-600 hover:border-gray-300',
-            ]"
-            :style="form.TagIDs.includes(tag.ID) ? { backgroundColor: tag.Color || '#636e72' } : {}"
-            @click="toggleTag(tag.ID)"
-          >
-            #{{ tag.Name }}
-          </button>
-        </div>
-      </div>
-
-      <!-- ============ 高级设置（折叠低频选项） ============ -->
-      <div class="border-t border-gray-100 pt-4">
+      <!-- 卡片 3：高级设置 -->
+      <div
+        class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden transition-all duration-300"
+      >
         <button
           type="button"
-          class="w-full flex items-center gap-2 text-sm font-medium text-gray-600 hover:text-purple-600 transition text-left"
+          class="w-full flex items-center gap-3 p-5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors text-left"
           @click="showAdvanced = !showAdvanced"
         >
-          <svg
-            :class="['w-4 h-4 transition-transform', showAdvanced ? 'rotate-90' : '']"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M9 5l7 7-7 7"
-            />
-          </svg>
-          <span>⚙️ 高级设置</span>
-          <span class="text-xs font-normal text-gray-400"> （重复任务、完成积分、课程联动） </span>
-          <!-- 已启用时的徽标提示 -->
+          <div class="p-1.5 bg-gray-100 rounded-lg text-gray-500">
+            <svg
+              :class="[
+                'w-4 h-4 transition-transform duration-200',
+                showAdvanced ? 'rotate-90' : '',
+              ]"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M9 5l7 7-7 7"
+              />
+            </svg>
+          </div>
+          <span>高级设置</span>
+          <span class="text-xs font-normal text-gray-400">（重复任务、完成积分、课程联动）</span>
           <span
             v-if="advancedActive"
-            class="ml-auto text-xs px-2 py-0.5 rounded-full bg-purple-100 text-purple-700 font-medium"
+            class="ml-auto text-xs px-2.5 py-1 rounded-full bg-purple-100 text-purple-700 font-medium"
           >
             已启用
           </span>
         </button>
 
-        <div v-show="showAdvanced" class="mt-4 pl-4 border-l-2 border-gray-100 space-y-5">
+        <div
+          v-show="showAdvanced"
+          class="px-5 pb-5 pt-2 sm:px-8 sm:pb-8 border-t border-gray-50 space-y-6"
+        >
           <!-- 重复 -->
           <div v-if="canEditRepeat">
             <RepeatPicker v-model="repeatForm" />
           </div>
           <div
             v-else-if="todo?.Template"
-            class="p-3 bg-purple-50 rounded-xl border border-purple-100 text-xs text-purple-700"
+            class="p-3.5 bg-purple-50 rounded-xl border border-purple-100 text-sm text-purple-700"
           >
             🔁 当前重复规则：{{ repeatLabel }}
-            <div class="mt-1 text-purple-500">只有重复任务的最后一次可以修改规则</div>
+            <div class="mt-1 text-xs text-purple-500">只有重复任务的最后一次可以修改规则</div>
           </div>
 
-          <!-- 完成积分 -->
-          <div v-if="auth.user?.Role === 'admin'">
-            <label class="block text-sm font-medium text-gray-700 mb-1">
-              完成积分
-              <span class="text-xs font-normal text-gray-400">（完成此待办获得的积分）</span>
-            </label>
-            <input
-              v-model.number="form.PointsPerCompletion"
-              type="number"
-              min="0"
-              class="w-full rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 p-2.5 text-sm"
-            />
-          </div>
-          <div v-else class="text-xs text-gray-400 p-2 bg-gray-50 rounded-lg">
-            💡 完成此待办可获得 {{ form.PointsPerCompletion }} 积分
-          </div>
-
-          <!-- 课程待办 -->
-          <div>
-            <label class="flex items-center gap-2 cursor-pointer">
-              <input v-model="form.IsCourseTask" type="checkbox" class="rounded" />
-              <span class="text-sm font-medium text-gray-700">🎓 这是课程待办</span>
-            </label>
-            <p class="text-xs text-gray-400 mt-1 ml-6">完成后会生成待确认的课时消耗记录</p>
-
-            <div v-if="form.IsCourseTask" class="mt-3 ml-6 space-y-3">
-              <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">关联课程</label>
-                <select
-                  v-model.number="form.LinkedCourseID"
-                  :disabled="!form.AssigneeID || courses.length === 0"
-                  class="w-full rounded-xl border-gray-200 p-2.5 text-sm disabled:bg-gray-50 disabled:cursor-not-allowed"
-                >
-                  <option :value="0">
-                    {{
-                      !form.AssigneeID
-                        ? '请先选择"分配给"'
-                        : courses.length === 0
-                          ? '该孩子暂无课程'
-                          : '请选择'
-                    }}
-                  </option>
-                  <option v-for="c in courses" :key="c.ID" :value="c.ID">
-                    {{ c.CourseName }}（剩余 {{ c.RemainingHours }} 课时）
-                  </option>
-                </select>
-                <p v-if="!form.AssigneeID" class="text-xs text-gray-400 mt-1">
-                  请先在上方选择"分配给"哪个孩子
-                </p>
-                <p v-else-if="courses.length === 0" class="text-xs text-gray-400 mt-1">
-                  该孩子还没有任何课程，请先到课时管理中添加
-                </p>
-              </div>
-              <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">默认备注</label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+            <!-- 完成积分 -->
+            <div>
+              <div v-if="auth.user?.Role === 'admin'">
+                <label class="block text-sm font-medium text-gray-700 mb-1.5">
+                  完成积分
+                  <span class="text-xs font-normal text-gray-400">（完成此待办获得的积分）</span>
+                </label>
                 <input
-                  v-model="form.DefaultNote"
-                  type="text"
-                  placeholder="如：画画课"
-                  class="w-full rounded-xl border-gray-200 p-2.5 text-sm"
+                  v-model.number="form.PointsPerCompletion"
+                  type="number"
+                  min="0"
+                  class="w-full rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-100 p-2.5 text-sm"
                 />
               </div>
+              <div v-else class="text-xs text-gray-500 p-3 bg-gray-50 rounded-xl mt-6">
+                💡 完成此待办可获得
+                <span class="font-bold text-purple-600">{{ form.PointsPerCompletion }}</span> 积分
+              </div>
+            </div>
+
+            <!-- 课程待办开关 -->
+            <div>
+              <label class="flex items-center gap-2 cursor-pointer mt-1 sm:mt-7">
+                <input
+                  v-model="form.IsCourseTask"
+                  type="checkbox"
+                  class="rounded text-purple-600 focus:ring-purple-500 w-4 h-4"
+                />
+                <span class="text-sm font-medium text-gray-700">🎓 这是课程待办</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- 课程联动详情 -->
+          <div
+            v-if="form.IsCourseTask"
+            class="mt-2 p-4 bg-gray-50 rounded-xl border border-gray-100 space-y-4"
+          >
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1.5">关联课程</label>
+              <select
+                v-model.number="form.LinkedCourseID"
+                :disabled="!form.AssigneeID || courses.length === 0"
+                class="w-full rounded-xl border-gray-200 p-2.5 text-sm disabled:bg-gray-100 disabled:text-gray-400 disabled:cursor-not-allowed"
+              >
+                <option :value="0">
+                  {{
+                    !form.AssigneeID
+                      ? '请先选择"分配给"'
+                      : courses.length === 0
+                        ? '该孩子暂无课程'
+                        : '请选择课程'
+                  }}
+                </option>
+                <option v-for="c in courses" :key="c.ID" :value="c.ID">
+                  {{ c.CourseName }}（剩余 {{ c.RemainingHours }} 课时）
+                </option>
+              </select>
+              <p v-if="!form.AssigneeID" class="text-xs text-red-400 mt-1.5 ml-1">
+                请先在上方选择"分配给"哪个孩子
+              </p>
+              <p v-else-if="courses.length === 0" class="text-xs text-red-400 mt-1.5 ml-1">
+                该孩子还没有任何课程，请先到课时管理中添加
+              </p>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1.5">默认备注</label>
+              <input
+                v-model="form.DefaultNote"
+                type="text"
+                placeholder="如：画画课"
+                class="w-full rounded-xl border-gray-200 p-2.5 text-sm bg-white"
+              />
             </div>
           </div>
         </div>
       </div>
 
-      <!-- 附件（保持在原位，编辑时才显示上传区） -->
-      <AttachmentPanel
-        v-if="!isNew && todo"
-        :todo-id="todo.ID"
-        :readonly="!auth.hasPermission('todo:upload')"
-      />
-      <div v-else class="text-xs text-gray-400 p-3 bg-gray-50 rounded-lg">
-        💡 附件功能在保存后可上传
+      <!-- 附件区 -->
+      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 sm:p-8">
+        <AttachmentPanel
+          v-if="!isNew && todo"
+          :todo-id="todo.ID"
+          :readonly="!auth.hasPermission('todo:upload')"
+        />
+        <div v-else class="text-sm text-gray-400 flex items-center gap-2">
+          <span>💡</span> 附件功能在保存后可上传
+        </div>
       </div>
 
-      <!-- 保存/取消 -->
-      <div class="pt-4 border-t border-gray-100 flex items-center justify-end gap-2">
+      <!-- 底部固定操作栏 -->
+      <div
+        class="sticky bottom-4 z-10 bg-white/90 backdrop-blur-md rounded-2xl shadow-lg border border-gray-100 p-4 flex items-center justify-between"
+      >
         <button
-          class="px-4 py-2 rounded-xl text-sm font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 transition"
+          class="px-5 py-2.5 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-100 transition-colors"
           @click="handleCancel"
         >
           取消
         </button>
         <button
-          :disabled="saving"
-          class="px-6 py-2 rounded-xl text-sm font-medium bg-purple-600 text-white hover:bg-purple-700 shadow-md disabled:opacity-50"
+          :disabled="saving || !form.Title.trim()"
+          class="px-8 py-2.5 rounded-xl text-sm font-medium bg-purple-600 text-white hover:bg-purple-700 shadow-md shadow-purple-500/20 disabled:opacity-50 disabled:shadow-none transition-all flex items-center gap-2"
           @click="handleSave"
         >
-          {{ saving ? '保存中...' : '💾 保存' }}
+          <svg
+            v-if="saving"
+            class="animate-spin h-4 w-4 text-white"
+            xmlns="http://www.w3.org/2000/svg"
+            fill="none"
+            viewBox="0 0 24 24"
+          >
+            <circle
+              class="opacity-25"
+              cx="12"
+              cy="12"
+              r="10"
+              stroke="currentColor"
+              stroke-width="4"
+            ></circle>
+            <path
+              class="opacity-75"
+              fill="currentColor"
+              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+            ></path>
+          </svg>
+          {{ saving ? '保存中...' : '保存待办' }}
         </button>
       </div>
     </div>
@@ -397,6 +457,7 @@
 </template>
 
 <script setup lang="ts">
+// 这里保留你原本所有的 script setup 逻辑，完全不需要改动
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
@@ -584,7 +645,7 @@ function initFormFromTodo(t: Todo | null) {
       Title: '',
       Description: '',
       Priority: 0,
-      // ⬇️ 默认选中第一个分类（如无分类则回落到 0 表示"无分类"）
+      // 默认选中第一个分类（如无分类则回落到 0 表示"无分类"）
       CategoryID: sortedCategories.value[0]?.ID ?? 0,
       TagIDs: [],
       DueDate: '',
