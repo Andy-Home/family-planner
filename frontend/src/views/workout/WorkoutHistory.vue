@@ -1,217 +1,232 @@
 <template>
-  <WorkoutEditModal v-model="showEditModal" :session="editingSession" @updated="onSessionUpdated" />
+  <div>
+    <WorkoutEditModal
+      v-model="showEditModal"
+      :session="editingSession"
+      @updated="onSessionUpdated"
+    />
 
-  <div class="space-y-4">
-    <!-- 日期范围筛选 -->
-    <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-4">
-      <div class="flex flex-wrap items-center gap-3">
-        <label class="text-sm text-gray-600">时间范围：</label>
-        <div class="flex items-center gap-2">
-          <div class="w-52">
-            <DatePicker v-model="startDate" @update:model-value="activeRange = null" />
+    <div class="max-w-5xl mx-auto space-y-4">
+      <!-- 面包屑 -->
+      <div class="flex items-center gap-2 text-sm text-gray-500">
+        <router-link to="/" class="hover:text-purple-600">🏠 首页</router-link>
+        <span>/</span>
+        <router-link to="/workouts" class="hover:text-purple-600">🏋️ 运动管理</router-link>
+        <span>/</span>
+        <span class="text-gray-700 font-medium">历史记录</span>
+      </div>
+
+      <!-- 日期范围筛选 -->
+      <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-4">
+        <div class="flex flex-wrap items-center gap-3">
+          <label class="text-sm text-gray-600">时间范围：</label>
+          <div class="flex items-center gap-2">
+            <div class="w-52">
+              <DatePicker v-model="startDate" @update:model-value="activeRange = null" />
+            </div>
+            <span class="text-gray-400">至</span>
+            <div class="w-52">
+              <DatePicker v-model="endDate" @update:model-value="activeRange = null" />
+            </div>
           </div>
-          <span class="text-gray-400">至</span>
-          <div class="w-52">
-            <DatePicker v-model="endDate" @update:model-value="activeRange = null" />
+          <button
+            class="px-4 py-2 rounded-xl bg-purple-600 text-white text-sm font-medium hover:bg-purple-700 transition"
+            @click="loadSessions"
+          >
+            🔍 查询
+          </button>
+          <button
+            :class="[
+              'px-3 py-2 rounded-xl text-sm transition',
+              activeRange === 30
+                ? 'bg-purple-600 text-white shadow'
+                : 'bg-gray-100 text-gray-700 hover:bg-gray-200',
+            ]"
+            @click="setQuickRange(30)"
+          >
+            近30天
+          </button>
+
+          <button
+            :class="[
+              'px-3 py-2 rounded-xl text-sm transition',
+              activeRange === 90
+                ? 'bg-purple-600 text-white shadow'
+                : 'bg-gray-100 text-gray-700 hover:bg-gray-200',
+            ]"
+            @click="setQuickRange(90)"
+          >
+            近90天
+          </button>
+
+          <button
+            :class="[
+              'px-3 py-2 rounded-xl text-sm transition',
+              activeRange === 0
+                ? 'bg-purple-600 text-white shadow'
+                : 'bg-gray-100 text-gray-700 hover:bg-gray-200',
+            ]"
+            @click="setQuickRange(0)"
+          >
+            全部
+          </button>
+        </div>
+      </div>
+
+      <!-- 汇总信息 -->
+      <div v-if="sessions.length > 0" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="bg-white rounded-xl shadow p-4 text-center">
+          <div class="text-2xl font-bold text-purple-600">
+            {{ sessions.length }}
           </div>
+          <div class="text-xs text-gray-500">训练次数</div>
         </div>
-        <button
-          class="px-4 py-2 rounded-xl bg-purple-600 text-white text-sm font-medium hover:bg-purple-700 transition"
-          @click="loadSessions"
-        >
-          🔍 查询
-        </button>
-        <button
-          :class="[
-            'px-3 py-2 rounded-xl text-sm transition',
-            activeRange === 30
-              ? 'bg-purple-600 text-white shadow'
-              : 'bg-gray-100 text-gray-700 hover:bg-gray-200',
-          ]"
-          @click="setQuickRange(30)"
-        >
-          近30天
-        </button>
-
-        <button
-          :class="[
-            'px-3 py-2 rounded-xl text-sm transition',
-            activeRange === 90
-              ? 'bg-purple-600 text-white shadow'
-              : 'bg-gray-100 text-gray-700 hover:bg-gray-200',
-          ]"
-          @click="setQuickRange(90)"
-        >
-          近90天
-        </button>
-
-        <button
-          :class="[
-            'px-3 py-2 rounded-xl text-sm transition',
-            activeRange === 0
-              ? 'bg-purple-600 text-white shadow'
-              : 'bg-gray-100 text-gray-700 hover:bg-gray-200',
-          ]"
-          @click="setQuickRange(0)"
-        >
-          全部
-        </button>
-      </div>
-    </div>
-
-    <!-- 汇总信息 -->
-    <div v-if="sessions.length > 0" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-      <div class="bg-white rounded-xl shadow p-4 text-center">
-        <div class="text-2xl font-bold text-purple-600">
-          {{ sessions.length }}
+        <div class="bg-white rounded-xl shadow p-4 text-center">
+          <div class="text-2xl font-bold text-green-600">
+            {{ totalSets }}
+          </div>
+          <div class="text-xs text-gray-500">动作条目</div>
         </div>
-        <div class="text-xs text-gray-500">训练次数</div>
-      </div>
-      <div class="bg-white rounded-xl shadow p-4 text-center">
-        <div class="text-2xl font-bold text-green-600">
-          {{ totalSets }}
+        <div class="bg-white rounded-xl shadow p-4 text-center">
+          <div class="text-2xl font-bold text-blue-600">
+            {{ totalReps }}
+          </div>
+          <div class="text-xs text-gray-500">累计次数</div>
         </div>
-        <div class="text-xs text-gray-500">动作条目</div>
-      </div>
-      <div class="bg-white rounded-xl shadow p-4 text-center">
-        <div class="text-2xl font-bold text-blue-600">
-          {{ totalReps }}
+        <div class="bg-white rounded-xl shadow p-4 text-center">
+          <div class="text-2xl font-bold text-red-600">
+            {{ totalScore }}
+          </div>
+          <div class="text-xs text-gray-500">累计积分</div>
         </div>
-        <div class="text-xs text-gray-500">累计次数</div>
       </div>
-      <div class="bg-white rounded-xl shadow p-4 text-center">
-        <div class="text-2xl font-bold text-red-600">
-          {{ totalScore }}
-        </div>
-        <div class="text-xs text-gray-500">累计积分</div>
-      </div>
-    </div>
 
-    <!-- 记录列表 -->
-    <div
-      v-if="sessions.length === 0"
-      class="bg-white rounded-2xl shadow-md border border-gray-100 p-12 text-center text-gray-400"
-    >
-      <div class="text-4xl mb-2">📭</div>
-      <p>该时间范围内没有训练记录</p>
-    </div>
-
-    <div v-else class="space-y-3">
+      <!-- 记录列表 -->
       <div
-        v-for="session in sessions"
-        :key="session.ID"
-        class="bg-white rounded-2xl shadow-md border border-gray-100 overflow-hidden"
+        v-if="sessions.length === 0"
+        class="bg-white rounded-2xl shadow-md border border-gray-100 p-12 text-center text-gray-400"
       >
-        <!-- 会话头部 -->
-        <div
-          class="flex flex-wrap items-center justify-between gap-3 p-4 cursor-pointer hover:bg-purple-50/50 transition"
-          @click="toggleSession(session.ID!)"
-        >
-          <div class="flex items-center gap-3">
-            <span class="text-lg font-bold text-gray-800">
-              📅 {{ formatDateOnly(session.Date) }}
-            </span>
-            <span class="text-xs text-gray-400">
-              {{ getWeekday(session.Date) }}
-            </span>
-            <span
-              v-if="session.Note"
-              class="text-xs text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full"
-            >
-              {{ session.Note }}
-            </span>
-          </div>
-          <div class="flex items-center gap-4">
-            <span class="text-sm">
-              <span class="text-gray-500">积分</span>
-              <span class="font-bold text-purple-600 ml-1">{{ sessionScore(session) }}</span>
-            </span>
-            <span class="text-sm">
-              <span class="text-gray-500">动作</span>
-              <span class="font-bold text-gray-700 ml-1">{{ sessionSetCount(session) }}条</span>
-            </span>
-            <span class="text-gray-400 text-sm">{{ expanded.has(session.ID!) ? '▲' : '▼' }}</span>
-          </div>
-        </div>
+        <div class="text-4xl mb-2">📭</div>
+        <p>该时间范围内没有训练记录</p>
+      </div>
 
-        <!-- 展开详情 -->
-        <div v-if="expanded.has(session.ID!)" class="border-t border-gray-100 p-4 bg-gray-50/50">
-          <div class="space-y-4">
-            <div v-for="exName in sessionExercises(session)" :key="exName">
-              <div class="flex items-center gap-2 mb-2">
-                <span class="font-bold text-sm text-gray-700">{{ exName }}</span>
-                <span class="text-xs text-purple-600 font-semibold">
-                  小计 {{ exerciseScore(session, exName) }} 分
-                </span>
-              </div>
-              <div class="overflow-x-auto">
-                <table class="w-full text-sm">
-                  <thead>
-                    <tr class="text-xs text-gray-500 border-b border-gray-200">
-                      <th class="text-center py-1.5 px-2 font-medium">等级</th>
-                      <th class="text-left py-1.5 px-2 font-medium">动作名称</th>
-                      <th class="text-center py-1.5 px-2 font-medium">组数</th>
-                      <th class="text-center py-1.5 px-2 font-medium">次数</th>
-                      <th class="text-center py-1.5 px-2 font-medium">修饰</th>
-                      <th class="text-center py-1.5 px-2 font-medium">积分</th>
-                      <th class="text-left py-1.5 px-2 font-medium">原始文本</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr
-                      v-for="set in sessionSets(session, exName)"
-                      :key="set.ID"
-                      class="border-b border-gray-100 last:border-0 hover:bg-white/70"
-                    >
-                      <td class="text-center py-1.5 px-2">
-                        <span
-                          class="inline-block px-2 py-0.5 rounded-full bg-purple-100 text-purple-700 text-xs font-semibold"
-                        >
-                          （{{ getLevelLabel(set.Level) }}）
-                        </span>
-                      </td>
-                      <td class="text-left py-1.5 px-2 text-gray-700">
-                        {{ getLevelName(exName, set.Level) }}
-                      </td>
-                      <td class="text-center py-1.5 px-2">
-                        {{ set.Sets }}
-                      </td>
-                      <td class="text-center py-1.5 px-2">
-                        {{ set.Unit === 'seconds' ? set.Reps + '秒' : set.Reps }}
-                      </td>
-                      <td class="text-center py-1.5 px-2">
-                        <span v-if="set.Modifier" class="text-xs text-orange-600">
-                          {{ modifierLabel(set.Modifier) }}
-                        </span>
-                        <span v-else class="text-gray-300">—</span>
-                      </td>
-                      <td class="text-center py-1.5 px-2 font-semibold text-purple-600">
-                        {{ setScore(set).toFixed(1) }}
-                      </td>
-                      <td class="text-left py-1.5 px-2 text-gray-400 text-xs">
-                        {{ set.OriginalText || '—' }}
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
+      <div v-else class="space-y-3">
+        <div
+          v-for="session in sessions"
+          :key="session.ID"
+          class="bg-white rounded-2xl shadow-md border border-gray-100 overflow-hidden"
+        >
+          <!-- 会话头部 -->
+          <div
+            class="flex flex-wrap items-center justify-between gap-3 p-4 cursor-pointer hover:bg-purple-50/50 transition"
+            @click="toggleSession(session.ID!)"
+          >
+            <div class="flex items-center gap-3">
+              <span class="text-lg font-bold text-gray-800">
+                📅 {{ formatDateOnly(session.Date) }}
+              </span>
+              <span class="text-xs text-gray-400">
+                {{ getWeekday(session.Date) }}
+              </span>
+              <span
+                v-if="session.Note"
+                class="text-xs text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full"
+              >
+                {{ session.Note }}
+              </span>
+            </div>
+            <div class="flex items-center gap-4">
+              <span class="text-sm">
+                <span class="text-gray-500">积分</span>
+                <span class="font-bold text-purple-600 ml-1">{{ sessionScore(session) }}</span>
+              </span>
+              <span class="text-sm">
+                <span class="text-gray-500">动作</span>
+                <span class="font-bold text-gray-700 ml-1">{{ sessionSetCount(session) }}条</span>
+              </span>
+              <span class="text-gray-400 text-sm">{{ expanded.has(session.ID!) ? '▲' : '▼' }}</span>
             </div>
           </div>
 
-          <!-- 操作按钮 -->
-          <div class="flex justify-end gap-2 mt-4">
-            <button
-              class="px-3 py-1.5 rounded-lg text-xs font-medium text-purple-600 bg-purple-50 hover:bg-purple-100 transition"
-              @click="openEditModal(session)"
-            >
-              ✏️ 编辑本次记录
-            </button>
-            <button
-              class="px-3 py-1.5 rounded-lg text-xs font-medium text-red-600 bg-red-50 hover:bg-red-100 transition"
-              @click="handleDelete(session)"
-            >
-              🗑️ 删除本次记录
-            </button>
+          <!-- 展开详情 -->
+          <div v-if="expanded.has(session.ID!)" class="border-t border-gray-100 p-4 bg-gray-50/50">
+            <div class="space-y-4">
+              <div v-for="exName in sessionExercises(session)" :key="exName">
+                <div class="flex items-center gap-2 mb-2">
+                  <span class="font-bold text-sm text-gray-700">{{ exName }}</span>
+                  <span class="text-xs text-purple-600 font-semibold">
+                    小计 {{ exerciseScore(session, exName) }} 分
+                  </span>
+                </div>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-sm">
+                    <thead>
+                      <tr class="text-xs text-gray-500 border-b border-gray-200">
+                        <th class="text-center py-1.5 px-2 font-medium">等级</th>
+                        <th class="text-left py-1.5 px-2 font-medium">动作名称</th>
+                        <th class="text-center py-1.5 px-2 font-medium">组数</th>
+                        <th class="text-center py-1.5 px-2 font-medium">次数</th>
+                        <th class="text-center py-1.5 px-2 font-medium">修饰</th>
+                        <th class="text-center py-1.5 px-2 font-medium">积分</th>
+                        <th class="text-left py-1.5 px-2 font-medium">原始文本</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr
+                        v-for="set in sessionSets(session, exName)"
+                        :key="set.ID"
+                        class="border-b border-gray-100 last:border-0 hover:bg-white/70"
+                      >
+                        <td class="text-center py-1.5 px-2">
+                          <span
+                            class="inline-block px-2 py-0.5 rounded-full bg-purple-100 text-purple-700 text-xs font-semibold"
+                          >
+                            （{{ getLevelLabel(set.Level) }}）
+                          </span>
+                        </td>
+                        <td class="text-left py-1.5 px-2 text-gray-700">
+                          {{ getLevelName(exName, set.Level) }}
+                        </td>
+                        <td class="text-center py-1.5 px-2">
+                          {{ set.Sets }}
+                        </td>
+                        <td class="text-center py-1.5 px-2">
+                          {{ set.Unit === 'seconds' ? set.Reps + '秒' : set.Reps }}
+                        </td>
+                        <td class="text-center py-1.5 px-2">
+                          <span v-if="set.Modifier" class="text-xs text-orange-600">
+                            {{ modifierLabel(set.Modifier) }}
+                          </span>
+                          <span v-else class="text-gray-300">—</span>
+                        </td>
+                        <td class="text-center py-1.5 px-2 font-semibold text-purple-600">
+                          {{ setScore(set).toFixed(1) }}
+                        </td>
+                        <td class="text-left py-1.5 px-2 text-gray-400 text-xs">
+                          {{ set.OriginalText || '—' }}
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-- 操作按钮 -->
+            <div class="flex justify-end gap-2 mt-4">
+              <button
+                class="px-3 py-1.5 rounded-lg text-xs font-medium text-purple-600 bg-purple-50 hover:bg-purple-100 transition"
+                @click="openEditModal(session)"
+              >
+                ✏️ 编辑本次记录
+              </button>
+              <button
+                class="px-3 py-1.5 rounded-lg text-xs font-medium text-red-600 bg-red-50 hover:bg-red-100 transition"
+                @click="handleDelete(session)"
+              >
+                🗑️ 删除本次记录
+              </button>
+            </div>
           </div>
         </div>
       </div>

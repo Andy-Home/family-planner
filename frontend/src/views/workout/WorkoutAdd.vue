@@ -1,5 +1,14 @@
 <template>
-  <div class="space-y-4">
+  <div class="max-w-5xl mx-auto space-y-4">
+    <!-- 面包屑 -->
+    <div class="flex items-center gap-2 text-sm text-gray-500">
+      <router-link to="/" class="hover:text-purple-600">🏠 首页</router-link>
+      <span>/</span>
+      <router-link to="/workouts" class="hover:text-purple-600">🏋️ 运动管理</router-link>
+      <span>/</span>
+      <span class="text-gray-700 font-medium">记录锻炼</span>
+    </div>
+
     <!-- 日期和备注 -->
     <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-4 space-y-3">
       <div class="flex items-center gap-4">

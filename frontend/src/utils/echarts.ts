@@ -7,6 +7,7 @@ import {
   TitleComponent,
   MarkPointComponent,
   MarkLineComponent,
+  DataZoomComponent,
 } from 'echarts/components'
 import { CanvasRenderer } from 'echarts/renderers'
 
@@ -20,6 +21,7 @@ echarts.use([
   TitleComponent,
   MarkPointComponent,
   MarkLineComponent,
+  DataZoomComponent,
   CanvasRenderer,
 ])
 

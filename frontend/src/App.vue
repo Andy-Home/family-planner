@@ -86,7 +86,7 @@
           leave-from-class="opacity-100"
           leave-to-class="opacity-0"
         >
-          <component :is="Component" />
+          <component :is="Component" :key="$route.fullPath" />
         </Transition>
       </router-view>
     </div>

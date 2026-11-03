@@ -33,8 +33,18 @@ const routes = [
   { path: '/records', name: 'Records', component: () => import('@/views/course/RecordsView.vue') },
   {
     path: '/workouts',
-    name: 'WorkoutHome',
-    component: () => import('@/views/workout/WorkoutHome.vue'),
+    name: 'WorkoutTrend',
+    component: () => import('@/views/workout/WorkoutTrend.vue'),
+  },
+  {
+    path: '/workouts/add',
+    name: 'WorkoutAdd',
+    component: () => import('@/views/workout/WorkoutAdd.vue'),
+  },
+  {
+    path: '/workouts/history',
+    name: 'WorkoutHistory',
+    component: () => import('@/views/workout/WorkoutHistory.vue'),
   },
   {
     path: '/settings/users',
