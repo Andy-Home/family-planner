@@ -234,12 +234,13 @@ func (h *TodoHandler) DeleteTodo(c *gin.Context) {
 func (h *TodoHandler) CompleteTodo(c *gin.Context) {
 	familyID := c.GetUint("family_id")
 	userID := c.GetUint("user_id")
-	id, err := strconv.Atoi(c.Param("id"))
-	if err != nil {
-		util.Error(c, http.StatusBadRequest, "invalid id")
-		return
-	}
-	if err := h.svc.CompleteTodo(familyID, userID, uint(id), true); err != nil {
+	id, _ := strconv.Atoi(c.Param("id"))
+
+	var req dto.CompleteTodoReq
+	_ = c.ShouldBindJSON(&req) // 允许空 Body
+
+	// 统一调用
+	if err := h.svc.CompleteTodo(familyID, userID, uint(id), req); err != nil {
 		util.Error(c, http.StatusBadRequest, err.Error())
 		return
 	}
@@ -254,7 +255,7 @@ func (h *TodoHandler) UncompleteTodo(c *gin.Context) {
 		util.Error(c, http.StatusBadRequest, "invalid id")
 		return
 	}
-	if err := h.svc.CompleteTodo(familyID, userID, uint(id), false); err != nil {
+	if err := h.svc.UncompleteTodo(familyID, userID, uint(id)); err != nil {
 		util.Error(c, http.StatusBadRequest, err.Error())
 		return
 	}
@@ -307,12 +308,12 @@ func (h *TodoHandler) ToggleItem(c *gin.Context) {
 		return
 	}
 
-	if err := h.svc.ToggleItem(familyID, userID, uint(todoID), uint(itemID)); err != nil {
+	resp, err := h.svc.ToggleItem(familyID, userID, uint(todoID), uint(itemID))
+	if err != nil {
 		util.Error(c, http.StatusBadRequest, err.Error())
 		return
 	}
-
-	util.SuccessMsg(c, "更新成功")
+	util.Success(c, resp)
 }
 
 func (h *TodoHandler) UpdateItem(c *gin.Context) {
@@ -332,6 +333,18 @@ func (h *TodoHandler) UpdateItem(c *gin.Context) {
 		return
 	}
 	util.SuccessMsg(c, "更新成功")
+}
+
+func (h *TodoHandler) WorkoutCompletePreview(c *gin.Context) {
+	familyID := c.GetUint("family_id")
+	id, _ := strconv.Atoi(c.Param("id"))
+
+	resp, err := h.svc.GetWorkoutCompletePreview(familyID, uint(id))
+	if err != nil {
+		util.Error(c, http.StatusBadRequest, err.Error())
+		return
+	}
+	util.Success(c, resp)
 }
 
 // ============ 模板 ============

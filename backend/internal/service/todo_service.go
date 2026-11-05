@@ -4,11 +4,14 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"time"
 
 	"family-planner/backend/internal/dto"
 	"family-planner/backend/internal/model"
 	"family-planner/backend/internal/service/contract"
 	"family-planner/backend/internal/util"
+
+	"gorm.io/gorm"
 )
 
 type TodoService struct {
@@ -19,6 +22,7 @@ type TodoService struct {
 	pendingService  *PendingConsumptionService
 	itemRepo        contract.TodoItemRepository
 	workoutRepo     contract.WorkoutRepository
+	planRepo        contract.WorkoutPlanRepository
 }
 
 func NewTodoService(
@@ -29,6 +33,7 @@ func NewTodoService(
 	pendingService *PendingConsumptionService,
 	itemRepo contract.TodoItemRepository,
 	workoutRepo contract.WorkoutRepository,
+	planRepo contract.WorkoutPlanRepository,
 ) *TodoService {
 	return &TodoService{
 		repo:            repo,
@@ -38,6 +43,7 @@ func NewTodoService(
 		pendingService:  pendingService,
 		itemRepo:        itemRepo,
 		workoutRepo:     workoutRepo,
+		planRepo:        planRepo,
 	}
 }
 
@@ -281,65 +287,158 @@ func (s *TodoService) DeleteTodo(familyID, currentUserID, id uint) error {
 	return s.repo.DeleteTodo(familyID, id)
 }
 
-func (s *TodoService) CompleteTodo(familyID, currentUserID, id uint, completed bool) error {
-	todo, err := s.repo.FindTodoByID(familyID, id)
+func (s *TodoService) CompleteTodo(familyID, userID, todoID uint, req dto.CompleteTodoReq) error {
+	todo, err := s.repo.FindTodoByID(familyID, todoID)
 	if err != nil {
 		return errors.New("待办不存在")
 	}
-	if todo.CreatorID != currentUserID && todo.AssigneeID != currentUserID {
-		return errors.New("无权操作该待办")
+	if todo.Completed {
+		return errors.New("待办已完成")
 	}
 
-	if completed {
-		_ = s.repo.AbandonTodo(familyID, id, false)
+	// 1. workout 子任务处理
+	if todo.TodoType == "workout" {
+		if err := s.completeAllTodoItems(nil, todoID); err != nil {
+			return err
+		}
 	}
 
-	if err := s.itemRepo.ToggleAllByTodoID(id, completed); err != nil {
-		return err
+	// 2. 上浮
+	if todo.TodoType == "workout" && len(req.UpdatePlanItemIDs) > 0 {
+		if err := s.applyPlanUpdate(familyID, todoID, req.UpdatePlanItemIDs); err != nil {
+			return err
+		}
 	}
 
+	// 3. 生成运动记录（这里传 nil，跳过事务）
+	if todo.TodoType == "workout" {
+		if err := s.generateWorkoutRecordTx(s.repo.GetDB(), familyID, todo, "todo", todoID); err != nil {
+			return err
+		}
+	}
+
+	// 4. 标记完成
 	wasCompleted := todo.Completed
-
-	if err := s.repo.CompleteTodo(familyID, id, completed); err != nil {
+	if err := s.repo.CompleteTodo(familyID, todoID, true); err != nil {
 		return err
 	}
 
-	if completed && !wasCompleted {
-		// 积分
+	// 5. 奖励
+	if !wasCompleted {
 		if !todo.PointsAwarded {
 			_ = s.pointService.AwardPoints(familyID, todo)
 			_ = s.fragmentService.AwardFragmentsForCompletion(familyID, todo)
-			_ = s.repo.MarkPointsAwarded(id)
+			_ = s.repo.MarkPointsAwarded(todoID)
 		}
-
-		// 课程待办 → 待确认记录
 		if todo.IsCourseTask && todo.LinkedCourseID > 0 {
-			if err := s.pendingService.Create(familyID, currentUserID, todo); err != nil {
-				fmt.Printf("[WARN] 创建待确认失败: %v\n", err)
-			}
-		}
-
-		// 生成下一个
-		if todo.TemplateID > 0 && !todo.Abandoned {
-			_ = s.generateNextFromTemplate(familyID, todo)
-		}
-
-		// 如果是锻炼待办，生成运动记录
-		if todo.TodoType == "workout" {
-			_ = s.generateWorkoutRecord(familyID, todo)
+			_ = s.pendingService.Create(familyID, userID, todo)
 		}
 	}
 
-	if !completed && wasCompleted {
-		_ = s.pointService.RevokePoints(familyID, todo)
-		_ = s.fragmentService.RevokeFragments(familyID, todo)
-		_ = s.repo.ResetPointsAwarded(id)
-		if todo.IsCourseTask {
-			_ = s.pendingService.DeleteByTodo(todo.ID)
-		}
+	// 6. 模板生成下一个
+	if todo.TemplateID > 0 && !todo.Abandoned {
+		_ = s.generateNextFromTemplate(familyID, todo)
 	}
 
 	return nil
+}
+
+// completeAllTodoItems 批量标记所有未完成子任务
+func (s *TodoService) completeAllTodoItems(_ *gorm.DB, todoID uint) error {
+	items, _ := s.itemRepo.ListByTodoID(todoID)
+	for i := range items {
+		if !items[i].Completed {
+			items[i].Completed = true
+			now := time.Now()
+			items[i].CompletedAt = &now
+		}
+	}
+	return s.itemRepo.BatchUpdate(items)
+}
+
+// applyPlanUpdate 处理差异上浮
+func (s *TodoService) applyPlanUpdate(familyID, todoID uint, planItemIDs []uint) error {
+	items, _ := s.itemRepo.ListByTodoID(todoID)
+	var updateItems []*model.WorkoutPlanItem
+
+	for _, pid := range planItemIDs {
+		planItem, err := s.planRepo.FindItemByID(familyID, pid)
+		if err != nil {
+			continue
+		}
+		// 找到对应的子任务
+		for _, it := range items {
+			var meta map[string]interface{}
+			_ = json.Unmarshal([]byte(it.Metadata), &meta)
+			exercise, _ := meta["exercise"].(string)
+			if exercise == planItem.ExerciseName {
+				setsF, ok := meta["sets"].(float64)
+				if !ok {
+					continue
+				}
+				repsF, ok := meta["reps"].(float64)
+				if !ok {
+					continue
+				}
+				planItem.Sets = int(setsF)
+				planItem.Reps = int(repsF)
+				updateItems = append(updateItems, planItem)
+				break
+			}
+		}
+	}
+	return s.planRepo.BatchUpdateItems(updateItems)
+}
+
+// UncompleteTodo 取消完成：删除运动记录、撤销积分/碎片、子任务回退
+func (s *TodoService) UncompleteTodo(familyID, userID, todoID uint) error {
+	todo, err := s.repo.FindTodoByID(familyID, todoID)
+	if err != nil {
+		return errors.New("待办不存在")
+	}
+	if !todo.Completed {
+		return errors.New("待办未完成")
+	}
+	if todo.CreatorID != userID && todo.AssigneeID != userID {
+		return errors.New("无权操作该待办")
+	}
+
+	// 1. workout：删除关联运动记录
+	if todo.TodoType == "workout" && todo.WorkoutSessionID > 0 {
+		if db := s.repo.GetDB(); db != nil {
+			// 先删 sets，再删 session
+			_ = db.Where("session_id = ?", todo.WorkoutSessionID).Delete(&model.WorkoutSet{}).Error
+			_ = db.Delete(&model.WorkoutSession{}, todo.WorkoutSessionID).Error
+		}
+		_ = s.repo.UpdateFields(todoID, map[string]interface{}{"workout_session_id": 0})
+	}
+
+	// 2. 撤销积分
+	_ = s.pointService.RevokePoints(familyID, todo)
+	_ = s.repo.ResetPointsAwarded(todoID)
+
+	// 3. 撤销碎片
+	_ = s.fragmentService.RevokeFragments(familyID, todo)
+
+	// 4. 如果是课程待办，删掉待确认记录
+	if todo.IsCourseTask {
+		_ = s.pendingService.DeleteByTodo(todoID)
+	}
+
+	// 5. 子任务全部回退为未完成
+	if todo.TodoType == "workout" {
+		items, _ := s.itemRepo.ListByTodoID(todoID)
+		for i := range items {
+			items[i].Completed = false
+			items[i].CompletedAt = nil
+		}
+		_ = s.itemRepo.BatchUpdate(items)
+	} else {
+		_ = s.itemRepo.ToggleAllByTodoID(todoID, false)
+	}
+
+	// 6. 主待办标记为未完成
+	return s.repo.CompleteTodo(familyID, todoID, false)
 }
 
 func (s *TodoService) AbandonTodo(familyID, currentUserID, id uint, abandoned bool) error {
@@ -370,39 +469,50 @@ func (s *TodoService) AbandonTodo(familyID, currentUserID, id uint, abandoned bo
 	return nil
 }
 
-func (s *TodoService) ToggleItem(familyID, userID, todoID, itemID uint) error {
-	// 校验主待办归属
+// ToggleTodoItem 通用勾选子任务（同时兼容普通待办和锻炼待办）
+func (s *TodoService) ToggleItem(familyID, userID, todoID, itemID uint) (*dto.ToggleItemResp, error) {
+	// 1. 校验主待办归属
 	todo, err := s.repo.FindTodoByID(familyID, todoID)
 	if err != nil {
-		return err
+		return nil, errors.New("待办不存在")
 	}
 
-	// 切换子任务
+	// 2. 校验子任务归属
 	item, err := s.itemRepo.FindByID(itemID)
 	if err != nil || item.TodoID != todoID {
-		return errors.New("子任务不存在")
+		return nil, errors.New("子任务不存在")
 	}
 
+	// 3. 切换状态
 	newStatus := !item.Completed
 	if err := s.itemRepo.ToggleComplete(itemID, newStatus); err != nil {
-		return err
+		return nil, err
 	}
 
-	// ★ 联动逻辑：检查是否全部完成
-	if newStatus {
-		allDone, _ := s.itemRepo.CheckAllCompleted(todoID)
-		if allDone && !todo.Completed {
-			// 自动触发主待办完成
-			// 复用 CompleteTodo 逻辑，注意要防止无限递归（这里传 true）
-			return s.CompleteTodo(familyID, userID, todoID, true)
-		}
-	} else {
-		// 如果取消了一个子任务，且主待办是已完成的，需要把主待办回退
-		if todo.Completed {
-			return s.CompleteTodo(familyID, userID, todoID, false)
-		}
+	// 4. 检查是否全完成
+	allDone, _ := s.itemRepo.CheckAllCompleted(todoID)
+	if !allDone {
+		return &dto.ToggleItemResp{Completed: false}, nil
 	}
-	return nil
+
+	// 5. 如果全完成了，判断是否需要差异弹窗
+	//    普通待办：直接调用 CompleteTodo 完成
+	//    锻炼待办：返回 needConfirm，等前端弹窗后调 complete
+	if todo.TodoType == "workout" {
+		items, _ := s.itemRepo.ListByTodoID(todoID)
+		diffs, _ := s.calcWorkoutDiff(todo, items)
+		return &dto.ToggleItemResp{
+			Completed:   false, // 待办还没真正完成
+			NeedConfirm: len(diffs) > 0,
+			Diff:        diffs,
+		}, nil
+	}
+
+	// 普通待办：无差异校验，直接完成
+	if err := s.CompleteTodo(familyID, userID, todoID, dto.CompleteTodoReq{}); err != nil {
+		return nil, err
+	}
+	return &dto.ToggleItemResp{Completed: true}, nil
 }
 
 func (s *TodoService) UpdateItem(familyID, userID, todoID, itemID uint, title, metadata string) error {

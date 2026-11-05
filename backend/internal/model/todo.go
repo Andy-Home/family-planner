@@ -30,6 +30,8 @@ type Todo struct {
 	// 新增字段
 	TodoType         string `gorm:"type:varchar(20);default:'normal'"` // normal / workout
 	WorkoutSessionID uint   `gorm:"default:0"`                         // 锻炼完成后关联的运动记录
+	SourcePlanID     uint   `gorm:"index;default:0"`
+	SourcePlanDate   string `gorm:"type:varchar(10);default:''"` // YYYY-MM-DD，防止重复生成
 
 	// 非持久字段
 	HasAttachment bool          `gorm:"-" json:"HasAttachment"`

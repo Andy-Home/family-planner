@@ -158,6 +158,14 @@ func (f *FakeTodoRepo) CountAttachments(todoID uint) (int64, error) { return 0, 
 
 func (f *FakeTodoRepo) DeleteAttachment(familyID, id uint) error { return nil }
 
+func (r *FakeTodoRepo) DeleteUncompletedBySource(familyID, planID uint) error {
+	return nil
+}
+
+func (r *FakeTodoRepo) ExistsBySource(familyID, planID uint, date string) (bool, error) {
+	return true, nil
+}
+
 // ============ FakeTodoItemRepo ============
 
 type FakeTodoItemRepo struct {
@@ -195,3 +203,25 @@ func (f *FakeTodoItemRepo) DeleteByTodoID(todoID uint) error {
 func (f *FakeTodoItemRepo) CheckAllCompleted(todoID uint) (bool, error) { return true, nil }
 
 func (f *FakeTodoItemRepo) ToggleAllByTodoID(todoID uint, completed bool) error { return nil }
+
+func (f *FakeTodoItemRepo) BatchUpdate(items []model.TodoItem) error {
+	if f.Items == nil {
+		f.Items = make(map[uint][]model.TodoItem)
+	}
+	for _, item := range items {
+		list := f.Items[item.TodoID]
+		updated := false
+		for i := range list {
+			if list[i].ID == item.ID {
+				list[i] = item
+				updated = true
+				break
+			}
+		}
+		if !updated {
+			list = append(list, item)
+		}
+		f.Items[item.TodoID] = list
+	}
+	return nil
+}

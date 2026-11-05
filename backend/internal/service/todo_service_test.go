@@ -45,9 +45,10 @@ func setupTodoService() (
 	pendingSvc := NewPendingConsumptionService(pendingRepo, nil, nil, nil)
 
 	workoutRepo := &testutil.FakeWorkoutRepo{}
+	planRepo := testutil.NewFakeWorkoutPlanRepo()
 
 	svc := NewTodoService(
-		todoRepo, userRepo, pointSvc, fragSvc, pendingSvc, itemRepo, workoutRepo,
+		todoRepo, userRepo, pointSvc, fragSvc, pendingSvc, itemRepo, workoutRepo, planRepo,
 	)
 	return svc, todoRepo, itemRepo, pointRepo, fragRepo
 }
@@ -72,7 +73,7 @@ func TestTodoService_CompleteTodo_WithPoints(t *testing.T) {
 	_ = todoRepo.CreateTodo(todo, nil)
 
 	// 执行：完成
-	err := svc.CompleteTodo(1, 2, todo.ID, true)
+	err := svc.CompleteTodo(1, 2, todo.ID, dto.CompleteTodoReq{})
 	require.NoError(t, err)
 
 	// 断言：状态变更 + 积分发放
@@ -107,7 +108,7 @@ func TestTodoService_CompleteTodo_WithFragments(t *testing.T) {
 	_ = todoRepo.CreateTodo(todo, nil)
 
 	// 执行
-	err := svc.CompleteTodo(1, 2, todo.ID, true)
+	err := svc.CompleteTodo(1, 2, todo.ID, dto.CompleteTodoReq{})
 	require.NoError(t, err)
 
 	// 断言：2 条规则 → 2 条流水
@@ -136,12 +137,12 @@ func TestTodoService_UncompleteTodo_RevokesPointsAndFragments(t *testing.T) {
 	_ = todoRepo.CreateTodo(todo, nil)
 
 	// 1) 先完成——应发放奖励
-	_ = svc.CompleteTodo(1, 2, todo.ID, true)
+	_ = svc.CompleteTodo(1, 2, todo.ID, dto.CompleteTodoReq{})
 	assert.Len(t, pointRepo.Logs, 1, "完成后应有 1 条积分流水")
 	assert.Len(t, fragRepo.Logs, 1, "完成后应有 1 条碎片流水")
 
 	// 2) 再取消完成——应全部撤销
-	err := svc.CompleteTodo(1, 2, todo.ID, false)
+	err := svc.UncompleteTodo(1, 2, todo.ID)
 	require.NoError(t, err)
 
 	updated, _ := todoRepo.FindTodoByID(1, todo.ID)

@@ -361,3 +361,16 @@ func (r *TodoRepo) CountAttachments(todoID uint) (int64, error) {
 func (r *TodoRepo) DeleteAttachment(familyID, id uint) error {
 	return r.db.Where("family_id = ?", familyID).Delete(&model.TodoAttachment{}, id).Error
 }
+
+func (r *TodoRepo) DeleteUncompletedBySource(familyID, planID uint) error {
+	return r.db.Where("family_id = ? AND source_plan_id = ? AND completed = ? AND abandoned = ?",
+		familyID, planID, false, false).Delete(&model.Todo{}).Error
+}
+
+func (r *TodoRepo) ExistsBySource(familyID, planID uint, date string) (bool, error) {
+	var count int64
+	err := r.db.Model(&model.Todo{}).
+		Where("family_id = ? AND source_plan_id = ? AND source_plan_date = ?", familyID, planID, date).
+		Count(&count).Error
+	return count > 0, err
+}

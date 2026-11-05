@@ -44,7 +44,7 @@ func setupTodoRouter(t *testing.T) *gin.Engine {
 	fragSvc := service.NewFragmentService(fakeFragRepo)
 	pendingSvc := service.NewPendingConsumptionService(fakePendingRepo, nil, nil, nil)
 	todoSvc := service.NewTodoService(
-		fakeTodoRepo, fakeUserRepo, pointSvc, fragSvc, pendingSvc, fakeItemRepo, fakeWorkoutRepo,
+		fakeTodoRepo, fakeUserRepo, pointSvc, fragSvc, pendingSvc, fakeItemRepo, fakeWorkoutRepo, testutil.NewFakeWorkoutPlanRepo(),
 	)
 
 	todoHandler := NewTodoHandler(todoSvc, "./uploads")

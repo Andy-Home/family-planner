@@ -59,6 +59,8 @@ type TodoRepository interface {
 	FindAttachmentByID(familyID, id uint) (*model.TodoAttachment, error)
 	CountAttachments(todoID uint) (int64, error)
 	DeleteAttachment(familyID, id uint) error
+	DeleteUncompletedBySource(familyID, planID uint) error
+	ExistsBySource(familyID, planID uint, date string) (bool, error)
 }
 
 type TodoItemRepository interface {
@@ -71,4 +73,5 @@ type TodoItemRepository interface {
 	DeleteByTodoID(todoID uint) error
 	CheckAllCompleted(todoID uint) (bool, error)
 	ToggleAllByTodoID(todoID uint, completed bool) error
+	BatchUpdate(items []model.TodoItem) error
 }

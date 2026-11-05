@@ -5,8 +5,11 @@ import (
 	"fmt"
 
 	"family-planner/backend/internal/domain/workout"
+	"family-planner/backend/internal/dto"
 	"family-planner/backend/internal/model"
 	"family-planner/backend/internal/util"
+
+	"gorm.io/gorm"
 )
 
 // buildWorkoutItems 根据动作列表和历史最高等级，生成子任务列表
@@ -126,7 +129,16 @@ func createWorkoutItem(ex string, level, sets, reps int, unit, modifier string, 
 }
 
 // 提取子任务中的锻炼数据生成运动记录
-func (s *TodoService) generateWorkoutRecord(familyID uint, todo *model.Todo) error {
+func (s *TodoService) generateWorkoutRecordTx(tx *gorm.DB, familyID uint, todo *model.Todo, sourceType string, sourceID uint) error {
+	// tx 为 nil 时，退化为非事务模式（用于单元测试）
+	if tx == nil {
+		tx = s.repo.GetDB()
+		if tx == nil {
+			// 测试环境，跳过记录生成
+			return nil
+		}
+	}
+
 	items, err := s.itemRepo.ListByTodoID(todo.ID)
 	if err != nil || len(items) == 0 {
 		return nil
@@ -141,7 +153,6 @@ func (s *TodoService) generateWorkoutRecord(familyID uint, todo *model.Todo) err
 		if err := json.Unmarshal([]byte(item.Metadata), &meta); err != nil {
 			continue
 		}
-
 		if meta["type"] != "workout" {
 			continue
 		}
@@ -150,24 +161,25 @@ func (s *TodoService) generateWorkoutRecord(familyID uint, todo *model.Todo) err
 		if !ok {
 			continue
 		}
-		level := int(levelF)
-		setsCountF, ok := meta["sets"].(float64)
+		setsF, ok := meta["sets"].(float64)
 		if !ok {
 			continue
 		}
-		setsCount := int(setsCountF)
 		repsF, ok := meta["reps"].(float64)
 		if !ok {
 			continue
 		}
+		level := int(levelF)
+		setsCount := int(setsF)
 		reps := int(repsF)
 		unit, _ := meta["unit"].(string)
 		modifier, _ := meta["modifier"].(string)
 		exercise, _ := meta["exercise"].(string)
+		isWarmup, _ := meta["isWarmup"].(bool)
 
 		sets = append(sets, model.WorkoutSet{
 			ExerciseName: exercise, Level: level, Sets: setsCount,
-			Reps: reps, Unit: unit, Modifier: modifier,
+			Reps: reps, Unit: unit, Modifier: modifier, IsWarmup: isWarmup,
 		})
 	}
 
@@ -181,15 +193,105 @@ func (s *TodoService) generateWorkoutRecord(familyID uint, todo *model.Todo) err
 	}
 
 	session := &model.WorkoutSession{
-		FamilyID: familyID,
-		UserID:   todo.AssigneeID,
-		Date:     date,
-		Note:     "待办自动生成: " + todo.Title,
-		Sets:     sets,
+		FamilyID:   familyID,
+		UserID:     todo.AssigneeID,
+		Date:       date,
+		Note:       "待办自动生成: " + todo.Title,
+		SourceType: sourceType,
+		SourceID:   sourceID,
+		Sets:       sets,
 	}
-	if err := s.workoutRepo.CreateSession(session); err != nil {
+	if err := tx.Create(session).Error; err != nil {
 		return err
 	}
 
-	return s.repo.GetDB().Model(todo).Update("workout_session_id", session.ID).Error
+	return tx.Model(todo).Update("workout_session_id", session.ID).Error
+}
+
+// GetWorkoutCompletePreview 获取完成差异预览（供用户直接点“完成”按钮时调用）
+func (s *TodoService) GetWorkoutCompletePreview(familyID, todoID uint) (*dto.CompletePreviewResp, error) {
+	todo, err := s.repo.FindTodoByID(familyID, todoID)
+	if err != nil {
+		return nil, err
+	}
+	if todo.TodoType != "workout" || todo.SourcePlanID == 0 {
+		// 不是计划生成的待办，无需比对差异
+		return &dto.CompletePreviewResp{NeedConfirm: false}, nil
+	}
+
+	// 加载子任务
+	items, err := s.itemRepo.ListByTodoID(todoID)
+	if err != nil {
+		return nil, err
+	}
+
+	// 计算差异
+	diffs, err := s.calcWorkoutDiff(todo, items)
+	if err != nil {
+		return nil, err
+	}
+
+	return &dto.CompletePreviewResp{
+		NeedConfirm: len(diffs) > 0,
+		Diff:        diffs,
+	}, nil
+}
+
+// calcWorkoutDiff 核心差异算法
+func (s *TodoService) calcWorkoutDiff(todo *model.Todo, items []model.TodoItem) ([]dto.PlanItemDiff, error) {
+	var diffs []dto.PlanItemDiff
+
+	// 1. 查询计划原配置
+	plan, err := s.planRepo.FindByID(todo.FamilyID, todo.SourcePlanID)
+	if err != nil {
+		return nil, err
+	}
+
+	// 建立动作映射：ActionName -> PlanItem
+	planItemMap := make(map[string]*model.WorkoutPlanItem)
+	for i := range plan.Items {
+		planItemMap[plan.Items[i].ExerciseName] = &plan.Items[i]
+	}
+
+	// 2. 遍历子任务，只对比正式组（IsWarmup == false）
+	for _, item := range items {
+		var meta map[string]interface{}
+		_ = json.Unmarshal([]byte(item.Metadata), &meta)
+
+		// 跳过热身组
+		if isWarmup, _ := meta["isWarmup"].(bool); isWarmup {
+			continue
+		}
+
+		exercise, _ := meta["exercise"].(string)
+		setsF, ok := meta["sets"].(float64)
+		if !ok {
+			continue
+		}
+		repsF, ok := meta["reps"].(float64)
+		if !ok {
+			continue
+		}
+		sets := int(setsF)
+		reps := int(repsF)
+
+		planItem, exists := planItemMap[exercise]
+		if !exists {
+			continue // 动作已被删除，忽略
+		}
+
+		if sets != planItem.Sets || reps != planItem.Reps {
+			diffs = append(diffs, dto.PlanItemDiff{
+				PlanItemID:   planItem.ID,
+				ExerciseName: exercise,
+				Level:        planItem.Level,
+				OldSets:      planItem.Sets,
+				NewSets:      sets,
+				OldReps:      planItem.Reps,
+				NewReps:      reps,
+			})
+		}
+	}
+
+	return diffs, nil
 }

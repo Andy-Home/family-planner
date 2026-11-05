@@ -74,3 +74,10 @@ func (r *TodoItemRepo) ToggleAllByTodoID(todoID uint, completed bool) error {
 	}
 	return r.db.Model(&model.TodoItem{}).Where("todo_id = ?", todoID).Updates(updates).Error
 }
+
+func (r *TodoItemRepo) BatchUpdate(items []model.TodoItem) error {
+	if len(items) == 0 {
+		return nil
+	}
+	return r.db.Save(&items).Error
+}

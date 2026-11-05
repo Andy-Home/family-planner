@@ -15,10 +15,13 @@ import (
 
 	"family-planner/backend/internal/config"
 	"family-planner/backend/internal/model"
+	"family-planner/backend/internal/repository"
 	"family-planner/backend/internal/router"
+	"family-planner/backend/internal/service"
 	"family-planner/backend/internal/util"
 
 	"github.com/gin-gonic/gin"
+	"github.com/robfig/cron/v3"
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
@@ -73,7 +76,10 @@ func run() error {
 		return fmt.Errorf("create upload dir: %w", err)
 	}
 
-	// 7. HTTP server
+	// 7. 定时任务
+	startTaskScheduler(db)
+
+	// 8. HTTP server
 	r := router.SetupRouter(db, cfg, uploadDir)
 	addr := ":" + getenv("PORT", "8080")
 	srv := &http.Server{
@@ -167,6 +173,8 @@ func autoMigrate(db *gorm.DB) error {
 		&model.CourseVisit{},
 		&model.WorkoutSession{},
 		&model.WorkoutSet{},
+		&model.WorkoutPlan{},
+		&model.WorkoutPlanItem{},
 		&model.TodoCategory{},
 		&model.TodoTag{},
 		&model.Todo{},
@@ -200,4 +208,43 @@ func getenvInt(key string, def int) int {
 		return def
 	}
 	return n
+}
+
+func startTaskScheduler(db *gorm.DB) {
+	todoRepo := repository.NewTodoRepo(db)
+	itemRepo := repository.NewTodoItemRepo(db)
+	workoutRepo := repository.NewWorkoutRepo(db)
+	workoutPlanRepo := repository.NewWorkoutPlanRepo(db)
+
+	planSyncSvc := service.NewWorkoutPlanSyncService(workoutPlanRepo, todoRepo, itemRepo, workoutRepo)
+
+	c := cron.New()
+	// 每天 00:05 和 12:00 执行
+	_, err := c.AddFunc("5 0,12 * * *", func() {
+		slog.Info("⏰ 开始执行每日训练计划生成任务")
+
+		// 获取所有家庭 ID，逐个处理
+		var familyIDs []uint
+		if err := db.Model(&model.Family{}).Pluck("id", &familyIDs).Error; err != nil {
+			slog.Error("获取家庭列表失败", "err", err)
+			return
+		}
+
+		for _, fid := range familyIDs {
+			success, failed := planSyncSvc.SyncTodos(fid)
+			if len(failed) > 0 {
+				slog.Error("计划生成失败", "family_id", fid, "failed", failed)
+			}
+			if len(success) > 0 {
+				slog.Info("计划生成成功", "family_id", fid, "success", success)
+			}
+		}
+	})
+	if err != nil {
+		slog.Error("注册定时任务失败", "err", err)
+	} else {
+		c.Start()
+		defer c.Stop()
+		slog.Info("⏰ 定时任务已启动")
+	}
 }

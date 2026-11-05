@@ -44,6 +44,7 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 	creditRepo := repository.NewRewardCreditRepo(db)
 	pendingRepo := repository.NewPendingConsumptionRepo(db)
 	itemRepo := repository.NewTodoItemRepo(db)
+	workoutPlanRepo := repository.NewWorkoutPlanRepo(db)
 
 	// ==== Services ====
 	authService := service.NewAuthService(userRepo, familyRepo, settingsRepo, cfg.JWTSecret)
@@ -54,8 +55,10 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 	fragmentService := service.NewFragmentService(fragmentRepo)
 	pendingService := service.NewPendingConsumptionService(pendingRepo, courseRepo, todoRepo, userRepo)
 	todoService := service.NewTodoService(todoRepo, userRepo, pointService, fragmentService, pendingService,
-		itemRepo, workoutRepo)
+		itemRepo, workoutRepo, workoutPlanRepo)
 	creditService := service.NewRewardCreditService(creditRepo, fragmentRepo)
+	workoutPlanSvc := service.NewWorkoutPlanService(workoutPlanRepo, todoRepo)
+	planSyncSvc := service.NewWorkoutPlanSyncService(workoutPlanRepo, todoRepo, itemRepo, workoutRepo)
 
 	// ==== Handlers ====
 	authHandler := handler.NewAuthHandler(authService)
@@ -69,6 +72,7 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 	pendingHandler := handler.NewPendingConsumptionHandler(pendingService)
 	approvalHandler := handler.NewApprovalHandler(pendingService, creditService)
 	rewardImageHandler := handler.NewRewardImageHandler(uploadDir)
+	workoutPlanHandler := handler.NewWorkoutPlanHandler(workoutPlanSvc, planSyncSvc)
 
 	r.GET("/api/v1/public/uploads/*path", rewardImageHandler.Serve)
 
@@ -141,6 +145,19 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 				workout.GET("/last-sets", workoutHandler.GetLastSets)
 			}
 
+			workoutPlans := api.Group("/workouts/plans")
+			workoutPlans.Use(middleware.JWTAuth(cfg.JWTSecret, userRepo))
+			{
+				workoutPlans.GET("", workoutPlanHandler.List)
+				workoutPlans.POST("", workoutPlanHandler.Create)
+				workoutPlans.GET("/:id", workoutPlanHandler.Get)
+				workoutPlans.PUT("/:id", workoutPlanHandler.Update)
+				workoutPlans.DELETE("/:id", workoutPlanHandler.Delete)
+				workoutPlans.POST("/:id/enqueue", workoutPlanHandler.Enqueue)
+				workoutPlans.POST("/:id/regenerate-today", workoutPlanHandler.RegenerateToday)
+				workoutPlans.POST("/sync-todos", workoutPlanHandler.SyncTodos)
+			}
+
 			// ==== 待办分类 ====
 			cats := authed.Group("/todo-categories")
 			{
@@ -176,6 +193,7 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 				todos.PATCH("/:id/unabandon", middleware.RequirePermission(util.PermTodoWrite), todoHandler.UnabandonTodo)
 				todos.PUT("/:id/items/:itemId", todoHandler.UpdateItem)
 				todos.PATCH("/:id/items/:itemId/toggle", todoHandler.ToggleItem)
+				todos.GET("/:id/complete-preview", todoHandler.WorkoutCompletePreview)
 			}
 
 			// ==== 待办模板（创建重复任务 + 碎片规则配置用）====
