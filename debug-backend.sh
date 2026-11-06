@@ -13,4 +13,4 @@ else
 fi
 
 echo "正在运行后端服务..."
-go run ./cmd/server/main.go
+DB_AUTO_MIGRATE=true go run ./cmd/server/main.go

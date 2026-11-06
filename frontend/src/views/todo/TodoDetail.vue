@@ -173,7 +173,7 @@
               </div>
             </div>
 
-            <TodoItemList :items="todo.Items" @toggle="handleToggleItem" />
+            <TodoItemList :items="todo.Items" :editable="true" @toggle="handleToggleItem" />
 
             <div
               v-if="todo.Completed"
@@ -258,6 +258,13 @@
 
     <!-- 未找到 -->
     <div v-else class="text-center py-12 text-gray-400">待办不存在</div>
+
+    <DiffDialog
+      v-model="showDiffDialog"
+      :diffs="diffData"
+      @confirm="handleConfirmWithUpdate"
+      @cancel="handleCancelUpdate"
+    />
   </div>
 </template>
 
@@ -278,6 +285,7 @@ import {
   updateTodo,
   type Todo,
   toggleTodoItem,
+  getCompletePreview,
   type TodoItem,
 } from '@/api/todo'
 import { toast } from '@/composables/useToast'
@@ -285,6 +293,11 @@ import { getPriorityInfo } from '@/utils/priority'
 import { getRepeatLabel } from '@/utils/repeat'
 import AttachmentPanel from '@/views/todo/components/AttachmentPanel.vue'
 import TodoItemList from '@/views/todo/components/TodoItemList.vue'
+import DiffDialog from '@/views/workout/components/DiffDialog.vue'
+import type { PlanItemDiff } from '@/api/todo'
+
+const showDiffDialog = ref(false)
+const diffData = ref<PlanItemDiff[]>([])
 
 const route = useRoute()
 const router = useRouter()
@@ -419,16 +432,44 @@ function goEdit() {
 
 async function handleToggleComplete() {
   if (!todo.value) return
-  try {
-    if (todo.value.Completed) {
+
+  // ============ 撤销完成 ============
+  if (todo.value.Completed) {
+    try {
       await uncompleteTodo(todo.value.ID)
       toast.success(todo.value.IsCourseTask ? '已撤销上课标记' : '已取消完成')
-    } else {
-      await completeTodo(todo.value.ID)
+      await loadTodo()
+    } catch (error: any) {
+      toast.error('操作失败：' + (error.message || '未知错误'))
+    }
+    return
+  }
+
+  // ============ 完成待办 ============
+  // 普通待办：直接完成
+  if (todo.value.TodoType !== 'workout') {
+    try {
+      await completeTodo(todo.value.ID, {})
       const points = todo.value.PointsPerCompletion ?? 0
       toast.success(points > 0 ? `已完成 +${points} 积分` : '已完成')
+      await loadTodo()
+    } catch (error: any) {
+      toast.error('操作失败：' + (error.message || '未知错误'))
     }
-    await loadTodo()
+    return
+  }
+
+  // 锻炼待办：先调差异预览
+  try {
+    const preview = await getCompletePreview(todo.value.ID)
+    if (preview.NeedConfirm) {
+      diffData.value = preview.Diff
+      showDiffDialog.value = true
+    } else {
+      await completeTodo(todo.value.ID, {})
+      toast.success('已完成')
+      await loadTodo()
+    }
   } catch (error: any) {
     toast.error('操作失败：' + (error.message || '未知错误'))
   }
@@ -495,21 +536,48 @@ async function handleDelete() {
 async function handleToggleItem(item: TodoItem) {
   if (!todo.value) return
   try {
-    // 调用后端切换状态（后端内部会检查是否全部完成，并联动主待办）
-    await toggleTodoItem(todo.value.ID, item.ID)
+    const res = await toggleTodoItem(todo.value.ID, item.ID)
 
-    // 判断是否触发主完成
-    const wasCompleted = todo.value.Completed
-
-    // 重新加载详情页数据
-    todo.value = await getTodo(todo.value.ID)
-
-    // 如果状态从"未完成"变成了"完成"
-    if (!wasCompleted && todo.value.Completed) {
+    if (res.Completed) {
+      // 普通待办勾完最后一项，自动完成
       toast.success('所有子任务已完成，待办已自动完成')
+      await loadTodo()
+    } else if (res.NeedConfirm) {
+      // 锻炼待办勾完最后一项，有差异，弹窗
+      diffData.value = res.Diff
+      showDiffDialog.value = true
+      await loadTodo() // 先刷新子任务状态（当前项已打勾）
+    } else {
+      // 只是勾选了一个，还没全部完成
+      await loadTodo()
     }
   } catch (error: any) {
     toast.error('操作失败：' + (error.message || '未知错误'))
+  }
+}
+// 弹窗选择「仅本次完成」
+async function handleCancelUpdate() {
+  showDiffDialog.value = false
+  if (!todo.value) return
+  try {
+    await completeTodo(todo.value.ID, {})
+    toast.success('已完成（仅本次）')
+    await loadTodo()
+  } catch (error: any) {
+    toast.error(error.message || '操作失败')
+  }
+}
+
+// 弹窗选择「更新计划并完成」
+async function handleConfirmWithUpdate(updateIds: number[]) {
+  showDiffDialog.value = false
+  if (!todo.value) return
+  try {
+    await completeTodo(todo.value.ID, { UpdatePlanItemIDs: updateIds })
+    toast.success('已更新计划并完成')
+    await loadTodo()
+  } catch (error: any) {
+    toast.error(error.message || '操作失败')
   }
 }
 

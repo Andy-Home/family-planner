@@ -163,6 +163,27 @@ export interface CreateTemplatePayload {
   Exercises?: string[]
 }
 
+export interface PlanItemDiff {
+  PlanItemID: number
+  ExerciseName: string
+  Level: number
+  OldSets: number
+  NewSets: number
+  OldReps: number
+  NewReps: number
+}
+
+export interface CompletePreviewResp {
+  NeedConfirm: boolean
+  Diff: PlanItemDiff[]
+}
+
+export interface ToggleItemResp {
+  Completed: boolean
+  NeedConfirm: boolean
+  Diff: PlanItemDiff[]
+}
+
 // ============ 分类 ============
 
 export const listCategories = () => api.get<TodoCategory[]>('/todo-categories')
@@ -199,7 +220,8 @@ export const updateTodo = (id: number, data: UpdateTodoPayload) =>
 
 export const deleteTodo = (id: number) => api.delete<void>(`/todos/${id}`)
 
-export const completeTodo = (id: number) => api.patch<void>(`/todos/${id}/complete`)
+export const completeTodo = (todoId: number, data?: CompleteTodoReq) =>
+  api.patch<void>(`/todos/${todoId}/complete`, data ?? {})
 
 export const uncompleteTodo = (id: number) => api.patch<void>(`/todos/${id}/uncomplete`)
 
@@ -209,10 +231,13 @@ export const unabandonTodo = (id: number) => api.patch<void>(`/todos/${id}/unaba
 
 // 切换子任务状态
 export const toggleTodoItem = (todoId: number, itemId: number) =>
-  api.patch<void>(`/todos/${todoId}/items/${itemId}/toggle`)
+  api.patch<ToggleItemResp>(`/todos/${todoId}/items/${itemId}/toggle`)
 
 export const updateTodoItem = (todoId: number, itemId: number, data: Partial<TodoItemPayload>) =>
   api.put<void>(`/todos/${todoId}/items/${itemId}`, data)
+
+export const getCompletePreview = (todoId: number) =>
+  api.get<CompletePreviewResp>(`/todos/${todoId}/complete-preview`)
 
 // ============ 模板 ============
 
@@ -252,4 +277,8 @@ export const downloadAttachment = async (attachmentId: number, fileName: string)
   a.download = fileName
   a.click()
   URL.revokeObjectURL(url)
+}
+
+export interface CompleteTodoReq {
+  UpdatePlanItemIDs?: number[]
 }

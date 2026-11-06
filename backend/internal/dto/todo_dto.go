@@ -19,6 +19,7 @@ type TagReq struct {
 // ============ 待办 ============
 
 type ItemReq struct {
+	ID       uint   `json:"ID"`
 	Title    string `json:"Title" binding:"required"`
 	Metadata string `json:"Metadata"`
 }

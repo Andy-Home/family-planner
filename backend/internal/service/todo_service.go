@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"time"
 
+	"family-planner/backend/internal/domain/workout"
 	"family-planner/backend/internal/dto"
 	"family-planner/backend/internal/model"
 	"family-planner/backend/internal/service/contract"
@@ -96,18 +97,8 @@ func (s *TodoService) CreateTodo(familyID, creatorID uint, req dto.CreateTodoReq
 	}
 
 	var items []model.TodoItem
-	if req.TodoType == "workout" {
-		// 锻炼类型：前端传了哪些动作名，后端自动生成
-		var exercises []string
-		for _, it := range req.Items {
-			exercises = append(exercises, it.Title)
-		}
-		items, _ = s.buildWorkoutItems(familyID, req.AssigneeID, exercises)
-	} else {
-		// 普通类型：直接用前端传的文本子任务
-		for i, it := range req.Items {
-			items = append(items, model.TodoItem{Title: it.Title, Metadata: it.Metadata, SortOrder: i})
-		}
+	for i, it := range req.Items {
+		items = append(items, model.TodoItem{Title: it.Title, Metadata: it.Metadata, SortOrder: i})
 	}
 
 	if len(items) > 0 {
@@ -197,22 +188,79 @@ func (s *TodoService) UpdateTodo(familyID, currentUserID, id uint, req dto.Updat
 		}
 	}
 
-	//处理子任务的更新
+	// ==========================================
+	// 处理子任务的更新（核心改造点）
+	// ==========================================
 	if req.Items != nil {
-		// 1. 删掉旧的所有子任务
-		_ = s.itemRepo.DeleteByTodoID(id)
-
-		// 2. 重新生成子任务
-		var newItems []model.TodoItem
-		if req.TodoType == "workout" {
-			// 如果前端传的是动作名，调用生成逻辑
-			var exercises []string
+		if todo.TodoType == "workout" {
+			// 1. 锻炼待办：只能原地更新组数、次数，不能删旧建新
 			for _, it := range req.Items {
-				exercises = append(exercises, it.Title)
+				if it.ID == 0 {
+					continue // 忽略没有 ID 的新增项（防止前端误传）
+				}
+
+				existingItem, err := s.itemRepo.FindByID(it.ID)
+				if err != nil || existingItem.TodoID != id {
+					continue // 不属于当前待办，跳过
+				}
+
+				// 解析原来的 Metadata
+				var meta map[string]interface{}
+				_ = json.Unmarshal([]byte(existingItem.Metadata), &meta)
+
+				// 解析前端传来的新 Metadata
+				var newMeta map[string]interface{}
+				_ = json.Unmarshal([]byte(it.Metadata), &newMeta)
+
+				// ⚠️ 只更新 sets 和 reps，严禁篡改 level、exercise、modifier
+				if sets, ok := newMeta["sets"].(float64); ok {
+					meta["sets"] = int(sets)
+				}
+				if reps, ok := newMeta["reps"].(float64); ok {
+					meta["reps"] = int(reps)
+				}
+
+				metaJSON, _ := json.Marshal(meta)
+				existingItem.Metadata = string(metaJSON)
+
+				// 同步更新 Title，保持与前端显示一致
+				exName, _ := meta["exercise"].(string)
+				level, _ := meta["level"].(float64)
+				newSets, _ := meta["sets"].(int)
+				newReps, _ := meta["reps"].(int)
+				unit, _ := meta["unit"].(string)
+				modifier, _ := meta["modifier"].(string)
+
+				unitLabel := "个"
+				if unit == "seconds" {
+					unitLabel = "秒"
+				}
+				modLabel := ""
+				switch modifier {
+				case "left":
+					modLabel = " (左)"
+				case "right":
+					modLabel = " (右)"
+				}
+
+				// 如果组数大于 1，就在标题里显示 "X组×Y个"，否则只显示 "Y个"
+				titlePrefix := ""
+				if newSets > 1 {
+					titlePrefix = fmt.Sprintf("%d组×", newSets)
+				}
+				title := fmt.Sprintf("%s 等级%d · %s%d%s%s", exName, int(level), titlePrefix, newReps, unitLabel, modLabel)
+				if isWarmup, _ := meta["isWarmup"].(bool); isWarmup {
+					title = fmt.Sprintf("🔥 %s", title)
+				}
+				existingItem.Title = title
+
+				_ = s.itemRepo.Update(existingItem)
 			}
-			newItems, _ = s.buildWorkoutItems(familyID, todo.AssigneeID, exercises)
 		} else {
-			// 普通待办直接保存
+			// 2. 普通待办：维持原有的“删旧建新”逻辑
+			_ = s.itemRepo.DeleteByTodoID(id)
+
+			var newItems []model.TodoItem
 			for i, it := range req.Items {
 				newItems = append(newItems, model.TodoItem{
 					Title:     it.Title,
@@ -220,14 +268,13 @@ func (s *TodoService) UpdateTodo(familyID, currentUserID, id uint, req dto.Updat
 					SortOrder: i,
 				})
 			}
-		}
 
-		// 3. 批量写入
-		if len(newItems) > 0 {
-			for i := range newItems {
-				newItems[i].TodoID = id
+			if len(newItems) > 0 {
+				for i := range newItems {
+					newItems[i].TodoID = id
+				}
+				_ = s.itemRepo.CreateBatch(newItems)
 			}
-			_ = s.itemRepo.CreateBatch(newItems)
 		}
 	}
 
@@ -359,35 +406,72 @@ func (s *TodoService) completeAllTodoItems(_ *gorm.DB, todoID uint) error {
 // applyPlanUpdate 处理差异上浮
 func (s *TodoService) applyPlanUpdate(familyID, todoID uint, planItemIDs []uint) error {
 	items, _ := s.itemRepo.ListByTodoID(todoID)
-	var updateItems []*model.WorkoutPlanItem
 
+	// 统计实际执行： [动作名] -> {SidesData}
+	type ExData struct {
+		LeftSets, LeftReps     int
+		RightSets, RightReps   int
+		NormalSets, NormalReps int
+	}
+	actualMap := make(map[string]*ExData)
+
+	for _, it := range items {
+		var meta map[string]interface{}
+		_ = json.Unmarshal([]byte(it.Metadata), &meta)
+		if isWarmup, _ := meta["isWarmup"].(bool); isWarmup {
+			continue
+		}
+		ex, _ := meta["exercise"].(string)
+		mod, _ := meta["modifier"].(string)
+		setsF, _ := meta["sets"].(float64)
+		repsF, _ := meta["reps"].(float64)
+
+		if _, ok := actualMap[ex]; !ok {
+			actualMap[ex] = &ExData{}
+		}
+		d := actualMap[ex]
+
+		switch mod {
+		case "left":
+			d.LeftSets += int(setsF)
+			d.LeftReps = int(repsF)
+		case "right":
+			d.RightSets += int(setsF)
+			d.RightReps = int(repsF)
+		default:
+			d.NormalSets += int(setsF)
+			d.NormalReps = int(repsF)
+		}
+	}
+
+	var updateItems []*model.WorkoutPlanItem
 	for _, pid := range planItemIDs {
 		planItem, err := s.planRepo.FindItemByID(familyID, pid)
 		if err != nil {
 			continue
 		}
-		// 找到对应的子任务
-		for _, it := range items {
-			var meta map[string]interface{}
-			_ = json.Unmarshal([]byte(it.Metadata), &meta)
-			exercise, _ := meta["exercise"].(string)
-			if exercise == planItem.ExerciseName {
-				setsF, ok := meta["sets"].(float64)
-				if !ok {
-					continue
-				}
-				repsF, ok := meta["reps"].(float64)
-				if !ok {
-					continue
-				}
-				planItem.Sets = int(setsF)
-				planItem.Reps = int(repsF)
-				updateItems = append(updateItems, planItem)
-				break
+		if actual, ok := actualMap[planItem.ExerciseName]; ok {
+			// 判断基线是否是单侧
+			if workout.IsUnilateral(planItem.ExerciseName, planItem.Level) {
+				// 单侧取两边较大值
+				planItem.Sets = max(actual.LeftSets, actual.RightSets)
+				planItem.Reps = max(actual.LeftReps, actual.RightReps)
+			} else {
+				planItem.Sets = actual.NormalSets
+				planItem.Reps = actual.NormalReps
 			}
+			updateItems = append(updateItems, planItem)
 		}
 	}
 	return s.planRepo.BatchUpdateItems(updateItems)
+}
+
+// 辅助函数
+func max(a, b int) int {
+	if a > b {
+		return a
+	}
+	return b
 }
 
 // UncompleteTodo 取消完成：删除运动记录、撤销积分/碎片、子任务回退

@@ -47,6 +47,21 @@ const routes = [
     component: () => import('@/views/workout/WorkoutHistory.vue'),
   },
   {
+    path: '/workouts/plans',
+    name: 'WorkoutPlanList',
+    component: () => import('@/views/workout/WorkoutPlanList.vue'),
+  },
+  {
+    path: '/workouts/plans/new',
+    name: 'WorkoutPlanNew',
+    component: () => import('@/views/workout/WorkoutPlanEdit.vue'),
+  },
+  {
+    path: '/workouts/plans/:id',
+    name: 'WorkoutPlanEdit',
+    component: () => import('@/views/workout/WorkoutPlanEdit.vue'),
+  },
+  {
     path: '/settings/users',
     name: 'UserManage',
     component: () => import('@/views/user/UserManage.vue'),

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"time"
 
+	"family-planner/backend/internal/domain/workout"
 	"family-planner/backend/internal/model"
 	"family-planner/backend/internal/service/contract"
 	"family-planner/backend/internal/util"
@@ -130,69 +131,60 @@ func (s *WorkoutPlanSyncService) generateForPlan(plan *model.WorkoutPlan, date s
 	order := 0
 
 	for _, planItem := range plan.Items {
-		// 1. 热身组生成
-		if planItem.Level >= 2 {
-			items = append(items, s.buildItem(plan.UserID, todo.ID, planItem, planItem.Level-1, true, order))
-			order++
-		}
-		if planItem.Level >= 3 {
-			items = append(items, s.buildItem(plan.UserID, todo.ID, planItem, planItem.Level-2, true, order))
-			order++
-		}
+		// ⬇️ 调用抽离出的公共逻辑
+		generatedSets := workout.BuildSetsForExercise(
+			planItem.ExerciseName,
+			planItem.Level,
+			planItem.Sets,
+			planItem.Reps,
+			planItem.Unit,
+		)
 
-		// 2. 正式组生成
-		items = append(items, s.buildItem(plan.UserID, todo.ID, planItem, planItem.Level, false, order))
-		order++
+		for _, gs := range generatedSets {
+			items = append(items, s.buildItemFromSet(todo.ID, planItem.ExerciseName, gs, order))
+			order++
+		}
 	}
 
 	return s.itemRepo.CreateBatch(items)
 }
 
-// buildItem 辅助构建子任务
-func (s *WorkoutPlanSyncService) buildItem(userID, todoID uint, planItem model.WorkoutPlanItem, level int, isWarmup bool, order int) model.TodoItem {
-	reps := planItem.Reps
-	unit := planItem.Unit
-
-	// 如果热身，查最近一次记录
-	if isWarmup {
-		lastSets, _ := s.workoutRepo.FindLastSetsByExercise(planItem.FamilyID, userID, planItem.ExerciseName)
-		for _, ls := range lastSets {
-			if ls.Level == level {
-				reps = ls.Reps
-				unit = ls.Unit
-				break
-			}
-		}
-	}
-
+// buildItemFromSet 把 GeneratedSet 转换为 TodoItem
+func (s *WorkoutPlanSyncService) buildItemFromSet(todoID uint, exerciseName string, gs workout.GeneratedSet, order int) model.TodoItem {
 	meta := map[string]interface{}{
 		"type":     "workout",
-		"exercise": planItem.ExerciseName,
-		"level":    level,
-		"sets":     planItem.Sets,
-		"reps":     reps,
-		"unit":     unit,
-		"modifier": planItem.Modifier,
-		"isWarmup": isWarmup,
+		"exercise": exerciseName,
+		"level":    gs.Level,
+		"sets":     gs.Sets,
+		"reps":     gs.Reps,
+		"unit":     gs.Unit,
+		"modifier": gs.Modifier,
+		"isWarmup": gs.IsWarmup,
 	}
 	metaJSON, _ := json.Marshal(meta)
 
 	modLabel := ""
-	switch planItem.Modifier {
+	switch gs.Modifier {
 	case "left":
-		modLabel = " 左"
+		modLabel = " (左)"
 	case "right":
-		modLabel = " 右"
+		modLabel = " (右)"
 	}
 
-	title := fmt.Sprintf("%s (%d) %d组×%d", planItem.ExerciseName, level, planItem.Sets, reps)
-	if isWarmup {
+	unitLabel := "个"
+	if gs.Unit == "seconds" {
+		unitLabel = "秒"
+	}
+
+	// 标题格式：动作名 等级X · 次数单位(侧)
+	title := fmt.Sprintf("%s 等级%d · %d%s%s", exerciseName, gs.Level, gs.Reps, unitLabel, modLabel)
+	if gs.IsWarmup {
 		title = fmt.Sprintf("🔥 %s", title)
 	}
 
 	return model.TodoItem{
 		TodoID:    todoID,
-		Title:     title + modLabel,
+		Title:     title,
 		Metadata:  string(metaJSON),
 		SortOrder: order,
 	}

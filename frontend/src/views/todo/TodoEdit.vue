@@ -48,7 +48,7 @@
         </div>
 
         <!-- 子任务区 -->
-        <div class="flex items-start gap-3 pt-2">
+        <div v-if="form.TodoType === 'normal'" class="flex items-start gap-4">
           <div class="flex-1 space-y-3">
             <div v-if="normalItems.length > 0" class="space-y-2">
               <div
@@ -116,6 +116,65 @@
               </svg>
               添加子任务
             </button>
+          </div>
+        </div>
+
+        <!-- ============ 锻炼待办：只读展示（编辑模式） ============ -->
+        <!-- ============ 锻炼待办：只读展示（编辑模式） ============ -->
+        <div v-if="form.TodoType === 'workout'" class="flex items-start gap-4">
+          <label class="w-20 text-right text-sm font-medium text-gray-700 flex-shrink-0 pt-2"
+            >动作清单</label
+          >
+          <div class="flex-1 space-y-3">
+            <div v-if="workoutItems.length > 0" class="space-y-2">
+              <div
+                v-for="(item, idx) in workoutItems"
+                :key="item.ID || idx"
+                :class="[
+                  'flex items-center gap-2 p-2.5 rounded-lg border',
+                  item.IsWarmup ? 'bg-orange-50 border-orange-100' : 'bg-gray-50 border-gray-100',
+                ]"
+              >
+                <span
+                  v-if="item.IsWarmup"
+                  class="text-xs text-orange-500 bg-orange-100 px-1.5 py-0.5 rounded"
+                  >热身</span
+                >
+                <span class="text-sm font-medium text-gray-700 w-24">{{ item.Exercise }}</span>
+                <span class="text-xs text-gray-500">{{ item.Level }}级</span>
+
+                <!-- 组数 -->
+                <input
+                  v-model.number="item.Sets"
+                  type="number"
+                  min="1"
+                  class="w-14 rounded border-gray-200 p-1 text-center text-sm"
+                />
+                <span class="text-gray-400">×</span>
+                <!-- 次数 -->
+                <input
+                  v-model.number="item.Reps"
+                  type="number"
+                  min="1"
+                  class="w-14 rounded border-gray-200 p-1 text-center text-sm"
+                />
+                <span class="text-xs text-gray-500">{{
+                  item.Unit === 'seconds' ? '秒' : '个'
+                }}</span>
+
+                <!-- ⬇️ 左右标识 -->
+                <span
+                  v-if="item.Modifier === 'left'"
+                  class="text-xs text-orange-600 bg-orange-50 px-1.5 py-0.5 rounded border border-orange-200"
+                  >左</span
+                >
+                <span
+                  v-if="item.Modifier === 'right'"
+                  class="text-xs text-orange-600 bg-orange-50 px-1.5 py-0.5 rounded border border-orange-200"
+                  >右</span
+                >
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -500,6 +559,22 @@ const familyUsers = ref<User[]>([])
 
 const currentUserId = computed(() => auth.user?.ID || 0)
 
+// 补充 workoutItems 的接口和定义
+interface WorkoutItemForm {
+  ID: number
+  Title: string
+  Exercise: string
+  Level: number
+  Sets: number
+  Reps: number
+  Unit: string
+  Modifier: string
+  IsWarmup: boolean
+}
+
+// 在 const normalItems 附近加上
+const workoutItems = ref<WorkoutItemForm[]>([])
+
 // 优先级下拉
 const priorityOpen = ref(false)
 const priorityDropdownRef = ref<HTMLElement | null>(null)
@@ -568,6 +643,7 @@ const form = ref({
   IsCourseTask: false,
   LinkedCourseID: 0,
   DefaultNote: '',
+  TodoType: 'normal',
 })
 
 const repeatForm = ref<RepeatForm>(emptyRepeatForm())
@@ -636,9 +712,33 @@ function initFormFromTodo(t: Todo | null) {
       IsCourseTask: t.IsCourseTask ?? false,
       LinkedCourseID: t.LinkedCourseID ?? 0,
       DefaultNote: t.DefaultNote || '',
+      TodoType: t.TodoType || 'normal',
     }
     if (t.Items && t.Items.length > 0) {
-      normalItems.value = t.Items.map((item) => ({ Title: item.Title }))
+      if (t.TodoType === 'workout') {
+        workoutItems.value = t.Items.map((item) => {
+          let meta: any = {}
+          try {
+            meta = JSON.parse(item.Metadata)
+          } catch {
+            // ignore
+          }
+          return {
+            ID: item.ID,
+            Title: item.Title,
+            Exercise: meta.exercise || '未知',
+            Level: meta.level || 1,
+            Sets: meta.sets || 1,
+            Reps: meta.reps || 10,
+            Unit: meta.unit || 'reps',
+            Modifier: meta.modifier || '',
+            IsWarmup: meta.isWarmup || false,
+          }
+        })
+      } else {
+        // 普通任务
+        normalItems.value = t.Items.map((item) => ({ Title: item.Title }))
+      }
     }
   } else {
     form.value = {
@@ -654,8 +754,10 @@ function initFormFromTodo(t: Todo | null) {
       IsCourseTask: false,
       LinkedCourseID: 0,
       DefaultNote: '',
+      TodoType: 'normal',
     }
     normalItems.value = []
+    workoutItems.value = []
   }
 }
 
@@ -705,6 +807,7 @@ async function handleSave() {
     return
   }
 
+  // 1. 构造基础数据
   const baseData: any = {
     Title: form.value.Title.trim(),
     Description: form.value.Description.trim(),
@@ -717,10 +820,31 @@ async function handleSave() {
     IsCourseTask: form.value.IsCourseTask,
     LinkedCourseID: form.value.IsCourseTask ? form.value.LinkedCourseID : 0,
     DefaultNote: form.value.IsCourseTask ? form.value.DefaultNote : '',
-    TodoType: 'normal',
-    Items: normalItems.value,
+    TodoType: form.value.TodoType, // ⬅️ 使用 form 里的值
   }
 
+  // 2. 处理子任务数据
+  if (form.value.TodoType === 'normal') {
+    // 普通待办：提交普通子任务
+    baseData.Items = normalItems.value
+  } else if (form.value.TodoType === 'workout') {
+    baseData.Items = workoutItems.value.map((w) => ({
+      ID: w.ID, // ⚠️ 关键：需要把真实的 Item ID 传给后端
+      Title: w.Title, // 把原来的 Title 传回去
+      Metadata: JSON.stringify({
+        type: 'workout',
+        exercise: w.Exercise,
+        level: w.Level,
+        sets: w.Sets,
+        reps: w.Reps,
+        unit: w.Unit,
+        modifier: w.Modifier,
+        isWarmup: w.IsWarmup,
+      }),
+    }))
+  }
+
+  // 3. 处理重复规则
   if (canEditRepeat.value && repeatForm.value.RepeatType !== 'none') {
     const err = validateRepeatForm(repeatForm.value)
     if (err) {
@@ -733,10 +857,12 @@ async function handleSave() {
     baseData.RepeatDaysOfMonth = repeatForm.value.RepeatDaysOfMonth
   }
 
+  // 4. 提交请求
   saving.value = true
   try {
     if (isNew.value) {
       if (repeatForm.value.RepeatType !== 'none') {
+        // 创建重复任务模板
         const err = validateRepeatForm(repeatForm.value)
         if (err) {
           toast.warning(err)
@@ -753,11 +879,13 @@ async function handleSave() {
         })
         toast.success('重复任务已创建')
       } else {
+        // 创建普通待办
         await createTodo(baseData)
         toast.success('已创建')
       }
       router.push('/todos')
     } else if (todo.value) {
+      // 更新待办
       await updateTodo(todo.value.ID, baseData)
       toast.success('已保存')
       router.push(`/todos/${todo.value.ID}`)

@@ -12,6 +12,12 @@
       <!-- 快捷操作按钮 -->
       <div class="flex gap-2">
         <router-link
+          to="/workouts/plans"
+          class="px-4 py-2 rounded-xl text-sm font-medium border-2 border-purple-200 text-purple-600 hover:bg-purple-50 transition flex items-center gap-1"
+        >
+          📋 计划管理
+        </router-link>
+        <router-link
           to="/workouts/history"
           class="px-4 py-2 rounded-xl text-sm font-medium border-2 border-gray-200 text-gray-600 hover:border-purple-300 hover:text-purple-600 transition flex items-center gap-1"
         >

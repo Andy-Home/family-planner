@@ -39,10 +39,6 @@ func (s *TodoService) CreateTemplate(familyID, creatorID uint, req dto.CreateTem
 	}
 
 	var itemTemplateJSON string
-	if req.TodoType == "workout" && len(req.Exercises) > 0 {
-		b, _ := json.Marshal(req.Exercises)
-		itemTemplateJSON = string(b)
-	}
 
 	tpl := &model.TodoTemplate{
 		FamilyID:            familyID,
@@ -104,14 +100,8 @@ func (s *TodoService) CreateTemplate(familyID, creatorID uint, req dto.CreateTem
 
 	// 生成实例的子任务
 	var items []model.TodoItem
-	if req.TodoType == "workout" {
-		items, _ = s.buildWorkoutItems(familyID, req.AssigneeID, req.Exercises)
-	}
 
 	if len(items) > 0 {
-		for i := range items {
-			items[i].TodoID = todo.ID
-		}
 		_ = s.itemRepo.CreateBatch(items)
 	}
 
@@ -204,21 +194,6 @@ func (s *TodoService) generateNextFromTemplate(familyID uint, currentTodo *model
 	}
 	if err := s.repo.CreateTodo(newTodo, tagIDs); err != nil {
 		return err
-	}
-
-	// 如果是锻炼模板，解析动作并重新生成
-	if tpl.TodoType == "workout" && tpl.ItemTemplate != "" {
-		var exercises []string
-		if err := json.Unmarshal([]byte(tpl.ItemTemplate), &exercises); err == nil {
-			// 重新根据此时的最高等级生成
-			items, _ := s.buildWorkoutItems(familyID, tpl.AssigneeID, exercises)
-			if len(items) > 0 {
-				for i := range items {
-					items[i].TodoID = newTodo.ID
-				}
-				_ = s.itemRepo.CreateBatch(items)
-			}
-		}
 	}
 
 	return nil
