@@ -103,6 +103,7 @@ type TodoAttachment struct {
 	FileSize   int64  `gorm:"not null"`
 	MimeType   string `gorm:"type:varchar(100)"`
 	UploadedBy uint   `gorm:"not null"`
+	SortOrder  int    `gorm:"default:0"`
 }
 
 // FragmentType 碎片类型

@@ -113,3 +113,8 @@ type AttachmentResult struct {
 	FileSize int64  `json:"FileSize"`
 	MimeType string `json:"MimeType"`
 }
+
+// ReorderAttachmentsReq 附件排序请求
+type ReorderAttachmentsReq struct {
+	AttachmentIDs []uint `json:"AttachmentIDs" binding:"required"`
+}

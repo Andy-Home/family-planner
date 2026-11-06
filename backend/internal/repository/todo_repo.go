@@ -340,9 +340,11 @@ func (r *TodoRepo) CreateAttachment(att *model.TodoAttachment) error {
 	return r.db.Create(att).Error
 }
 
+// ListAttachments 按 SortOrder 和 ID 排序
 func (r *TodoRepo) ListAttachments(todoID uint) ([]model.TodoAttachment, error) {
 	var list []model.TodoAttachment
-	err := r.db.Where("todo_id = ?", todoID).Order("id ASC").Find(&list).Error
+	err := r.db.Where("todo_id = ?", todoID).
+		Order("sort_order ASC, id ASC").Find(&list).Error
 	return list, err
 }
 
@@ -360,6 +362,20 @@ func (r *TodoRepo) CountAttachments(todoID uint) (int64, error) {
 
 func (r *TodoRepo) DeleteAttachment(familyID, id uint) error {
 	return r.db.Where("family_id = ?", familyID).Delete(&model.TodoAttachment{}, id).Error
+}
+
+// UpdateAttachmentSortOrders 批量更新排序
+func (r *TodoRepo) UpdateAttachmentSortOrders(todoID uint, attachmentIDs []uint) error {
+	return r.db.Transaction(func(tx *gorm.DB) error {
+		for i, id := range attachmentIDs {
+			if err := tx.Model(&model.TodoAttachment{}).
+				Where("id = ? AND todo_id = ?", id, todoID).
+				Update("sort_order", i).Error; err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 }
 
 func (r *TodoRepo) DeleteUncompletedBySource(familyID, planID uint) error {

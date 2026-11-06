@@ -188,6 +188,7 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 				todos.PATCH("/:id/uncomplete", middleware.RequirePermission(util.PermTodoWrite), todoHandler.UncompleteTodo)
 				todos.GET("/:id/attachments", todoHandler.ListAttachments)
 				todos.POST("/:id/attachments", middleware.RequirePermission(util.PermTodoUpload), todoHandler.UploadAttachment)
+				todos.PUT("/:id/attachments/reorder", todoHandler.ReorderAttachments)
 				todos.DELETE("/:id/attachments/:aid", middleware.RequirePermission(util.PermTodoDelete), todoHandler.DeleteAttachment)
 				todos.PATCH("/:id/abandon", middleware.RequirePermission(util.PermTodoWrite), todoHandler.AbandonTodo)
 				todos.PATCH("/:id/unabandon", middleware.RequirePermission(util.PermTodoWrite), todoHandler.UnabandonTodo)

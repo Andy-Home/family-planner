@@ -29,40 +29,100 @@
     <div v-if="attachments.length === 0" class="text-xs text-gray-400 py-1">暂无附件</div>
 
     <template v-else>
-      <!-- 图片网格：完整展示，不裁剪 -->
-      <div v-if="imageAttachments.length > 0" class="space-y-3 mb-3">
-        <div
-          v-for="att in imageAttachments"
-          :key="att.ID"
-          class="group relative rounded-xl overflow-hidden border border-gray-100 bg-gray-50"
-        >
-          <!-- 图片：宽度撑满，高度按比例自适应 -->
-          <img
-            v-if="previewCache[att.ID]"
-            :src="previewCache[att.ID]"
-            class="w-full h-auto max-h-[500px] object-contain cursor-pointer block"
-            :alt="att.FileName"
-            @click="previewImage(att)"
-          />
-          <div v-else class="w-full h-48 flex items-center justify-center text-gray-300 text-3xl">
-            🖼️
-          </div>
-
-          <!-- 悬停操作：绝对定位在右上角 -->
+      <!-- 图片网格：完整展示，拖拽排序 -->
+      <draggable
+        v-if="imageAttachments.length > 0"
+        v-model="imageAttachments"
+        item-key="ID"
+        class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3"
+        ghost-class="opacity-50"
+        :disabled="readonly"
+        @end="handleDragEnd"
+      >
+        <template #item="{ element: att }">
           <div
-            class="absolute top-2 right-2 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition"
+            class="group relative rounded-xl overflow-hidden border border-gray-100 bg-gray-50 cursor-move"
           >
-            <button
-              type="button"
-              class="w-8 h-8 rounded-full bg-white/90 hover:bg-white shadow-md flex items-center justify-center text-sm"
-              title="查看大图"
-              @click.stop="previewImage(att)"
+            <img
+              v-if="previewCache[att.ID]"
+              :src="previewCache[att.ID]"
+              class="w-full h-auto max-h-[500px] object-contain pointer-events-none block"
+              :alt="att.FileName"
+            />
+            <div
+              v-else
+              class="w-full h-48 flex items-center justify-center text-gray-300 text-3xl pointer-events-none"
             >
-              🔍
-            </button>
+              🖼️
+            </div>
+
+            <!-- 悬停操作：绝对定位在右上角 -->
+            <div
+              class="absolute top-2 right-2 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition z-10"
+            >
+              <button
+                type="button"
+                class="w-8 h-8 rounded-full bg-white/90 hover:bg-white shadow-md flex items-center justify-center text-sm"
+                title="查看大图"
+                @click.stop="previewImage(att)"
+              >
+                🔍
+              </button>
+              <button
+                type="button"
+                class="w-8 h-8 rounded-full bg-white/90 hover:bg-white shadow-md flex items-center justify-center text-sm"
+                title="下载"
+                @click.stop="download(att)"
+              >
+                ⬇️
+              </button>
+              <button
+                v-if="!readonly"
+                type="button"
+                class="w-8 h-8 rounded-full bg-red-500/90 hover:bg-red-500 shadow-md flex items-center justify-center text-sm text-white"
+                title="删除"
+                @click.stop="remove(att)"
+              >
+                🗑️
+              </button>
+            </div>
+
+            <!-- 文件名 -->
+            <div
+              class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent px-3 py-2 pointer-events-none"
+            >
+              <div class="text-xs text-white truncate">{{ att.FileName }}</div>
+            </div>
+          </div>
+        </template>
+      </draggable>
+
+      <!-- 非图片文件列表：拖拽排序 -->
+      <draggable
+        v-if="nonImageAttachments.length > 0"
+        v-model="nonImageAttachments"
+        item-key="ID"
+        class="space-y-1.5"
+        ghost-class="opacity-50"
+        :disabled="readonly"
+        @end="handleDragEnd"
+      >
+        <template #item="{ element: att }">
+          <div
+            class="flex items-center gap-2 p-2 bg-gray-50 rounded-lg hover:bg-gray-100 transition cursor-move"
+          >
+            <div
+              class="w-10 h-10 rounded bg-red-50 text-red-500 flex items-center justify-center text-lg flex-shrink-0 pointer-events-none"
+            >
+              📄
+            </div>
+            <div class="flex-1 min-w-0 pointer-events-none">
+              <div class="text-sm text-gray-800 truncate">{{ att.FileName }}</div>
+              <div class="text-xs text-gray-400">{{ formatSize(att.FileSize) }}</div>
+            </div>
             <button
               type="button"
-              class="w-8 h-8 rounded-full bg-white/90 hover:bg-white shadow-md flex items-center justify-center text-sm"
+              class="text-xs text-purple-600 hover:text-purple-800 transition px-1.5 py-0.5"
               title="下载"
               @click.stop="download(att)"
             >
@@ -71,67 +131,18 @@
             <button
               v-if="!readonly"
               type="button"
-              class="w-8 h-8 rounded-full bg-red-500/90 hover:bg-red-500 shadow-md flex items-center justify-center text-sm text-white"
+              class="text-xs text-red-500 hover:text-red-700 transition px-1.5 py-0.5"
               title="删除"
               @click.stop="remove(att)"
             >
               🗑️
             </button>
           </div>
-
-          <!-- 文件名 -->
-          <div
-            class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent px-3 py-2"
-          >
-            <div class="text-xs text-white truncate">
-              {{ att.FileName }}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 非图片文件列表 -->
-      <div v-if="nonImageAttachments.length > 0" class="space-y-1.5">
-        <div
-          v-for="att in nonImageAttachments"
-          :key="att.ID"
-          class="flex items-center gap-2 p-2 bg-gray-50 rounded-lg hover:bg-gray-100 transition"
-        >
-          <div
-            class="w-10 h-10 rounded bg-red-50 text-red-500 flex items-center justify-center text-lg flex-shrink-0"
-          >
-            📄
-          </div>
-          <div class="flex-1 min-w-0">
-            <div class="text-sm text-gray-800 truncate">
-              {{ att.FileName }}
-            </div>
-            <div class="text-xs text-gray-400">
-              {{ formatSize(att.FileSize) }}
-            </div>
-          </div>
-          <button
-            type="button"
-            class="text-xs text-purple-600 hover:text-purple-800 transition px-1.5 py-0.5"
-            title="下载"
-            @click="download(att)"
-          >
-            ⬇️
-          </button>
-          <button
-            v-if="!readonly"
-            type="button"
-            class="text-xs text-red-500 hover:text-red-700 transition px-1.5 py-0.5"
-            title="删除"
-            @click="remove(att)"
-          >
-            🗑️
-          </button>
-        </div>
-      </div>
+        </template>
+      </draggable>
     </template>
 
-    <!-- 大图预览层 -->
+    <!-- 大图预览层保持不变 -->
     <Teleport to="body">
       <Transition
         enter-active-class="transition duration-150 ease-out"
@@ -153,12 +164,6 @@
           >
             ✕
           </button>
-          <button
-            class="absolute bottom-6 left-1/2 -translate-x-1/2 text-white text-sm bg-white/10 hover:bg-white/20 px-4 py-2 rounded-full transition"
-            @click.stop="previewUrl = ''"
-          >
-            点击任意处关闭
-          </button>
         </div>
       </Transition>
     </Teleport>
@@ -166,14 +171,17 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, watch, onUnmounted } from 'vue'
+import draggable from 'vuedraggable'
 import {
   listAttachments,
   uploadAttachment,
   deleteAttachment,
   downloadAttachment,
+  reorderAttachments, // ⬅️ 确保引入了排序 API
   type TodoAttachment,
 } from '@/api/todo'
+import { toast } from '@/composables/useToast'
 
 const props = defineProps<{
   todoId: number | null
@@ -186,15 +194,28 @@ const fileInputRef = ref<HTMLInputElement>()
 const previewUrl = ref('')
 const previewCache = ref<Record<number, string>>({})
 
-// 拆分图片 / 非图片
-const imageAttachments = computed(() => attachments.value.filter((a) => isImage(a.MimeType)))
-const nonImageAttachments = computed(() => attachments.value.filter((a) => !isImage(a.MimeType)))
+// 动态绑定到 computed，v-model 可以修改它们
+const imageAttachments = computed({
+  get: () => attachments.value.filter((a) => isImage(a.MimeType)),
+  set: (val) => {
+    // 更新 attachments 中的顺序
+    const nonImages = attachments.value.filter((a) => !isImage(a.MimeType))
+    attachments.value = [...val, ...nonImages]
+  },
+})
+
+const nonImageAttachments = computed({
+  get: () => attachments.value.filter((a) => !isImage(a.MimeType)),
+  set: (val) => {
+    const images = attachments.value.filter((a) => isImage(a.MimeType))
+    attachments.value = [...images, ...val]
+  },
+})
 
 function isImage(mime: string) {
   return mime?.startsWith('image/') || false
 }
 
-// 加载图片缩略图（带鉴权）
 async function loadImagePreview(att: TodoAttachment) {
   if (!isImage(att.MimeType) || previewCache.value[att.ID]) return
   try {
@@ -221,13 +242,25 @@ async function load() {
   }
   try {
     attachments.value = await listAttachments(props.todoId)
-    // 加载所有图片预览
     for (const att of attachments.value) {
       if (isImage(att.MimeType)) await loadImagePreview(att)
     }
   } catch (e) {
     console.warn('加载附件失败', e)
     attachments.value = []
+  }
+}
+
+// 拖拽结束后的保存
+async function handleDragEnd() {
+  if (!props.todoId) return
+  try {
+    const ids = attachments.value.map((a) => a.ID)
+    await reorderAttachments(props.todoId, ids)
+    toast.success('排序已更新')
+  } catch (e: any) {
+    toast.error('排序保存失败')
+    await load() // 失败则重置
   }
 }
 
@@ -245,8 +278,9 @@ async function handleFileChange(e: Event) {
     await uploadAttachment(props.todoId, file)
     target.value = ''
     await load()
+    toast.success('上传成功')
   } catch (error: any) {
-    alert('上传失败：' + (error.message || '未知错误'))
+    toast.error('上传失败：' + (error.message || '未知错误'))
   } finally {
     uploading.value = false
   }
@@ -262,8 +296,9 @@ async function remove(att: TodoAttachment) {
       delete previewCache.value[att.ID]
     }
     await load()
+    toast.success('已删除')
   } catch (error: any) {
-    alert('删除失败：' + (error.message || '未知错误'))
+    toast.error('删除失败：' + (error.message || '未知错误'))
   }
 }
 
@@ -271,7 +306,7 @@ async function download(att: TodoAttachment) {
   try {
     await downloadAttachment(att.ID, att.FileName)
   } catch (error: any) {
-    alert('下载失败：' + (error.message || '未知错误'))
+    toast.error('下载失败：' + (error.message || '未知错误'))
   }
 }
 
@@ -281,7 +316,6 @@ function formatSize(size: number) {
   return `${(size / 1024 / 1024).toFixed(1)} MB`
 }
 
-// 卸载时清理 Blob URL
 function cleanup() {
   for (const url of Object.values(previewCache.value)) {
     URL.revokeObjectURL(url)
@@ -291,8 +325,5 @@ function cleanup() {
 
 watch(() => props.todoId, load)
 onMounted(load)
-
-// 组件卸载时清理
-import { onUnmounted } from 'vue'
 onUnmounted(cleanup)
 </script>

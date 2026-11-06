@@ -279,6 +279,9 @@ export const downloadAttachment = async (attachmentId: number, fileName: string)
   URL.revokeObjectURL(url)
 }
 
+export const reorderAttachments = (todoId: number, attachmentIds: number[]) =>
+  api.put<void>(`/todos/${todoId}/attachments/reorder`, { AttachmentIDs: attachmentIds })
+
 export interface CompleteTodoReq {
   UpdatePlanItemIDs?: number[]
 }

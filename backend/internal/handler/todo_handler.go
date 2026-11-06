@@ -478,6 +478,24 @@ func (h *TodoHandler) DeleteAttachment(c *gin.Context) {
 	util.SuccessMsg(c, "删除成功")
 }
 
+func (h *TodoHandler) ReorderAttachments(c *gin.Context) {
+	familyID := c.GetUint("family_id")
+	userID := c.GetUint("user_id")
+	todoID, _ := strconv.Atoi(c.Param("id"))
+
+	var req dto.ReorderAttachmentsReq
+	if err := c.ShouldBindJSON(&req); err != nil {
+		util.Error(c, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	if err := h.svc.ReorderAttachments(familyID, userID, uint(todoID), req.AttachmentIDs); err != nil {
+		util.Error(c, http.StatusBadRequest, err.Error())
+		return
+	}
+	util.SuccessMsg(c, "排序已更新")
+}
+
 func TodoFilterFromQuery(status, view string, categoryID, tagID, assigneeID uint, startDate, endDate string) service.TodoFilter {
 	return service.TodoFilter{
 		Status:     status,

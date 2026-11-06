@@ -87,6 +87,7 @@ func (s *TodoService) UploadAttachment(familyID, currentUserID, todoID uint, fil
 		FileSize:   fileHeader.Size,
 		MimeType:   contentType,
 		UploadedBy: currentUserID,
+		SortOrder:  int(count),
 	}
 	if err := s.repo.CreateAttachment(att); err != nil {
 		_ = os.Remove(absPath)
@@ -123,4 +124,16 @@ func (s *TodoService) DeleteAttachment(familyID, currentUserID, id uint, uploadD
 	absPath := filepath.Join(uploadDir, att.FilePath)
 	_ = os.Remove(absPath)
 	return s.repo.DeleteAttachment(familyID, id)
+}
+
+// ReorderAttachments 更新附件排序
+func (s *TodoService) ReorderAttachments(familyID, currentUserID, todoID uint, attachmentIDs []uint) error {
+	todo, err := s.repo.FindTodoByID(familyID, todoID)
+	if err != nil {
+		return errors.New("待办不存在")
+	}
+	if todo.CreatorID != currentUserID && todo.AssigneeID != currentUserID {
+		return errors.New("无权操作")
+	}
+	return s.repo.UpdateAttachmentSortOrders(todoID, attachmentIDs)
 }

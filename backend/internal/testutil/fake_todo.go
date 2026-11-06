@@ -158,6 +158,10 @@ func (f *FakeTodoRepo) CountAttachments(todoID uint) (int64, error) { return 0, 
 
 func (f *FakeTodoRepo) DeleteAttachment(familyID, id uint) error { return nil }
 
+func (r *FakeTodoRepo) UpdateAttachmentSortOrders(todoID uint, attachmentIDs []uint) error {
+	return nil
+}
+
 func (r *FakeTodoRepo) DeleteUncompletedBySource(familyID, planID uint) error {
 	return nil
 }
