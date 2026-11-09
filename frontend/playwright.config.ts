@@ -7,47 +7,29 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   workers: process.env.CI ? 1 : undefined,
-  reporter: [['html', { open: 'never' }]], // CI 环境不要自动打开网页
+  reporter: 'html',
+  
   use: {
     baseURL: 'http://localhost:3000',
     trace: 'on-first-retry',
-    // ⬇️ 每个操作延迟 1000 毫秒（1秒）
-    launchOptions: {
-      slowMo: 1000,
-    },
+    // ⚠️ 注意：这里不要写 storageState
   },
+
   projects: [
-    // 1. 运行 setup 项目（登录）
-    { name: 'setup', testMatch: /.*(setup|core-flow)\.ts/, },
-    
-    // 2. 运行所有正式测试，并依赖 setup
+    // 1. 先跑 Setup
+    {
+      name: 'setup',
+      testMatch: /.*(setup|core-flow)\.ts/, 
+    },
+
+    // 2. 再跑业务测试，读取上面生成的状态
     {
       name: 'chromium',
       use: { 
         ...devices['Desktop Chrome'],
-        storageState: 'playwright/.auth/user.json',
+        storageState: 'playwright/.auth/user.json', // ⬅️ 放在这里
       },
-      dependencies: ['setup'],
-      testIgnore: /.*(setup|core-flow)\.ts/,
+      dependencies: ['setup'], // ⬅️ 声明依赖
     },
   ],
-  // ⬇️ 自动启动前后端服务
-  // webServer: [
-  //   {
-  //     command: 'cd ../backend && go run cmd/server/main.go',
-  //     url: 'http://localhost:8080/api/v1/health',
-  //     reuseExistingServer: !process.env.CI,
-  //     timeout: 120 * 1000,
-  //     stdout: 'pipe',
-  //     stderr: 'pipe',
-  //   },
-  //   {
-  //     command: 'pnpm run dev',
-  //     url: 'http://localhost:3000',
-  //     reuseExistingServer: !process.env.CI,
-  //     timeout: 120 * 1000,
-  //     stdout: 'pipe',
-  //     stderr: 'pipe',
-  //   },
-  // ],
 });

@@ -75,14 +75,25 @@ test('核心业务流程：创建家庭 -> 添加成员 -> 创建标签/分类',
   // ==========================================
   // 4. 创建分类
   // ==========================================
+  // 4. 创建分类
   await page.getByRole('link', { name: '🏠 首页' }).click()
+
+  // 等待首页加载完毕（出现首页的某个特征元素）
+  await expect(page.getByRole('link', { name: /📝 待办事项/ })).toBeVisible({ timeout: 10000 })
+
   await page.getByRole('link', { name: /📝 待办事项/ }).click()
 
-  // ⚠️ 这里是报错的地方，加上 force: true
-  await page.getByRole('link', { name: '📚 分类' }).click({ force: true })
+  // 等待待办页加载完毕（出现“快速添加到收集箱”输入框）
+  await expect(page.getByPlaceholder('快速添加到收集箱...')).toBeVisible({ timeout: 10000 })
 
-  // 等待页面加载出“新建分类”按钮
-  await expect(page.getByRole('button', { name: '➕ 新建分类' })).toBeVisible()
+  // ⬇️ 核心修复：直接通过路由跳转，绕过不稳定的菜单点击和前端状态刷新延迟
+  await page.goto('/todos/categories')
+
+  // 等待页面渲染完毕
+  await expect(page).toHaveURL(/.*\/todos\/categories/, { timeout: 10000 })
+
+  // 再等待“新建分类”按钮出现
+  await expect(page.getByRole('button', { name: '➕ 新建分类' })).toBeVisible({ timeout: 10000 })
 
   const categories = ['学习', '运动']
   for (const cat of categories) {

@@ -20,14 +20,8 @@ test('待办附件：上传、排序与删除', async ({ page }) => {
   fs.writeFileSync(testImgPath1, Buffer.from(base64Img, 'base64'))
   fs.writeFileSync(testImgPath2, Buffer.from(base64Img, 'base64'))
 
-  // 2. 登录（如果在 CI 中应该复用 storageState，但为了独立这里直接写）
-  await page.goto('/login')
-  await page.locator('input[type="text"]').fill('Andy')
-  await page.locator('input[type="password"]').fill('12345678')
-  await page.getByRole('button', { name: '登录' }).click()
-  await expect(page).toHaveURL('/')
-
-  // 3. 新建待办
+  // 2. 新建待办
+  await page.goto('/')
   await page.getByRole('link', { name: /📝 待办事项/ }).click()
   await page.getByRole('button', { name: '➕ 详细添加' }).click()
   await page.getByPlaceholder('准备做点什么？').fill(taskTitle)
@@ -45,10 +39,10 @@ test('待办附件：上传、排序与删除', async ({ page }) => {
   const taskLocator = page.locator(`text=${taskTitle}`).first()
   await expect(taskLocator).toBeVisible()
 
-  // 4. 进入待办详情页
+  // 3. 进入待办详情页
   await taskLocator.click()
 
-  // 5. 进入编辑模式上传附件
+  // 4. 进入编辑模式上传附件
   await page.getByRole('button', { name: '✏️ 编辑' }).click()
 
   // 上传两张图片
@@ -68,7 +62,7 @@ test('待办附件：上传、排序与删除', async ({ page }) => {
   await expect(page.locator('img[alt="test-img-1.png"]')).toBeVisible()
   await expect(page.locator('img[alt="test-img-2.png"]')).toBeVisible()
 
-  // 6. 删除第一张图片（处理原生 confirm 弹窗）
+  // 5. 删除第一张图片（处理原生 confirm 弹窗）
   page.once('dialog', (dialog) => dialog.accept())
   // 找到包含第一张图片名的卡片，点它的删除按钮
   await page
@@ -81,10 +75,10 @@ test('待办附件：上传、排序与删除', async ({ page }) => {
   await expect(page.locator('img[alt="test-img-1.png"]')).toHaveCount(0)
   await expect(page.locator('img[alt="test-img-2.png"]')).toBeVisible()
 
-  // 7. 保存待办
+  // 6. 保存待办
   await page.getByRole('button', { name: '保存待办' }).click()
 
-  // 8. 完成待办
+  // 7. 完成待办
   await page.getByRole('button', { name: '✓ 标记完成' }).click()
   await expect(page.locator('text=✅ 已完成').first()).toBeVisible()
 
