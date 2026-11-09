@@ -3,47 +3,44 @@ import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   testDir: './e2e',
-  fullyParallel: false,
+  fullyParallel: false, 
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  workers: 1,
+  workers: 1, 
   reporter: 'html',
 
   use: {
     baseURL: 'http://localhost:3000',
     trace: 'on-first-retry',
-    // ⚠️ 注意：这里不要写 storageState
   },
 
   projects: [
-    // 1. 先跑 Setup
     {
       name: 'setup',
-      testMatch: /.*(setup|core-flow)\.ts/,
+      testMatch: /.*(setup|core-flow)\.ts/, 
     },
-
-    // 2. 再跑业务测试，读取上面生成的状态
     {
       name: 'chromium',
-      use: {
+      use: { 
         ...devices['Desktop Chrome'],
-        storageState: 'playwright/.auth/user.json', // ⬅️ 放在这里
+        storageState: 'playwright/.auth/user.json',
       },
-      dependencies: ['setup'], // ⬅️ 声明依赖
+      dependencies: ['setup'],
     },
   ],
 
-  webServer: [
+  // ⬇️ 核心修改：用三元表达式，本地启动，CI 直接返回 undefined（不启动）
+  webServer: process.env.CI ? undefined : [
     {
       command: 'cd ../backend && go run cmd/server/main.go',
       url: 'http://localhost:8080/api/v1/health',
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: true, // 本地如果手动起了，就复用
       timeout: 120 * 1000,
     },
     {
       command: 'pnpm run dev',
       url: 'http://localhost:3000',
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: true,
       timeout: 120 * 1000,
     },
   ],
