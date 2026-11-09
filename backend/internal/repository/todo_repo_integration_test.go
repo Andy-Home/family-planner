@@ -309,3 +309,36 @@ func TestTodoRepo_ListTodos_ViewFilter(t *testing.T) {
 	assert.ElementsMatch(t, []string{"自建自接", "别人建给我"}, mineTitles)
 	assert.NotContains(t, mineTitles, "我建给别人", "我建给别人不算'分配给我的'")
 }
+
+// 追加到这个测试文件的末尾
+func TestTodoRepo_UpdateAttachmentSortOrders(t *testing.T) {
+	repo := repository.NewTodoRepo(testDB)
+	familyID := uint(1500)
+	creatorID, assigneeID, categoryID := testutil.SeedTodoPrerequisites(t, testDB, familyID)
+
+	todo := &model.Todo{
+		FamilyID: familyID, CreatorID: creatorID, AssigneeID: assigneeID,
+		CategoryID: categoryID, Title: "带附件的待办",
+	}
+	require.NoError(t, testDB.Create(todo).Error)
+
+	// 创建 3 个附件
+	att1 := &model.TodoAttachment{TodoID: todo.ID, FamilyID: familyID, FileName: "A.txt", SortOrder: 0}
+	att2 := &model.TodoAttachment{TodoID: todo.ID, FamilyID: familyID, FileName: "B.txt", SortOrder: 1}
+	att3 := &model.TodoAttachment{TodoID: todo.ID, FamilyID: familyID, FileName: "C.txt", SortOrder: 2}
+	require.NoError(t, testDB.Create(att1).Error)
+	require.NoError(t, testDB.Create(att2).Error)
+	require.NoError(t, testDB.Create(att3).Error)
+
+	// 执行排序：把 C 放到最前面
+	require.NoError(t, repo.UpdateAttachmentSortOrders(todo.ID, []uint{att3.ID, att1.ID, att2.ID}))
+
+	// 断言查询结果按 SortOrder 排序
+	list, err := repo.ListAttachments(todo.ID)
+	require.NoError(t, err)
+	require.Len(t, list, 3)
+
+	assert.Equal(t, "C.txt", list[0].FileName)
+	assert.Equal(t, "A.txt", list[1].FileName)
+	assert.Equal(t, "B.txt", list[2].FileName)
+}
