@@ -258,7 +258,7 @@ async function handleDragEnd() {
     const ids = attachments.value.map((a) => a.ID)
     await reorderAttachments(props.todoId, ids)
     toast.success('排序已更新')
-  } catch (e: any) {
+  } catch (_: any) {
     toast.error('排序保存失败')
     await load() // 失败则重置
   }

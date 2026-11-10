@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
 
+test.use({ storageState: 'playwright/.auth/user.json' })
 test('待办完整生命周期：新建 -> 查看 -> 完成 -> 放弃 -> 恢复 -> 删除', async ({ page }) => {
   // 因为超时时间可能不够，放宽限制
   test.setTimeout(60000)

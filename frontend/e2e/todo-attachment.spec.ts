@@ -6,6 +6,7 @@ import { fileURLToPath } from 'url'
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 
+test.use({ storageState: 'playwright/.auth/user.json' })
 test('待办附件：上传、排序与删除', async ({ page }) => {
   test.setTimeout(60000)
 

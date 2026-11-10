@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
 
+test.use({ storageState: 'playwright/.auth/user.json' })
 test.describe('待办模块 —— 收集箱', () => {
   test('创建待办并验证数据落库', async ({ page }) => {
     // 1. 进入待办列表
