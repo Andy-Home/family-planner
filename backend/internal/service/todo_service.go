@@ -176,6 +176,11 @@ func (s *TodoService) UpdateTodo(familyID, currentUserID, id uint, req dto.Updat
 		fields["default_note"] = ""
 	}
 
+	// ⬇️ 新增特殊逻辑 3：如果前端明确传了将重复改为“不重复”
+	if req.RepeatType != nil && (*req.RepeatType == "none" || *req.RepeatType == "") {
+		fields["template_id"] = 0 // 切断与模板的关联
+	}
+
 	// 更新主表
 	if err := s.repo.UpdateFields(id, fields); err != nil {
 		return err
@@ -291,6 +296,15 @@ func (s *TodoService) syncToTemplateByReflect(familyID, templateID uint, req dto
 	tpl, err := s.repo.FindTemplateByID(familyID, templateID)
 	if err != nil {
 		return err
+	}
+
+	if req.RepeatType != nil && (*req.RepeatType == "none" || *req.RepeatType == "") {
+		// 直接把模板停用（Active = false），这样以后就不会再生成新的待办了
+		tpl.Active = false
+		if err := s.repo.UpdateTemplate(tpl); err != nil {
+			return err
+		}
+		return nil // 不需要再走下面的 reflect 更新
 	}
 
 	fields := util.StructToUpdateMap(req)

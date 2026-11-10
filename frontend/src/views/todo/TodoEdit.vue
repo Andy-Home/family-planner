@@ -845,7 +845,7 @@ async function handleSave() {
   }
 
   // 3. 处理重复规则
-  if (canEditRepeat.value && repeatForm.value.RepeatType !== 'none') {
+  if (canEditRepeat.value) {
     const err = validateRepeatForm(repeatForm.value)
     if (err) {
       toast.warning(err)
