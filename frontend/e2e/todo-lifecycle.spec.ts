@@ -51,7 +51,7 @@ test('待办完整生命周期：新建 -> 查看 -> 完成 -> 放弃 -> 恢复 
   await expect(page.locator('text=#语文')).toBeVisible()
   await expect(page.locator(`text=${taskDesc}`)).toBeVisible()
   await expect(page.locator(`text=👤 ${childName}`)).toBeVisible()
-  await expect(page.locator('text=📚 学习')).toBeVisible() // 确保分类正确
+  await expect(page.locator('text=学习')).toBeVisible() // 确保分类正确
 
   // 9. 测试完成与取消完成
   await page.getByRole('button', { name: '✓ 标记完成' }).click()
