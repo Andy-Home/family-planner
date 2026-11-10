@@ -1,9 +1,14 @@
 import { test, expect } from '@playwright/test'
+import fs from 'fs'
 
 test.use({ storageState: 'playwright/.auth/user.json' })
+
 test('待办完整生命周期：新建 -> 查看 -> 完成 -> 放弃 -> 恢复 -> 删除', async ({ page }) => {
   // 因为超时时间可能不够，放宽限制
   test.setTimeout(60000)
+
+  const testData = JSON.parse(fs.readFileSync('playwright/.auth/test-data.json', 'utf-8'))
+  const childName = testData.childName
 
   const taskTitle = `语文_${Date.now()}`
   const taskDesc = '许多同学将“以”的最后一笔写成捺，最后一笔应是点'
@@ -21,9 +26,8 @@ test('待办完整生命周期：新建 -> 查看 -> 完成 -> 放弃 -> 恢复 
   await page.getByRole('button', { name: '不重要不紧急' }).click()
   await page.getByRole('button', { name: '重要且紧急' }).click()
 
-  // 4. 分配给（这里根据你录制的内容，选择索引为 8 的选项，可能是“可乐”）
-  // 更好的写法：通过表单项周围的 label 或特定位置来定位
-  await page.locator('select').filter({ hasText: '可乐' }).selectOption('可乐')
+  // 4. 直接定位到第 2 个下拉框，然后选中对应的 label
+  await page.getByRole('combobox').nth(1).selectOption({ label: childName })
 
   // 5. 选择截止日期
   await page.getByRole('button', { name: '📅 请选择日期 ▼' }).click()
@@ -46,7 +50,7 @@ test('待办完整生命周期：新建 -> 查看 -> 完成 -> 放弃 -> 恢复 
   await expect(page.getByRole('heading', { name: taskTitle })).toBeVisible()
   await expect(page.locator('text=#语文')).toBeVisible()
   await expect(page.locator(`text=${taskDesc}`)).toBeVisible()
-  await expect(page.locator('text=👤 可乐')).toBeVisible() // 确保分配给了可乐
+  await expect(page.locator(`text=👤 ${childName}`)).toBeVisible()
   await expect(page.locator('text=📚 学习')).toBeVisible() // 确保分类正确
 
   // 9. 测试完成与取消完成

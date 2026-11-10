@@ -113,6 +113,14 @@ test('核心业务流程：创建家庭 -> 添加成员 -> 创建标签/分类',
     }
     // 将当前登录状态（Admin_xxx）保存下来
     await page.context().storageState({ path: authFile })
+
+    fs.writeFileSync(
+      'playwright/.auth/test-data.json',
+      JSON.stringify({
+        childName: childName,
+      }),
+    )
+
     console.log(`✅ CI 环境初始化完成，Admin 账号：${adminAccount}`)
   }
 })
