@@ -1,6 +1,6 @@
 <!-- frontend/src/features/pet/PetModule.vue -->
 <template>
-  <div class="fixed bottom-30 right-30 z-[9999] flex flex-col items-end group">
+  <div class="fixed bottom-5 right-5 z-[9999] flex flex-col items-end group">
     <!-- 信息面板 (Hover 时显示，或者通过点击展开) -->
     <!-- <div
       class="mb-2 bg-white/90 backdrop-blur-md px-3 py-2 rounded-xl shadow-lg border border-gray-100 text-xs text-gray-600 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none">
