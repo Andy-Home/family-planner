@@ -96,6 +96,9 @@
 
     <!-- Toast 挂载点 -->
     <ToastContainer />
+
+    <!-- 挂载宠物模块 -->
+    <PetModule />
   </div>
 </template>
 
@@ -104,6 +107,7 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import ToastContainer from '@/components/ui/ToastContainer.vue'
+import PetModule from '@/features/pet/PetModule.vue'
 import { getCreditStatusCount } from '@/api/credit'
 import { getApprovalCount } from '@/api/approval'
 
