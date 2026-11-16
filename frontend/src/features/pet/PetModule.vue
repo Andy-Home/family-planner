@@ -3,17 +3,22 @@
   <div
     ref="petRef"
     class="fixed z-[9999] flex flex-col items-center touch-none select-none"
-    :class="{ 'transition-all duration-300 ease-out': !isDragging }"
+    :class="{
+      // 只有当不在拖拽时，才应用平滑过渡（比如点击动画）
+      'transition-all duration-300 ease-out': !isDragging,
+    }"
     :style="{ left: `${position.x}px`, top: `${position.y}px` }"
     @mousedown.prevent="startDrag"
     @touchstart.passive="startDrag"
   >
     <PetAvatar
       :is-bouncing="isBouncing"
-      :is-sleeping="petStore.isSleeping"
+      :is-sleeping="currentAction === 'sleep'"
       :mood="petStore.pet.mood"
       :show-bubble="showBubble"
       :bubble-text="bubbleText"
+      :current-image="currentImage"
+      :current-action="currentAction"
       @click="handleAvatarClick"
     />
   </div>
@@ -23,24 +28,30 @@
 import { ref, onMounted, onUnmounted, nextTick } from 'vue'
 import { usePetStore } from './stores/petStore'
 import { usePetInteraction } from './composables/usePetInteraction'
+import { usePetAnimation } from './composables/usePetAnimation'
 import PetAvatar from './components/PetAvatar.vue'
 
 const petStore = usePetStore()
+// 原有的交互逻辑（气泡、加经验）
 const { isBouncing, showBubble, bubbleText, interact } = usePetInteraction()
+// 新增的动画状态机
+const { currentAction, currentImage, playAction } = usePetAnimation()
 
+// --- 拖拽与定位相关状态 ---
 const petRef = ref<HTMLElement | null>(null)
-const petRect = ref({ width: 80, height: 80 }) // 默认值，挂载后会更新
-const EDGE_PADDING = 24 // 距离屏幕边缘的间距
+// 宠物的真实尺寸，默认为 96x96 (w-24 h-24)
+const petRect = ref({ width: 96, height: 96 })
+const EDGE_PADDING = 24 // 距离屏幕边缘的最小间距
 
-// 统一使用绝对坐标
-const position = ref({ x: 0, y: 0 })
+const position = ref({ x: 0, y: 0 }) // 绝对坐标
 const isDragging = ref(false)
 const hasMoved = ref(false)
 const dragStart = ref({ x: 0, y: 0 })
 
-// 初始化位置
+// ============ 1. 初始化与尺寸适配 ============
+
 const initPosition = () => {
-  // ⬇️ 核心修复 1：动态获取真实尺寸
+  // 动态获取实际 DOM 尺寸（防止 CSS 缩放或图片变大导致尺寸计算错误）
   if (petRef.value) {
     petRect.value = {
       width: petRef.value.offsetWidth,
@@ -48,26 +59,32 @@ const initPosition = () => {
     }
   }
 
+  // 尝试读取上次保存的位置
   const saved = localStorage.getItem('pet_position')
   if (saved) {
     try {
       const parsed = JSON.parse(saved)
-      // 验证保存的坐标是否在当前屏幕内
-      if (parsed.x <= window.innerWidth && parsed.y <= window.innerHeight) {
+      // 校验保存的位置是否在当前屏幕范围内（防止换了小显示器后宠物跑出屏幕）
+      if (
+        parsed.x <= window.innerWidth - petRect.value.width &&
+        parsed.y <= window.innerHeight - petRect.value.height
+      ) {
         position.value = parsed
         return
       }
-    } catch {
-      /* ignore */
+    } catch (e) {
+      console.warn('读取宠物位置失败', e)
     }
   }
 
-  // ⬇️ 核心修复 2：右下角初始位置计算
+  // 如果没有保存过，或者保存的位置不合法，默认放在右下角
   position.value = {
     x: window.innerWidth - petRect.value.width - EDGE_PADDING,
     y: window.innerHeight - petRect.value.height - EDGE_PADDING,
   }
 }
+
+// ============ 2. 拖拽事件处理 ============
 
 const getClientPos = (e: MouseEvent | TouchEvent) => {
   if ('touches' in e) {
@@ -77,7 +94,6 @@ const getClientPos = (e: MouseEvent | TouchEvent) => {
 }
 
 const startDrag = (e: MouseEvent | TouchEvent) => {
-  // 记录按下时的起点和当前宠物的坐标
   const client = getClientPos(e)
   isDragging.value = true
   hasMoved.value = false
@@ -86,6 +102,7 @@ const startDrag = (e: MouseEvent | TouchEvent) => {
     y: client.y - position.value.y,
   }
 
+  // 绑定到 document 上防止鼠标移出宠物区域导致拖拽丢失
   document.addEventListener('mousemove', onDrag)
   document.addEventListener('mouseup', stopDrag)
   document.addEventListener('touchmove', onDrag, { passive: false })
@@ -94,19 +111,18 @@ const startDrag = (e: MouseEvent | TouchEvent) => {
 
 const onDrag = (e: MouseEvent | TouchEvent) => {
   if (!isDragging.value) return
-  if ('touches' in e) e.preventDefault()
+  if ('touches' in e) e.preventDefault() // 阻止移动端拖拽时页面滚动
 
   const client = getClientPos(e)
-
   let newX = client.x - dragStart.value.x
   let newY = client.y - dragStart.value.y
 
-  // 判断是否真的发生了位移（用于区分点击和拖拽）
+  // 判断是否发生了真实移动（位移 > 3px 算拖拽，否则算点击）
   if (Math.abs(newX - position.value.x) > 3 || Math.abs(newY - position.value.y) > 3) {
     hasMoved.value = true
   }
 
-  // 边界限制，防止拖出屏幕
+  // 边界碰撞检测（限制在屏幕内）
   const maxX = window.innerWidth - petRect.value.width
   const maxY = window.innerHeight - petRect.value.height
 
@@ -125,21 +141,37 @@ const stopDrag = () => {
   document.removeEventListener('touchmove', onDrag)
   document.removeEventListener('touchend', stopDrag)
 
-  // ⬇️ 把之前强制吸附的代码全部删除，只保留保存位置
+  // 如果发生了拖拽，保存当前位置到 localStorage
   if (hasMoved.value) {
-    // 保存当前位置到本地，刷新页面后依然在这个位置
     localStorage.setItem('pet_position', JSON.stringify(position.value))
   }
 }
 
+// ============ 3. 点击互动 ============
+
+// 在 PetModule.vue 的 script setup 中
 const handleAvatarClick = () => {
-  if (!hasMoved.value) {
+  if (hasMoved.value) return // 拖拽时不触发
+
+  // 如果正在睡觉，叫醒它
+  if (currentAction.value === 'sleep') {
+    playAction('jump') // 惊醒跳跃
     interact()
+    return
+  }
+
+  // 如果当前是待机，才触发随机动作
+  if (currentAction.value === 'idle') {
+    const actions = ['angry'] as const
+    const randomAction = actions[Math.floor(Math.random() * actions.length)]
+    playAction(randomAction)
+    interact() // 触发气泡和经验增加
   }
 }
+// ============ 4. 生命周期 ============
 
-// 窗口大小改变时，重新校正位置
 const handleResize = () => {
+  // 窗口缩放时重新计算边界，防止宠物被挤到屏幕外
   const maxX = window.innerWidth - petRect.value.width
   const maxY = window.innerHeight - petRect.value.height
   position.value.x = Math.min(position.value.x, maxX)
@@ -147,9 +179,11 @@ const handleResize = () => {
 }
 
 onMounted(() => {
+  // 必须用 nextTick 等待组件渲染完成，否则 offsetWidth 是 0
   nextTick(() => {
     initPosition()
   })
+
   window.addEventListener('resize', handleResize)
 })
 
