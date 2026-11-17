@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"time"
 
 	"family-planner/backend/internal/domain/workout"
@@ -286,7 +287,7 @@ func (s *TodoService) UpdateTodo(familyID, currentUserID, id uint, req dto.Updat
 	// 同步到模板
 	if todo.TemplateID > 0 {
 		if err := s.syncToTemplateByReflect(familyID, todo.TemplateID, req); err != nil {
-			fmt.Printf("[WARN] 同步模板失败 template=%d: %v\n", todo.TemplateID, err)
+			slog.Error("同步模板失败", "template", todo.TemplateID, "err", err)
 		}
 	}
 	return nil

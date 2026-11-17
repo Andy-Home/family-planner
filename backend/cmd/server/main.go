@@ -35,6 +35,14 @@ func main() {
 }
 
 func run() error {
+	// 0. 日志
+	logger := slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{
+		Level: slog.LevelInfo,
+	}))
+	slog.SetDefault(logger)
+
+	slog.Info("🚀 服务准备启动...")
+
 	// 1. 时区
 	tzName := getenv("TZ", "Asia/Shanghai")
 	if err := util.InitTimeZone(tzName); err != nil {
@@ -54,7 +62,8 @@ func run() error {
 	// 4. 数据库
 	db, sqlDB, err := openDB(cfg)
 	if err != nil {
-		return fmt.Errorf("open db: %w", err)
+		slog.Error("打开数据库失败", "err", err)
+		return err
 	}
 	defer func() {
 		if err := sqlDB.Close(); err != nil {
@@ -65,7 +74,8 @@ func run() error {
 	// 5. 迁移：默认关闭，生产用 migrations/
 	if getenv("DB_AUTO_MIGRATE", "false") == "true" {
 		if err := autoMigrate(db); err != nil {
-			return fmt.Errorf("auto migrate: %w", err)
+			slog.Error("auto migrate failed", "err", err)
+			return err
 		}
 		slog.Info("auto migrate done")
 	}
@@ -73,7 +83,8 @@ func run() error {
 	// 6. 上传目录
 	uploadDir := getenv("UPLOAD_DIR", "./data/uploads")
 	if err := os.MkdirAll(uploadDir, 0o750); err != nil {
-		return fmt.Errorf("create upload dir: %w", err)
+		slog.Error("create upload dir failed", "err", err)
+		return err
 	}
 
 	// 7. 定时任务
@@ -113,7 +124,8 @@ func run() error {
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	if err := srv.Shutdown(shutdownCtx); err != nil {
-		return fmt.Errorf("graceful shutdown: %w", err)
+		slog.Error("server shutdown failed", "err", err)
+		return err
 	}
 	slog.Info("server stopped")
 	return nil
@@ -156,7 +168,8 @@ func openDB(cfg *config.Config) (*gorm.DB, *sql.DB, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	if err := sqlDB.PingContext(ctx); err != nil {
-		return nil, nil, fmt.Errorf("ping db: %w", err)
+		slog.Error("ping db failed", "err", err)
+		return nil, nil, err
 	}
 	return db, sqlDB, nil
 }
