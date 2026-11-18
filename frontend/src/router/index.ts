@@ -108,6 +108,13 @@ const routes = [
   },
   { path: '/pending-consumptions', redirect: '/approvals' },
   { path: '/rewards/confirm', redirect: '/approvals' },
+
+  {
+    path: '/vocab',
+    name: 'VocabDashboard',
+    component: () => import('@/views/vocab/VocabDashboard.vue'),
+    meta: { requiresAuth: true },
+  },
   { path: '/:pathMatch(.*)*', redirect: '/' },
 ]
 

@@ -1,6 +1,7 @@
 package router
 
 import (
+	"family-planner/backend/internal/client/maimemo"
 	"family-planner/backend/internal/config"
 	"family-planner/backend/internal/handler"
 	"family-planner/backend/internal/middleware"
@@ -45,6 +46,10 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 	pendingRepo := repository.NewPendingConsumptionRepo(db)
 	itemRepo := repository.NewTodoItemRepo(db)
 	workoutPlanRepo := repository.NewWorkoutPlanRepo(db)
+	vocabSettingRepo := repository.NewUserVocabSettingRepo(db)
+	wordRepo := repository.NewVocabWordRepo(db)
+
+	maimemoClient := maimemo.NewClient(cfg.MaimemoBaseURL)
 
 	// ==== Services ====
 	authService := service.NewAuthService(userRepo, familyRepo, settingsRepo, cfg.JWTSecret)
@@ -59,6 +64,7 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 	creditService := service.NewRewardCreditService(creditRepo, fragmentRepo)
 	workoutPlanSvc := service.NewWorkoutPlanService(workoutPlanRepo, todoRepo)
 	planSyncSvc := service.NewWorkoutPlanSyncService(workoutPlanRepo, todoRepo, itemRepo, workoutRepo)
+	vocabSvc := service.NewVocabService(wordRepo, vocabSettingRepo, maimemoClient, cfg.TokenEncryptionKey)
 
 	// ==== Handlers ====
 	authHandler := handler.NewAuthHandler(authService)
@@ -73,6 +79,7 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 	approvalHandler := handler.NewApprovalHandler(pendingService, creditService)
 	rewardImageHandler := handler.NewRewardImageHandler(uploadDir)
 	workoutPlanHandler := handler.NewWorkoutPlanHandler(workoutPlanSvc, planSyncSvc)
+	vocabHandler := handler.NewVocabHandler(vocabSvc)
 
 	r.GET("/api/v1/public/uploads/*path", rewardImageHandler.Serve)
 
@@ -286,6 +293,16 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 			}
 
 			authed.GET("/approvals/count", middleware.RequirePermission(util.PermCourseConfirm), approvalHandler.GetCount)
+
+			vocabGroup := api.Group("/vocab")
+			{
+				vocabGroup.GET("/stats", vocabHandler.GetStats)
+				vocabGroup.POST("/settings/maimemo-token", vocabHandler.SaveToken)
+				vocabGroup.GET("/settings/maimemo-token/status", vocabHandler.GetTokenStatus)
+				vocabGroup.POST("/settings/maimemo-token/verify", vocabHandler.VerifyToken)
+				vocabGroup.POST("/sync/full", vocabHandler.SyncFull)
+				vocabGroup.POST("/sync/today", vocabHandler.SyncToday)
+			}
 		}
 	}
 

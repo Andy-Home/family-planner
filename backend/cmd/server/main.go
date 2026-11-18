@@ -201,6 +201,10 @@ func autoMigrate(db *gorm.DB) error {
 		&model.RewardCredit{},
 		&model.PendingConsumption{},
 		&model.TodoItem{},
+		&model.UserVocabSetting{},
+		&model.Word{},
+		&model.UserWord{},
+		&model.ArticleGeneration{},
 	)
 }
 
