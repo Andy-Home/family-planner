@@ -50,7 +50,7 @@ export function usePetAnimation() {
   const actionConfigs: Record<PetAction, { speed: number; loop: boolean; duration?: number }> = {
     // ⬇️ 加快 idle 的帧率（如果是序列帧）
     idle: { speed: 1000, loop: true },
-    eat: { speed: 200, loop: true, duration: 4000 },
+    eat: { speed: 100, loop: true, duration: 4000 },
     walk: { speed: 150, loop: true },
     jump: { speed: 1000, loop: false, duration: 10000 },
     angry: { speed: 100, loop: false, duration: 3000 },
