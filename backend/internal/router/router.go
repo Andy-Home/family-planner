@@ -1,6 +1,7 @@
 package router
 
 import (
+	"family-planner/backend/internal/client/deepseek"
 	"family-planner/backend/internal/client/maimemo"
 	"family-planner/backend/internal/config"
 	"family-planner/backend/internal/handler"
@@ -48,6 +49,8 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 	workoutPlanRepo := repository.NewWorkoutPlanRepo(db)
 	vocabSettingRepo := repository.NewUserVocabSettingRepo(db)
 	wordRepo := repository.NewVocabWordRepo(db)
+	articleRepo := repository.NewArticleRepo(db)
+	deepseekClient := deepseek.NewClient(cfg.DeepSeekAPIKey, cfg.DeepSeekBaseURL)
 
 	maimemoClient := maimemo.NewClient(cfg.MaimemoBaseURL)
 
@@ -65,6 +68,7 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 	workoutPlanSvc := service.NewWorkoutPlanService(workoutPlanRepo, todoRepo)
 	planSyncSvc := service.NewWorkoutPlanSyncService(workoutPlanRepo, todoRepo, itemRepo, workoutRepo)
 	vocabSvc := service.NewVocabService(wordRepo, vocabSettingRepo, maimemoClient, cfg.TokenEncryptionKey)
+	articleSvc := service.NewArticleService(wordRepo, articleRepo, deepseekClient, cfg.DeepSeekModel)
 
 	// ==== Handlers ====
 	authHandler := handler.NewAuthHandler(authService)
@@ -80,6 +84,7 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 	rewardImageHandler := handler.NewRewardImageHandler(uploadDir)
 	workoutPlanHandler := handler.NewWorkoutPlanHandler(workoutPlanSvc, planSyncSvc)
 	vocabHandler := handler.NewVocabHandler(vocabSvc)
+	articleHandler := handler.NewArticleHandler(articleSvc)
 
 	r.GET("/api/v1/public/uploads/*path", rewardImageHandler.Serve)
 
@@ -304,6 +309,7 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 				vocabGroup.POST("/settings/maimemo-token/verify", middleware.RequirePermission(util.PermVocabWrite), vocabHandler.VerifyToken)
 				vocabGroup.POST("/sync/full", middleware.RequirePermission(util.PermVocabWrite), vocabHandler.SyncFull)
 				vocabGroup.POST("/sync/today", middleware.RequirePermission(util.PermVocabWrite), vocabHandler.SyncToday)
+				vocabGroup.POST("/generate", middleware.RequirePermission(util.PermVocabWrite), articleHandler.Generate)
 			}
 		}
 	}

@@ -40,3 +40,25 @@ type SyncResultResp struct {
 	Total int64 `json:"total"` // 同步后数据库里的总词数
 	Added int64 `json:"added"` // 本次新增的单词数
 }
+
+// ArticleResp 生成短文响应与详情
+type ArticleResp struct {
+	ID                  uint     `json:"id"`
+	Article             string   `json:"article"`
+	Translation         string   `json:"translation"`
+	NewWords            []string `json:"new_words"`
+	BackgroundWords     []string `json:"background_words"`
+	UsedNewWords        []string `json:"used_new_words"`
+	UsedBackgroundWords []string `json:"used_background_words"`
+	Theme               string   `json:"theme"`
+	TargetLevel         string   `json:"target_level"`
+	CreatedAt           string   `json:"created_at"`
+}
+
+// ArticleListResp 历史列表响应
+type ArticleListResp struct {
+	ID        uint   `json:"id"`
+	Theme     string `json:"theme"`
+	Summary   string `json:"summary"`
+	CreatedAt string `json:"created_at"`
+}

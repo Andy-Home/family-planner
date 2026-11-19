@@ -64,3 +64,27 @@ func (r *VocabWordRepo) CountRecent(userID uint, days int) (int64, error) {
 		Count(&count).Error
 	return count, err
 }
+
+// FindTodayNewWords 查询今日同步的新词
+func (r *VocabWordRepo) FindTodayNewWords(userID uint) ([]model.Word, error) {
+	var words []model.Word
+	// 连表查询：user_words 中 last_synced_at 是今天的词
+	err := r.db.Table("words").
+		Joins("JOIN user_words ON user_words.word_id = words.id").
+		Where("user_words.user_id = ? AND DATE(user_words.last_synced_at) = CURRENT_DATE", userID).
+		Find(&words).Error
+	return words, err
+}
+
+// FindRecentBackgroundWords 随机抽取最近 7 天的背景词（排除今日新词）
+func (r *VocabWordRepo) FindRecentBackgroundWords(userID uint, limit int) ([]model.Word, error) {
+	var words []model.Word
+	err := r.db.Table("words").
+		Joins("JOIN user_words ON user_words.word_id = words.id").
+		Where("user_words.user_id = ? AND user_words.last_synced_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)", userID).
+		Where("DATE(user_words.last_synced_at) < CURRENT_DATE"). // 排除今日
+		Order("RAND()").                                         // MySQL 随机排序
+		Limit(limit).
+		Find(&words).Error
+	return words, err
+}
