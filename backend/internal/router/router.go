@@ -152,8 +152,7 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 				workout.GET("/last-sets", workoutHandler.GetLastSets)
 			}
 
-			workoutPlans := api.Group("/workouts/plans")
-			workoutPlans.Use(middleware.JWTAuth(cfg.JWTSecret, userRepo))
+			workoutPlans := authed.Group("/workouts/plans")
 			{
 				workoutPlans.GET("", workoutPlanHandler.List)
 				workoutPlans.POST("", workoutPlanHandler.Create)
@@ -294,14 +293,17 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 
 			authed.GET("/approvals/count", middleware.RequirePermission(util.PermCourseConfirm), approvalHandler.GetCount)
 
-			vocabGroup := api.Group("/vocab")
+			vocabGroup := authed.Group("/vocab")
 			{
-				vocabGroup.GET("/stats", vocabHandler.GetStats)
-				vocabGroup.POST("/settings/maimemo-token", vocabHandler.SaveToken)
-				vocabGroup.GET("/settings/maimemo-token/status", vocabHandler.GetTokenStatus)
-				vocabGroup.POST("/settings/maimemo-token/verify", vocabHandler.VerifyToken)
-				vocabGroup.POST("/sync/full", vocabHandler.SyncFull)
-				vocabGroup.POST("/sync/today", vocabHandler.SyncToday)
+				// 统计只读，检查 Read 权限
+				vocabGroup.GET("/stats", middleware.RequirePermission(util.PermVocabRead), vocabHandler.GetStats)
+
+				// 配置 Token 和同步属于写操作，检查 Write 权限
+				vocabGroup.POST("/settings/maimemo-token", middleware.RequirePermission(util.PermVocabWrite), vocabHandler.SaveToken)
+				vocabGroup.GET("/settings/maimemo-token/status", middleware.RequirePermission(util.PermVocabRead), vocabHandler.GetTokenStatus)
+				vocabGroup.POST("/settings/maimemo-token/verify", middleware.RequirePermission(util.PermVocabWrite), vocabHandler.VerifyToken)
+				vocabGroup.POST("/sync/full", middleware.RequirePermission(util.PermVocabWrite), vocabHandler.SyncFull)
+				vocabGroup.POST("/sync/today", middleware.RequirePermission(util.PermVocabWrite), vocabHandler.SyncToday)
 			}
 		}
 	}

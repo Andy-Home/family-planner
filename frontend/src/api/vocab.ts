@@ -17,6 +17,11 @@ export interface WordStats {
   last_synced_at: string
 }
 
+export interface SyncResult {
+  total: number
+  added: number
+}
+
 // ============ 接口定义 ============
 
 export const saveMaimemoToken = (token: string) =>
@@ -27,7 +32,7 @@ export const getMaimemoTokenStatus = () =>
 
 export const verifyMaimemoToken = () => api.post('/vocab/settings/maimemo-token/verify')
 
-export const syncFull = () => api.post<{ synced: number }>('/vocab/sync/full')
+export const syncFull = () => api.post<SyncResult>('/vocab/sync/full')
 
 export const syncToday = () => api.post<{ synced: number }>('/vocab/sync/today')
 

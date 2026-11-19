@@ -34,3 +34,9 @@ type MaimemoTokenStatusResp struct {
 	LastVerifiedAt string `json:"last_verified_at"`
 	TokenInvalid   bool   `json:"token_invalid"`
 }
+
+// SyncResultResp 同步结果
+type SyncResultResp struct {
+	Total int64 `json:"total"` // 同步后数据库里的总词数
+	Added int64 `json:"added"` // 本次新增的单词数
+}

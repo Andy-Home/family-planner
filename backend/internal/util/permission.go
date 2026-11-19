@@ -22,6 +22,8 @@ const (
 	PermRewardRedeem   = "reward:redeem"
 	PermRewardManage   = "reward:manage"
 	PermRewardConfirm  = "reward:confirm"
+	PermVocabRead      = "vocab:read"
+	PermVocabWrite     = "vocab:write"
 )
 
 const (
@@ -39,6 +41,7 @@ var RoleDefaultPermissions = map[string][]string{
 		PermTodoReadOwn, PermTodoWrite, PermTodoDelete, PermTodoCategory, PermTodoUpload,
 		PermAdminUsers, PermAdminImport, PermAdminExport,
 		PermRewardRead, PermRewardRedeem, PermRewardManage, PermRewardConfirm,
+		PermVocabRead, PermVocabWrite,
 	},
 	RoleMember: {
 		PermCourseRead, PermCourseWrite,
@@ -47,6 +50,7 @@ var RoleDefaultPermissions = map[string][]string{
 		PermTodoReadOwn, PermTodoWrite, PermTodoDelete, PermTodoCategory, PermTodoUpload,
 		PermAdminExport,
 		PermRewardRead, PermRewardRedeem,
+		PermVocabRead, PermVocabWrite,
 	},
 	RoleViewer: {
 		PermCourseRead, PermChildRead, PermWorkoutReadOwn,
@@ -58,6 +62,7 @@ var RoleDefaultPermissions = map[string][]string{
 		PermWorkoutReadOwn, PermWorkoutWrite,
 		PermTodoReadOwn, PermTodoWrite, PermTodoDelete, PermTodoCategory, PermTodoUpload,
 		PermRewardRead, PermRewardRedeem,
+		PermVocabRead, PermVocabWrite,
 	},
 }
 

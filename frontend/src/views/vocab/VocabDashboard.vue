@@ -4,7 +4,7 @@
     <div class="flex items-center gap-2 text-sm text-gray-500">
       <router-link to="/" class="hover:text-purple-600">🏠 首页</router-link>
       <span>/</span>
-      <span class="text-gray-700 font-medium">📖 词汇短文生成器</span>
+      <span class="text-gray-700 font-medium">✨ AI 悦读</span>
     </div>
 
     <!-- 顶部：Token 配置卡片 -->
@@ -210,7 +210,12 @@ async function handleSyncFull() {
   syncingFull.value = true
   try {
     const res = await syncFull()
-    toast.success(`同步完成，共拉取 ${res.synced} 条记录`)
+    // ⬇️ 根据后端返回的新结构展示
+    if (res.added > 0) {
+      toast.success(`同步完成！新增 ${res.added} 个词汇，当前总计 ${res.total} 个`)
+    } else {
+      toast.success(`同步完成！数据已是最新，总计 ${res.total} 个词汇`)
+    }
     await vocabStore.loadStats()
   } catch (e: any) {
     toast.error(e.message || '同步失败')

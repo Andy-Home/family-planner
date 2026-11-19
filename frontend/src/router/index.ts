@@ -113,7 +113,7 @@ const routes = [
     path: '/vocab',
     name: 'VocabDashboard',
     component: () => import('@/views/vocab/VocabDashboard.vue'),
-    meta: { requiresAuth: true },
+    meta: { permission: 'vocab:read' },
   },
   { path: '/:pathMatch(.*)*', redirect: '/' },
 ]
@@ -147,6 +147,8 @@ router.beforeEach(async (to) => {
 
   // child 路由限制
   const CHILD_ALLOWED = [
+    '/',
+    '/vocab',
     '/todos',
     '/todos/all',
     '/todos/new',

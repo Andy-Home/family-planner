@@ -29,14 +29,14 @@ type StudyRecordsData struct {
 
 // 今日新词的 Data 结构
 type TodayItemsData struct {
-	Items []StudyRecord `json:"items"`
+	Items []StudyRecord `json:"today_items"`
 }
 
 // 3. 基础单词结构（⚠️ 重点：字段名必须和墨墨返回一致）
 type StudyRecord struct {
 	VocabularyID string `json:"voc_id"`       // 大部分情况是 voc_id
 	Spelling     string `json:"voc_spelling"` // 大部分情况是 voc_spelling
-	Status       string `json:"status"`
+	Status       string `json:"first_response"`
 }
 
 // 4. 请求参数（⚠️ 重点修复：翻页参数改为 last_index）
@@ -48,7 +48,7 @@ type QueryStudyRecordsReq struct {
 
 // TodayItemsReq 获取今日学习单词的请求体
 type TodayItemsReq struct {
-	Limit      int   `json:"limit,omitempty"`
-	IsNew      bool  `json:"is_new,omitempty"`
-	IsFinished *bool `json:"is_finished,omitempty"` // 使用指针以便区分“不传”和“传false”
+	Limit      int  `json:"limit,omitempty"`
+	IsNew      bool `json:"is_new,omitempty"`
+	IsFinished bool `json:"is_finished,omitempty"` // 使用指针以便区分“不传”和“传false”
 }

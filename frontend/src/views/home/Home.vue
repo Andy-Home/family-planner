@@ -32,6 +32,13 @@
         description="记录家庭待办，按优先级安排时间"
         color="purple"
       />
+      <ModuleCard
+        to="/vocab"
+        emoji="📖"
+        title="✨ AI 悦读"
+        description="结合你的墨墨背单词记录，使用 AI 生成专属的英语语境短文。"
+        color="orange"
+      />
     </div>
   </div>
 </template>

@@ -177,7 +177,8 @@ func (c *Client) QueryStudyRecords(ctx context.Context, token string, limit int,
 
 func (c *Client) GetTodayItems(ctx context.Context, token string, limit int) ([]StudyRecord, error) {
 	reqBody := TodayItemsReq{
-		Limit: limit,
+		Limit:      limit,
+		IsFinished: true, // 只获取未完成的单词
 	}
 	var resp ApiResponse[TodayItemsData]
 	err := c.doRequest(ctx, token, http.MethodPost, "/study/get_today_items", reqBody, &resp)

@@ -20,7 +20,8 @@ func NewVocabHandler(svc *service.VocabService) *VocabHandler {
 
 // SaveToken POST /settings/maimemo-token
 func (h *VocabHandler) SaveToken(c *gin.Context) {
-	userID := uint(1) // 暂定单用户
+	userID := c.GetUint("user_id")
+
 	var req dto.SaveMaimemoTokenReq
 	if err := c.ShouldBindJSON(&req); err != nil {
 		util.Error(c, http.StatusBadRequest, err.Error())
@@ -37,7 +38,7 @@ func (h *VocabHandler) SaveToken(c *gin.Context) {
 
 // GetTokenStatus GET /settings/maimemo-token/status
 func (h *VocabHandler) GetTokenStatus(c *gin.Context) {
-	userID := uint(1)
+	userID := c.GetUint("user_id")
 	resp, err := h.svc.GetTokenStatus(userID)
 	if err != nil {
 		util.Error(c, http.StatusInternalServerError, err.Error())
@@ -48,7 +49,7 @@ func (h *VocabHandler) GetTokenStatus(c *gin.Context) {
 
 // VerifyToken POST /settings/maimemo-token/verify
 func (h *VocabHandler) VerifyToken(c *gin.Context) {
-	userID := uint(1)
+	userID := c.GetUint("user_id")
 	if err := h.svc.VerifyToken(c.Request.Context(), userID); err != nil {
 		util.Error(c, http.StatusBadRequest, err.Error())
 		return
@@ -58,18 +59,18 @@ func (h *VocabHandler) VerifyToken(c *gin.Context) {
 
 // SyncFull POST /sync/full
 func (h *VocabHandler) SyncFull(c *gin.Context) {
-	userID := uint(1)
-	count, err := h.svc.SyncFull(c.Request.Context(), userID)
+	userID := c.GetUint("user_id")
+	resp, err := h.svc.SyncFull(c.Request.Context(), userID)
 	if err != nil {
 		util.Error(c, http.StatusInternalServerError, err.Error())
 		return
 	}
-	util.Success(c, gin.H{"synced": count})
+	util.Success(c, resp)
 }
 
 // SyncToday POST /sync/today
 func (h *VocabHandler) SyncToday(c *gin.Context) {
-	userID := uint(1)
+	userID := c.GetUint("user_id")
 	count, err := h.svc.SyncToday(c.Request.Context(), userID)
 	if err != nil {
 		util.Error(c, http.StatusInternalServerError, err.Error())
@@ -80,7 +81,7 @@ func (h *VocabHandler) SyncToday(c *gin.Context) {
 
 // GetStats GET /words/stats
 func (h *VocabHandler) GetStats(c *gin.Context) {
-	userID := uint(1)
+	userID := c.GetUint("user_id")
 	stats, err := h.svc.GetStats(userID)
 	if err != nil {
 		util.Error(c, http.StatusInternalServerError, err.Error())

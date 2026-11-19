@@ -165,50 +165,69 @@ func (s *VocabService) getPlainToken(userID uint) (string, error) {
 	return util.DecryptToken(setting.MaimemoTokenEncrypted, s.encryptionKey)
 }
 
-// SyncFull 全量同步，从墨墨拉取所有学习记录并入库，需要返回同步的数量，可以先查询已有的总数，拉取结束后再查询一次总数，返回差值
-func (s *VocabService) SyncFull(ctx context.Context, userID uint) (int, error) {
+// SyncFull 全量同步
+func (s *VocabService) SyncFull(ctx context.Context, userID uint) (*dto.SyncResultResp, error) {
 	token, err := s.getPlainToken(userID)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
+	// 1. 查询同步前的数据库总条数
+	beforeCount, err := s.wordRepo.CountLearned(userID)
+	if err != nil {
+		return nil, fmt.Errorf("获取同步前数据量失败: %w", err)
+	}
+
+	// 2. 获取墨墨端总数
 	total, err := s.maimemoClient.QueryStudyRecordsCount(ctx, token)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 	if total == 0 {
-		return 0, nil
+		return &dto.SyncResultResp{Total: beforeCount, Added: 0}, nil
 	}
 
+	// 3. 循环拉取并入库
 	limit := 1000
-	lastIndex := "" // 初始为空
+	lastIndex := ""
 	syncedCount := 0
 
 	for syncedCount < int(total) {
 		records, nextCursor, err := s.maimemoClient.QueryStudyRecords(ctx, token, limit, lastIndex)
 		if err != nil {
-			return syncedCount, fmt.Errorf("拉取记录失败 (cursor %s): %w", lastIndex, err)
+			return nil, fmt.Errorf("拉取记录失败 (cursor %s): %w", lastIndex, err)
 		}
-
-		// 如果返回空，说明真没数据了，跳出
 		if len(records) == 0 {
 			break
 		}
 
 		if err := s.saveRecordsToDB(userID, records); err != nil {
-			return syncedCount, fmt.Errorf("入库失败: %w", err)
+			return nil, fmt.Errorf("入库失败: %w", err)
 		}
 
 		syncedCount += len(records)
-
-		// 如果拿不到游标或者游标没变，说明到底了
 		if nextCursor == "" || nextCursor == lastIndex {
 			break
 		}
 		lastIndex = nextCursor
 	}
 
-	return syncedCount, nil
+	// 4. 查询同步后的数据库总条数
+	afterCount, err := s.wordRepo.CountLearned(userID)
+	if err != nil {
+		return nil, fmt.Errorf("获取同步后数据量失败: %w", err)
+	}
+
+	// 5. 计算差值
+	added := afterCount - beforeCount
+	if added < 0 {
+		added = 0 // 防御性处理
+	}
+
+	return &dto.SyncResultResp{
+		Total: afterCount,
+		Added: added,
+	}, nil
 }
 
 // SyncToday 今日同步
