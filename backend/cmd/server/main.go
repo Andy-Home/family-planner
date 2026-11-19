@@ -88,7 +88,14 @@ func run() error {
 	}
 
 	// 7. 定时任务
-	startTaskScheduler(db)
+	cronInstance := startTaskScheduler(db)
+	if cronInstance != nil {
+		defer func() {
+			slog.Info("🛑 正在停止定时任务调度器...")
+			cronInstance.Stop()
+			slog.Info("✅ 定时任务调度器已安全停止")
+		}()
+	}
 
 	// 8. HTTP server
 	r := router.SetupRouter(db, cfg, uploadDir)
@@ -227,7 +234,7 @@ func getenvInt(key string, def int) int {
 	return n
 }
 
-func startTaskScheduler(db *gorm.DB) {
+func startTaskScheduler(db *gorm.DB) *cron.Cron {
 	todoRepo := repository.NewTodoRepo(db)
 	itemRepo := repository.NewTodoItemRepo(db)
 	workoutRepo := repository.NewWorkoutRepo(db)
@@ -240,7 +247,6 @@ func startTaskScheduler(db *gorm.DB) {
 	_, err := c.AddFunc("5 0,12 * * *", func() {
 		slog.Info("⏰ 开始执行每日训练计划生成任务")
 
-		// 获取所有家庭 ID，逐个处理
 		var familyIDs []uint
 		if err := db.Model(&model.Family{}).Pluck("id", &familyIDs).Error; err != nil {
 			slog.Error("获取家庭列表失败", "err", err)
@@ -257,11 +263,13 @@ func startTaskScheduler(db *gorm.DB) {
 			}
 		}
 	})
+
 	if err != nil {
-		slog.Error("注册定时任务失败", "err", err)
-	} else {
-		c.Start()
-		defer c.Stop()
-		slog.Info("⏰ 定时任务已启动")
+		slog.Error("❌ 注册定时任务失败", "err", err)
+		return nil
 	}
+
+	c.Start()
+	slog.Info("⏰ 定时任务调度器已启动 (每天 00:05 和 12:00 执行)")
+	return c
 }
