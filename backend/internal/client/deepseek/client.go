@@ -39,6 +39,9 @@ func (c *Client) GenerateJSON(ctx context.Context, model string, systemPrompt, u
 		ResponseFormat: &Format{Type: "json_object"}, // ⬇️ 强制 JSON 模式
 		Temperature:    0.7,
 	}
+	if true {
+		return "", errors.New("DeepSeek 生成 JSON 功能已被禁用，请联系管理员")
+	}
 
 	data, err := json.Marshal(reqBody)
 	if err != nil {

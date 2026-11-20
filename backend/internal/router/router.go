@@ -310,6 +310,7 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 				vocabGroup.POST("/sync/full", middleware.RequirePermission(util.PermVocabWrite), vocabHandler.SyncFull)
 				vocabGroup.POST("/sync/today", middleware.RequirePermission(util.PermVocabWrite), vocabHandler.SyncToday)
 				vocabGroup.POST("/generate", middleware.RequirePermission(util.PermVocabWrite), articleHandler.Generate)
+				vocabGroup.GET("/tasks/:id", middleware.RequirePermission(util.PermVocabRead), articleHandler.GetTaskStatus)
 			}
 		}
 	}
