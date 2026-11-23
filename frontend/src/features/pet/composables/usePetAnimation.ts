@@ -1,115 +1,114 @@
-import { ref, computed, onMounted, onUnmounted } from 'vue'
-
-const modules = import.meta.glob('../assets/sprites/**/*.png', { eager: true })
-
-function getFrames(action: string): string[] {
-  const prefix = `../assets/sprites/${action}/`
-  return Object.keys(modules)
-    .filter((key) => key.startsWith(prefix))
-    .sort((a, b) => {
-      const numA = parseInt(a.match(/\d+/)?.[0] || '0')
-      const numB = parseInt(b.match(/\d+/)?.[0] || '0')
-      return numA - numB
-    })
-    .map((key) => (modules[key] as any).default)
-}
-
-export type PetAction = 'idle' | 'eat' | 'angry' | 'jump' | 'sleep' | 'walk'
+import { ref, onMounted, onUnmounted } from 'vue'
+import { getPetActionsConfig } from '../assets/actions'
+import type { PetAction, PetActionConfig } from '../types'
 
 export function usePetAnimation() {
   const currentAction = ref<PetAction>('idle')
-  const currentFrame = ref(0)
+  const currentStep = ref(0)
+  const currentImage = ref('')
 
-  let frameTimer: ReturnType<typeof setInterval> | null = null
+  // ⬇️ 必须改为 setTimeout，因为每次间隔可能不同
+  let frameTimer: ReturnType<typeof setTimeout> | null = null
   let actionTimer: ReturnType<typeof setTimeout> | null = null
+  let configs: Record<PetAction, PetActionConfig> | null = null
 
-  const actionsMap: Record<PetAction, string[]> = {
-    idle: getFrames('idle'),
-    eat: getFrames('eat'),
-    sleep: getFrames('sleep'),
-    walk: getFrames('walk'),
-    jump: getFrames('jump'),
-    angry: getFrames('angry'),
+  const loadConfigs = () => {
+    if (!configs) configs = getPetActionsConfig()
+    return configs
   }
 
-  onMounted(() => {
-    Object.values(actionsMap)
-      .flat()
-      .forEach((src) => {
-        const img = new Image()
-        img.src = src
-      })
-  })
+  // 核心：递归调度下一帧
+  const scheduleNextFrame = (cfg: PetActionConfig) => {
+    const seq = cfg.sequence || cfg.frames.map((_, i) => i)
 
-  const currentImage = computed(() => {
-    const frames = actionsMap[currentAction.value]
-    if (!frames || frames.length === 0) return '🐶'
-    return frames[currentFrame.value % frames.length]
-  })
+    // 如果当前序列已经播完
+    if (currentStep.value >= seq.length) {
+      if (cfg.loop) {
+        currentStep.value = 0 // 从头循环
+      } else {
+        currentStep.value = seq.length - 1 // 非循环，停在最后一帧
+        return // 不再往下调度
+      }
+    }
 
-  const actionConfigs: Record<PetAction, { speed: number; loop: boolean; duration?: number }> = {
-    // ⬇️ 加快 idle 的帧率（如果是序列帧）
-    idle: { speed: 120, loop: true },
-    eat: { speed: 100, loop: true, duration: 4000 },
-    walk: { speed: 150, loop: true },
-    jump: { speed: 1000, loop: false, duration: 10000 },
-    angry: { speed: 100, loop: false, duration: 3000 },
-    sleep: { speed: 200, loop: false },
+    // 1. 更新当前图片
+    const frameIndex = seq[currentStep.value]
+    currentImage.value = cfg.frames[frameIndex] || cfg.frames[0]
+
+    // 2. 计算当前帧的停留时间
+    let delay = cfg.frameSpeed
+    if (cfg.frameSpeedOverrides && cfg.frameSpeedOverrides[frameIndex] !== undefined) {
+      delay = cfg.frameSpeedOverrides[frameIndex]
+    }
+
+    // 3. 步进索引
+    currentStep.value++
+
+    // 4. 如果还需要继续（或者刚循环完），调度下一步
+    if (cfg.loop || currentStep.value < seq.length) {
+      frameTimer = setTimeout(() => scheduleNextFrame(cfg), delay)
+    }
   }
 
-  // 核心：把切换动作的逻辑抽离成一个内部方法
-  const executeAction = (action: PetAction) => {
-    if (frameTimer) clearInterval(frameTimer)
+  const playAction = (action: PetAction) => {
+    const cfg = loadConfigs()[action]
+    if (!cfg) return
+
+    // 清理旧定时器
+    if (frameTimer) clearTimeout(frameTimer)
     if (actionTimer) clearTimeout(actionTimer)
 
-    const frames = actionsMap[action]
-    if (!frames || frames.length === 0) return
-
+    // 设置新状态
     currentAction.value = action
-    currentFrame.value = 0
+    currentStep.value = 0
 
-    const config = actionConfigs[action]
+    // 启动动画调度
+    scheduleNextFrame(cfg)
 
-    // 启动帧动画
-    if (frames.length > 1) {
-      frameTimer = setInterval(() => {
-        currentFrame.value++
-
-        // 非循环动作，播到最后一张停住
-        if (!config.loop && currentFrame.value >= frames.length - 1) {
-          currentFrame.value = frames.length - 1
-          clearInterval(frameTimer!)
-        }
-      }, config.speed)
-    }
-
-    // 设置持续时间，到点回 IDLE
-    if (config.duration) {
+    // 启动总时长限制（到点回 idle）
+    if (cfg.duration) {
       actionTimer = setTimeout(() => {
-        executeAction('idle') // ⬅️ 递归调用自己，优雅地切回待机
-      }, config.duration)
-    }
-  }
+        stopAction()
+      }, cfg.duration)
+    } else if (!cfg.loop) {
+      const seq = cfg.sequence || cfg.frames.map((_, i) => i)
+      let totalTime = 0
+      seq.forEach((frameIndex) => {
+        totalTime += cfg.frameSpeedOverrides?.[frameIndex] ?? cfg.frameSpeed
+      })
 
-  // 暴露给外部的方法
-  const playAction = (action: PetAction) => {
-    if (currentAction.value === action) return
-    executeAction(action)
+      // 延迟 totalTime 后切回 idle
+      actionTimer = setTimeout(() => {
+        stopAction()
+      }, totalTime)
+    }
   }
 
   const stopAction = () => {
-    executeAction('idle')
+    if (frameTimer) clearTimeout(frameTimer)
+    if (actionTimer) clearTimeout(actionTimer)
+    playAction('idle')
   }
 
-  // ⬇️ 关键：组件加载时，必须手动启动一次 idle 状态
   onMounted(() => {
-    executeAction('idle')
+    Object.values(loadConfigs()).forEach((cfg) => {
+      cfg.frames.forEach((src) => {
+        const img = new Image()
+        img.src = src
+      })
+    })
+    playAction('idle')
   })
 
   onUnmounted(() => {
-    if (frameTimer) clearInterval(frameTimer)
+    if (frameTimer) clearTimeout(frameTimer)
     if (actionTimer) clearTimeout(actionTimer)
   })
 
-  return { currentAction, currentImage, playAction, stopAction }
+  return {
+    currentAction,
+    currentImage,
+    playAction,
+    stopAction,
+  }
 }

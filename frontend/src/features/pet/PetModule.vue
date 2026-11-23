@@ -3,10 +3,7 @@
   <div
     ref="petRef"
     class="fixed z-[9999] flex flex-col items-center touch-none select-none"
-    :class="{
-      // 只有当不在拖拽时，才应用平滑过渡（比如点击动画）
-      'transition-all duration-300 ease-out': !isDragging,
-    }"
+    :class="{ 'transition-all duration-300 ease-out': !isDragging }"
     :style="{ left: `${position.x}px`, top: `${position.y}px` }"
     @mousedown.prevent="startDrag"
     @touchstart.passive="startDrag"
@@ -19,23 +16,25 @@
       :bubble-text="bubbleText"
       :current-image="currentImage"
       :current-action="currentAction"
+      :facing="facing"
       @click="handleAvatarClick"
     />
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, nextTick } from 'vue'
+import { ref, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import { usePetStore } from './stores/petStore'
 import { usePetInteraction } from './composables/usePetInteraction'
 import { usePetAnimation } from './composables/usePetAnimation'
+import { usePetRoaming } from './composables/usePetRoaming'
 import PetAvatar from './components/PetAvatar.vue'
 
 const petStore = usePetStore()
 // 原有的交互逻辑（气泡、加经验）
 const { isBouncing, showBubble, bubbleText, interact } = usePetInteraction()
 // 新增的动画状态机
-const { currentAction, currentImage, playAction } = usePetAnimation()
+const { currentAction, currentImage, playAction, stopAction } = usePetAnimation()
 
 // --- 拖拽与定位相关状态 ---
 const petRef = ref<HTMLElement | null>(null)
@@ -47,6 +46,20 @@ const position = ref({ x: 0, y: 0 }) // 绝对坐标
 const isDragging = ref(false)
 const hasMoved = ref(false)
 const dragStart = ref({ x: 0, y: 0 })
+
+const { isRoaming, facing, stopWalking, scheduleNextRoam } = usePetRoaming(
+  () => position.value,
+  (x, y) => {
+    position.value.x = x
+    position.value.y = y
+  },
+  { width: petRect.value.width, height: petRect.value.height },
+  () => playAction('walk'),
+  () => {
+    playAction('idle')
+    scheduleNextRoam()
+  }, // 走完后，安排下一次
+)
 
 // ============ 1. 初始化与尺寸适配 ============
 
@@ -94,6 +107,8 @@ const getClientPos = (e: MouseEvent | TouchEvent) => {
 }
 
 const startDrag = (e: MouseEvent | TouchEvent) => {
+  if (isRoaming.value) stopWalking()
+
   const client = getClientPos(e)
   isDragging.value = true
   hasMoved.value = false
@@ -162,7 +177,7 @@ const handleAvatarClick = () => {
 
   // 如果当前是待机，才触发随机动作
   if (currentAction.value === 'idle') {
-    const actions = ['eat'] as const
+    const actions = ['walk'] as const
     const randomAction = actions[Math.floor(Math.random() * actions.length)]
     playAction(randomAction)
     interact() // 触发气泡和经验增加
@@ -178,6 +193,12 @@ const handleResize = () => {
   position.value.y = Math.min(position.value.y, maxY)
 }
 
+watch(currentAction, (newVal) => {
+  if (newVal === 'idle') {
+    scheduleNextRoam()
+  }
+})
+
 onMounted(() => {
   // 必须用 nextTick 等待组件渲染完成，否则 offsetWidth 是 0
   nextTick(() => {
@@ -191,4 +212,5 @@ onUnmounted(() => {
   stopDrag()
   window.removeEventListener('resize', handleResize)
 })
+scheduleNextRoam()
 </script>

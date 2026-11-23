@@ -32,7 +32,8 @@
         "
         :src="currentImage"
         alt="pet"
-        class="w-full h-full object-contain drop-shadow-lg select-none pointer-events-none"
+        class="w-full h-full object-contain drop-shadow-lg select-none pointer-events-none transition-transform duration-300"
+        :style="{ transform: facing === 'left' ? 'scaleX(-1)' : 'scaleX(1)' }"
       />
       <!-- 如果没有配置序列帧，作为降级方案显示 Emoji -->
       <div
@@ -54,6 +55,7 @@ defineProps<{
   bubbleText: string
   currentImage: string
   currentAction: string
+  facing: 'left' | 'right'
 }>()
 
 const emit = defineEmits<{
