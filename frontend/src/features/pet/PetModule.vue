@@ -177,7 +177,7 @@ const handleAvatarClick = () => {
 
   // 如果当前是待机，才触发随机动作
   if (currentAction.value === 'idle') {
-    const actions = ['walk'] as const
+    const actions = ['angry', 'eat', 'jump'] as const
     const randomAction = actions[Math.floor(Math.random() * actions.length)]
     playAction(randomAction)
     interact() // 触发气泡和经验增加

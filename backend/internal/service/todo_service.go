@@ -113,7 +113,17 @@ func (s *TodoService) CreateTodo(familyID, creatorID uint, req dto.CreateTodoReq
 }
 
 func (s *TodoService) ListTodos(familyID, currentUserID uint, f TodoFilter) ([]model.Todo, error) {
-	return s.repo.ListTodos(familyID, currentUserID, f)
+	todos, err := s.repo.ListTodos(familyID, currentUserID, f)
+	if err != nil {
+		return nil, err
+	}
+
+	for i := range todos {
+		if items, err := s.itemRepo.ListByTodoID(todos[i].ID); err == nil {
+			todos[i].Items = items
+		}
+	}
+	return todos, nil
 }
 
 func (s *TodoService) GetTodo(familyID, currentUserID, id uint) (*model.Todo, error) {

@@ -1,7 +1,7 @@
 <template>
   <div
     :class="[
-      'group flex items-start gap-3 p-3 rounded-xl border transition',
+      'relative overflow-hidden group flex items-start gap-3 p-3 rounded-xl border transition',
       todo.Completed
         ? 'bg-gray-50 border-gray-100 opacity-60'
         : isOverdue
@@ -9,10 +9,17 @@
           : 'bg-white border-gray-100 hover:border-purple-200 hover:shadow-sm',
     ]"
   >
+    <!-- 进度条 -->
+    <div
+      v-if="todo.Items && todo.Items.length > 0 && !todo.Completed"
+      class="absolute inset-y-0 left-0 bg-purple-500/10 transition-all duration-500 ease-out pointer-events-none"
+      :style="{ width: `${itemProgress}%` }"
+    ></div>
+
     <!-- 批量模式复选框 -->
     <div
       v-if="showCheckbox"
-      class="flex-shrink-0 flex items-center justify-center w-5 h-5 mt-0.5 mr-1"
+      class="relative z-10 flex-shrink-0 flex items-center justify-center w-5 h-5 mt-0.5 mr-1"
     >
       <input
         type="checkbox"
@@ -27,7 +34,7 @@
     <button
       :disabled="todo.Abandoned"
       :class="[
-        'flex-shrink-0 w-5 h-5 mt-0.5 rounded-md border-2 flex items-center justify-center transition',
+        'relative z-10 flex-shrink-0 w-5 h-5 mt-0.5 rounded-md border-2 flex items-center justify-center transition',
         todo.Abandoned
           ? 'bg-gray-100 border-gray-200 cursor-not-allowed'
           : todo.Completed
@@ -55,13 +62,13 @@
 
     <!-- 优先级色条 -->
     <span
-      class="flex-shrink-0 w-1 rounded-full self-stretch mt-0.5 mb-0.5"
+      class="relative z-10 flex-shrink-0 w-1 rounded-full self-stretch mt-0.5 mb-0.5"
       :style="{ backgroundColor: barColor }"
       :title="priority.name"
     />
 
     <!-- 内容区：主行 + 次行 -->
-    <div class="flex-1 min-w-0">
+    <div class="relative z-10 flex-1 min-w-0">
       <!-- ========== 主行：标题 + 时间 + 菜单（始终优先显示） ========== -->
       <div class="flex items-start gap-2">
         <!-- 标题区：独占剩余空间 -->
@@ -117,17 +124,9 @@
       <!-- ========== 次行：元信息（可自由换行，不挤压标题） ========== -->
       <div
         v-if="hasMeta"
-        class="mt-1.5 flex items-center gap-1.5 flex-wrap cursor-pointer"
+        class="mt-1.5 flex items-center gap-2 flex-wrap cursor-pointer"
         @click="$emit('view', todo)"
       >
-        <!-- 子任务进度 -->
-        <span
-          v-if="todo.Items && todo.Items.length > 0"
-          class="text-xs text-purple-600 bg-purple-50 px-1.5 py-0.5 rounded"
-        >
-          📋 {{ todo.Items.filter((i) => i.Completed).length }}/{{ todo.Items.length }}
-        </span>
-
         <!-- 分配给 -->
         <span v-if="showAssignee" class="text-xs text-gray-400 flex items-center gap-0.5">
           👤 {{ assigneeName }}
@@ -290,6 +289,16 @@ const barColor = computed(() => {
 })
 
 const hasTags = computed(() => props.todo.Tags && props.todo.Tags.length > 0)
+
+// 子任务进度
+const completedItemCount = computed(() => {
+  if (!props.todo.Items) return 0
+  return props.todo.Items.filter((i) => i.Completed).length
+})
+const itemProgress = computed(() => {
+  if (!props.todo.Items || props.todo.Items.length === 0) return 0
+  return (completedItemCount.value / props.todo.Items.length) * 100
+})
 
 // 次行是否有任何元信息需要展示
 const hasMeta = computed(() => {

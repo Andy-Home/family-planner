@@ -47,7 +47,7 @@
           热身组
         </span>
         <span
-          v-else
+          v-else-if="isWorkoutItem(item)"
           class="flex-shrink-0 w-[64px] text-center text-[10px] text-purple-600 bg-purple-50 px-1.5 py-1 rounded font-bold tracking-wider border border-purple-100"
         >
           正式组
@@ -110,8 +110,17 @@ function isWarmup(item: TodoItem): boolean {
   return !!getMeta(item)?.isWarmup
 }
 
+function isWorkoutItem(item: TodoItem): boolean {
+  const meta = getMeta(item)
+  return meta?.type === 'workout'
+}
+
 // 优化显示格式，避免直接显示后端拼接的乱糟糟的字符串
 function getDisplayTitle(item: TodoItem): string {
+  if (!isWorkoutItem(item)) {
+    return item.Title
+  }
+
   const meta = getMeta(item)
   if (!meta) return item.Title
 

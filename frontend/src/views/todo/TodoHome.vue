@@ -55,6 +55,13 @@
           class="flex-1 rounded-xl border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-200 p-2.5 text-sm"
           @keyup.enter="handleQuickAdd"
         />
+
+        <button
+          class="px-4 py-2.5 rounded-xl bg-indigo-50 text-indigo-600 text-sm font-medium hover:bg-indigo-100 transition flex items-center gap-1 flex-shrink-0"
+          @click="showBatchModal = true"
+        >
+          📋 批量导入
+        </button>
         <button
           class="px-4 py-2.5 rounded-xl bg-purple-600 text-white text-sm font-medium hover:bg-purple-700 shadow-md flex items-center gap-1 flex-shrink-0"
           @click="router.push('/todos/new')"
@@ -448,6 +455,8 @@
         </button>
       </div>
     </Transition>
+
+    <HomeworkBatchModal v-model="showBatchModal" @success="loadAll" />
   </div>
 </template>
 
@@ -464,6 +473,7 @@ import RewardIcon from '@/components/business/RewardIcon.vue'
 import AssignedOutSection from '@/views/todo/components/AssignedOutSection.vue'
 import SectionCard from '@/views/todo/components/SectionCard.vue'
 import CardSkeleton from '@/views/todo/components/CardSkeleton.vue'
+import HomeworkBatchModal from '@/views/todo/components/HomeworkBatchModal.vue'
 import type { Todo } from '@/api/todo'
 import { formatTime } from '@/utils/date'
 import { sortByDue, sortByProcessedTime, sortByInbox, getProcessedTime } from '@/utils/todoSort'
@@ -482,6 +492,8 @@ const showTodayCompleted = ref(false)
 const bulkMode = ref(false)
 const selectedIds = ref<Set<number>>(new Set())
 const batching = ref(false)
+
+const showBatchModal = ref(false)
 
 const currentUserId = computed(() => auth.user?.ID || 0)
 

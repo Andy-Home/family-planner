@@ -124,6 +124,7 @@ export interface CreateTodoPayload {
   LinkedCourseID?: number
   DefaultNote?: string
   TodoType?: string
+  Items?: TodoItemPayload[]
 }
 
 export type UpdateTodoPayload = Partial<CreateTodoPayload>
