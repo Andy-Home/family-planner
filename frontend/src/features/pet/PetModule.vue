@@ -34,7 +34,7 @@ const petStore = usePetStore()
 // 原有的交互逻辑（气泡、加经验）
 const { isBouncing, showBubble, bubbleText, interact } = usePetInteraction()
 // 新增的动画状态机
-const { currentAction, currentImage, playAction, stopAction } = usePetAnimation()
+const { currentAction, currentImage, playAction } = usePetAnimation()
 
 // --- 拖拽与定位相关状态 ---
 const petRef = ref<HTMLElement | null>(null)
