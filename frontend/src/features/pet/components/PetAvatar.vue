@@ -2,7 +2,7 @@
 <template>
   <div class="relative flex flex-col items-center justify-end" @click="emit('click')">
     <!-- 气泡 -->
-    <Transition name="fade-up">
+    <!-- <Transition name="fade-up">
       <div
         v-if="showBubble"
         class="absolute -top-16 bg-white px-3 py-1.5 rounded-2xl shadow-lg border border-gray-100 text-sm text-gray-700 whitespace-nowrap z-50"
@@ -12,7 +12,7 @@
           class="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-3 h-3 bg-white border-b border-r border-gray-100 rotate-45"
         ></div>
       </div>
-    </Transition>
+    </Transition> -->
 
     <!-- 宠物本体 -->
     <div
