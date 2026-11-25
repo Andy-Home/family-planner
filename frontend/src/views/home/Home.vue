@@ -39,6 +39,14 @@
         description="结合你的墨墨背单词记录，使用 AI 生成专属的英语语境短文。"
         color="orange"
       />
+
+      <ModuleCard
+        title="💰 家庭账本"
+        description="记录家庭收支，管理家庭资产与负债。"
+        emoji="💰"
+        color="green"
+        to="/finance"
+      />
     </div>
   </div>
 </template>

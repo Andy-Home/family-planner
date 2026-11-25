@@ -115,6 +115,12 @@ const routes = [
     component: () => import('@/views/vocab/VocabDashboard.vue'),
     meta: { permission: 'vocab:read' },
   },
+  {
+    path: '/finance',
+    name: 'FinanceDashboard',
+    component: () => import('@/views/finance/FinanceDashboard.vue'),
+    meta: { requiresAuth: true },
+  },
   { path: '/:pathMatch(.*)*', redirect: '/' },
 ]
 

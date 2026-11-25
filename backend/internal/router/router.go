@@ -50,8 +50,9 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 	vocabSettingRepo := repository.NewUserVocabSettingRepo(db)
 	wordRepo := repository.NewVocabWordRepo(db)
 	articleRepo := repository.NewArticleRepo(db)
-	deepseekClient := deepseek.NewClient(cfg.DeepSeekAPIKey, cfg.DeepSeekBaseURL)
+	financeRepo := repository.NewFinanceRepo(db)
 
+	deepseekClient := deepseek.NewClient(cfg.DeepSeekAPIKey, cfg.DeepSeekBaseURL)
 	maimemoClient := maimemo.NewClient(cfg.MaimemoBaseURL)
 
 	// ==== Services ====
@@ -69,6 +70,7 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 	planSyncSvc := service.NewWorkoutPlanSyncService(workoutPlanRepo, todoRepo, itemRepo, workoutRepo)
 	vocabSvc := service.NewVocabService(wordRepo, vocabSettingRepo, maimemoClient, cfg.TokenEncryptionKey)
 	articleSvc := service.NewArticleService(wordRepo, articleRepo, deepseekClient, cfg.DeepSeekModel)
+	financeSvc := service.NewFinanceService(financeRepo)
 
 	// ==== Handlers ====
 	authHandler := handler.NewAuthHandler(authService)
@@ -85,6 +87,7 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 	workoutPlanHandler := handler.NewWorkoutPlanHandler(workoutPlanSvc, planSyncSvc)
 	vocabHandler := handler.NewVocabHandler(vocabSvc)
 	articleHandler := handler.NewArticleHandler(articleSvc)
+	financeHandler := handler.NewFinanceHandler(financeSvc)
 
 	r.GET("/api/v1/public/uploads/*path", rewardImageHandler.Serve)
 
@@ -311,6 +314,14 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 				vocabGroup.POST("/sync/today", middleware.RequirePermission(util.PermVocabWrite), vocabHandler.SyncToday)
 				vocabGroup.POST("/generate", middleware.RequirePermission(util.PermVocabWrite), articleHandler.Generate)
 				vocabGroup.GET("/tasks/:id", middleware.RequirePermission(util.PermVocabRead), articleHandler.GetTaskStatus)
+			}
+
+			financeGroup := authed.Group("/finance")
+			{
+				financeGroup.GET("/accounts", financeHandler.ListAccounts)
+				financeGroup.POST("/accounts", financeHandler.CreateAccount)
+				financeGroup.POST("/transactions", financeHandler.CreateTransaction)
+				financeGroup.POST("/transfers", financeHandler.CreateTransfer)
 			}
 		}
 	}
