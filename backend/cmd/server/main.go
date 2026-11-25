@@ -216,6 +216,10 @@ func autoMigrate(db *gorm.DB) error {
 		&model.TransactionCategory{},
 		&model.Transaction{},
 		&model.Transfer{},
+		&model.SavingsPlan{},
+		&model.PlanAccountBalance{},
+		&model.PlanTransaction{},
+		&model.TransactionSource{},
 	)
 }
 

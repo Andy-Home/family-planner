@@ -320,8 +320,18 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 			{
 				financeGroup.GET("/accounts", financeHandler.ListAccounts)
 				financeGroup.POST("/accounts", financeHandler.CreateAccount)
+
+				financeGroup.GET("/transactions", financeHandler.ListTransactions) // ⬅️ 新增
 				financeGroup.POST("/transactions", financeHandler.CreateTransaction)
+
 				financeGroup.POST("/transfers", financeHandler.CreateTransfer)
+
+				financeGroup.GET("/plans", financeHandler.ListPlans)
+				financeGroup.POST("/plans", financeHandler.CreatePlan)
+				financeGroup.POST("/plans/deposit", financeHandler.DepositToPlan)
+
+				financeGroup.GET("/categories", financeHandler.ListCategories)
+				financeGroup.POST("/categories", financeHandler.CreateCategory)
 			}
 		}
 	}

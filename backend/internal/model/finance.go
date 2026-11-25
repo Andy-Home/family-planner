@@ -15,8 +15,9 @@ type Account struct {
 	Group       string `gorm:"type:varchar(30);not null"` // dynamic_expense / savings / fixed_expense
 	CarrierType string `gorm:"type:varchar(30);not null"` // bank_card / cash / wechat / alipay / etc.
 
-	InitialBalance int64 `gorm:"not null;default:0"` // 初始余额 (分)
-	Balance        int64 `gorm:"not null;default:0"` // 当前真实余额 (分)
+	InitialBalance     int64 `gorm:"not null;default:0"` // 初始余额 (分)
+	Balance            int64 `gorm:"not null;default:0"` // 当前真实余额 (分)
+	UnallocatedBalance int64 `gorm:"not null;default:0"` // 未分配余额
 
 	AllowOverdraft bool   `gorm:"default:false"` // 是否允许透支
 	IsActive       bool   `gorm:"default:true"`  // 启用状态
@@ -63,4 +64,43 @@ type Transfer struct {
 	Date          time.Time `gorm:"index;not null"`
 	Note          string    `gorm:"type:varchar(255)"`
 	CreatorID     uint      `gorm:"not null"`
+}
+
+// SavingsPlan 储蓄计划
+type SavingsPlan struct {
+	gorm.Model
+	FamilyID     uint   `gorm:"index;not null"`
+	Name         string `gorm:"type:varchar(50);not null"`
+	TargetAmount int64  `gorm:"default:0"`                         // 目标金额(分)，0表示无目标
+	Priority     int    `gorm:"default:0"`                         // 自动释放优先级，越小越优先
+	Status       string `gorm:"type:varchar(20);default:'active'"` // active / achieved / closed
+}
+
+// PlanAccountBalance 计划-账户 资金分配记录
+type PlanAccountBalance struct {
+	gorm.Model
+	FamilyID  uint  `gorm:"index;not null"`
+	PlanID    uint  `gorm:"index;not null"`
+	AccountID uint  `gorm:"index;not null"`
+	Amount    int64 `gorm:"not null;default:0"` // 该计划在此账户里圈了多少钱
+}
+
+// PlanTransaction 计划存取记录
+type PlanTransaction struct {
+	gorm.Model
+	FamilyID  uint   `gorm:"index;not null"`
+	PlanID    uint   `gorm:"index;not null"`
+	AccountID uint   `gorm:"index;not null"`
+	Type      string `gorm:"type:varchar(20);not null"` // deposit / withdraw / release
+	Amount    int64  `gorm:"not null"`
+	Note      string
+}
+
+// TransactionSource 资金来源明细（用于支出时分摊）
+type TransactionSource struct {
+	gorm.Model
+	TransactionID uint  `gorm:"index;not null"`
+	AccountID     uint  `gorm:"index;not null"`
+	PlanID        uint  `gorm:"index;default:0"` // 0 表示来自未分配资金
+	Amount        int64 `gorm:"not null"`        // 分配金额
 }
