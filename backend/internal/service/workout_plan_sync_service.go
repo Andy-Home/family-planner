@@ -3,6 +3,8 @@ package service
 import (
 	"encoding/json"
 	"fmt"
+	"strconv"
+	"strings"
 	"time"
 
 	"family-planner/backend/internal/domain/workout"
@@ -94,11 +96,81 @@ func (s *WorkoutPlanSyncService) RegenerateToday(familyID, planID uint) error {
 	return s.generateForPlan(plan, today)
 }
 
-// shouldGenerateToday 判断今天是否应该生成（基于频率）
-func (s *WorkoutPlanSyncService) shouldGenerateToday(_ *model.WorkoutPlan, _ time.Time) bool {
-	// 简化版：如果你希望每天生成，直接返回 true。
-	// 如果实现了 every:N 等频率逻辑，在这里判断即可。
-	return true
+// shouldGenerateToday 判断指定的计划在给定的日期是否应该生成待办
+func (s *WorkoutPlanSyncService) shouldGenerateToday(plan *model.WorkoutPlan, today time.Time) bool {
+	// 1. 如果计划已停用，绝不生成
+	if !plan.Active {
+		return false
+	}
+
+	freq := plan.Frequency
+	if freq == "" {
+		return false
+	}
+
+	// 2. 统一把 today 和 created_at 归零到当天的 00:00:00，消除时分秒误差
+	y, m, d := today.Date()
+	todayMidnight := time.Date(y, m, d, 0, 0, 0, 0, today.Location())
+
+	cy, cm, cd := plan.CreatedAt.Date()
+	createdMidnight := time.Date(cy, cm, cd, 0, 0, 0, 0, plan.CreatedAt.Location())
+
+	// 如果计划是未来创建的（防御性处理），不生成
+	if todayMidnight.Before(createdMidnight) {
+		return false
+	}
+
+	// 3. 判断具体的频率
+	switch {
+	case freq == "daily":
+		return true
+
+	case strings.HasPrefix(freq, "every:"):
+		// 格式：every:N
+		nStr := strings.TrimPrefix(freq, "every:")
+		n, err := strconv.Atoi(nStr)
+		if err != nil || n <= 0 {
+			return false
+		}
+
+		// 计算相差的天数
+		daysDiff := int(todayMidnight.Sub(createdMidnight).Hours() / 24)
+
+		// 因为锚点是创建时间，如果差值是 N 的整数倍，则生成
+		// 如果希望创建当天就生成，就是 diff % N == 0（因为今天和今天相差 0，0%N=0）
+		return daysDiff%n == 0
+
+	case strings.HasPrefix(freq, "weekly:"):
+		// 格式：weekly:1,3,5 (1=周一, 7=周日)
+		daysStr := strings.TrimPrefix(freq, "weekly:")
+		if daysStr == "" {
+			return false
+		}
+
+		// 获取今天的 ISO 星期（1-7）
+		todayISO := getISOWeekday(todayMidnight)
+
+		// 解析配置的星期列表
+		targetDays := strings.Split(daysStr, ",")
+		for _, dayStr := range targetDays {
+			dayInt, err := strconv.Atoi(strings.TrimSpace(dayStr))
+			if err == nil && dayInt == todayISO {
+				return true
+			}
+		}
+		return false
+	}
+
+	return false
+}
+
+// getISOWeekday 将 Go 的 time.Weekday 转换为 ISO 标准（周一=1，周日=7）
+func getISOWeekday(t time.Time) int {
+	wd := int(t.Weekday())
+	if wd == 0 { // Go 中 Sunday 是 0
+		return 7
+	}
+	return wd
 }
 
 // generateForPlan 核心生成逻辑
