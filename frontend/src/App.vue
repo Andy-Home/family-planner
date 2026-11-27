@@ -1,8 +1,8 @@
 <template>
-  <div class="min-h-screen bg-gray-50 font-sans antialiased">
+  <div class="min-h-screen flex flex-col bg-gray-50 font-sans antialiased">
     <nav
       v-if="!isAuthPage"
-      class="sticky top-0 z-50 bg-gradient-to-r from-purple-600 to-indigo-700 text-white shadow-lg"
+      class="shrink-0 sticky top-0 z-50 bg-gradient-to-r from-purple-600 to-indigo-700 text-white shadow-lg"
     >
       <div class="w-full px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between">
         <router-link
@@ -75,7 +75,7 @@
       </div>
     </nav>
 
-    <div :class="isAuthPage ? '' : 'w-full px-4 sm:px-6 lg:px-8 py-6'">
+    <div :class="['flex-1 min-h-0', isAuthPage ? '' : 'w-full px-4 sm:px-6 lg:px-8 py-6']">
       <router-view v-slot="{ Component }">
         <!-- 缓存特定的页面，例如 TodoHome 和 WorkoutTrend -->
         <keep-alive :include="['TodoHome', 'WorkoutTrend']">

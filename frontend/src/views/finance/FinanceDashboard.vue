@@ -1,546 +1,317 @@
 <template>
-  <div class="max-w-6xl mx-auto space-y-6 pb-12">
-    <!-- 面包屑 -->
-    <div class="flex items-center gap-2 text-sm text-gray-500">
-      <router-link to="/" class="hover:text-purple-600">🏠 首页</router-link>
-      <span>/</span>
-      <span class="text-gray-700 font-medium">💰 家庭账本</span>
-    </div>
-
-    <!-- 顶部操作区 (加点 Tab 切换) -->
-    <div class="flex gap-4 border-b border-gray-200 pb-2">
-      <button
-        :class="[
-          'text-lg font-bold pb-2 border-b-2 transition',
-          activeTab === 'accounts'
-            ? 'border-purple-600 text-purple-600'
-            : 'border-transparent text-gray-500',
-        ]"
-        @click="activeTab = 'accounts'"
-      >
-        资金账户
-      </button>
-      <button
-        :class="[
-          'text-lg font-bold pb-2 border-b-2 transition',
-          activeTab === 'plans'
-            ? 'border-purple-600 text-purple-600'
-            : 'border-transparent text-gray-500',
-        ]"
-        @click="activeTab = 'plans'"
-      >
-        储蓄计划
-      </button>
-      <button
-        :class="[
-          'text-lg font-bold pb-2 border-b-2 transition',
-          activeTab === 'transactions'
-            ? 'border-purple-600 text-purple-600'
-            : 'border-transparent text-gray-500',
-        ]"
-        @click="activeTab = 'transactions'"
-      >
-        收支流水
-      </button>
-    </div>
-
-    <!-- ========== 视图 1：资金账户 ========== -->
-    <div v-if="activeTab === 'accounts'" class="space-y-6">
-      <!-- 之前的按钮组和卡片列表保留，修改卡片里的金额展示 -->
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <h2 class="text-lg font-bold text-gray-800">我的账户</h2>
-        <div class="flex gap-2">
+  <div class="h-full min-h-0 flex flex-col overflow-hidden">
+    <!-- ================= 顶部看板 ================= -->
+    <header
+      class="bg-gradient-to-r from-slate-900 to-slate-800 text-white shrink-0 shadow-md relative z-20"
+    >
+      <div class="max-w-7xl mx-auto px-6 py-6 flex items-center justify-between">
+        <div>
+          <div class="text-slate-400 text-sm mb-1">家庭总资产 (不含负债)</div>
+          <div class="text-4xl font-bold tracking-tight">
+            ¥ {{ (totalAssets / 100).toFixed(2) }}
+          </div>
+        </div>
+        <div class="flex gap-3">
           <button
-            class="px-4 py-2 rounded-xl bg-purple-600 text-white text-sm font-medium hover:bg-purple-700 transition shadow-md"
-            @click="showAccountModal = true"
-          >
-            ➕ 新建账户
-          </button>
-          <button
-            class="px-4 py-2 rounded-xl bg-green-500 text-white text-sm font-medium hover:bg-green-600 transition shadow-md"
-            @click="openTransactionModal('income')"
+            class="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 text-sm font-medium transition flex items-center gap-2"
+            @click="emit('open-transaction', 'income')"
           >
             📥 记收入
           </button>
           <button
-            class="px-4 py-2 rounded-xl bg-red-500 text-white text-sm font-medium hover:bg-red-600 transition shadow-md"
-            @click="openTransactionModal('expense')"
+            class="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 text-sm font-medium transition flex items-center gap-2"
+            @click="emit('open-transaction', 'expense')"
           >
             📤 记支出
           </button>
           <button
-            class="px-4 py-2 rounded-xl bg-blue-500 text-white text-sm font-medium hover:bg-blue-600 transition shadow-md"
-            @click="showTransferModal = true"
+            class="px-5 py-2.5 rounded-xl bg-blue-500 hover:bg-blue-600 shadow-lg shadow-blue-500/30 text-sm font-medium transition flex items-center gap-2"
+            @click="emit('open-transfer')"
           >
-            🔄 转账
+            🔄 账户互转
           </button>
         </div>
       </div>
+    </header>
 
-      <!-- 账户卡片列表 -->
-      <div v-if="financeStore.loading" class="text-center text-gray-400 py-12">加载中...</div>
-      <div v-else-if="financeStore.accounts.length === 0" class="text-center text-gray-400 py-12">
-        还没有账户，请先新建
-      </div>
-      <div v-else class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-        <div
-          v-for="acc in financeStore.accounts"
-          :key="acc.ID"
-          class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 space-y-4"
-        >
-          <div class="flex items-center justify-between">
-            <span class="font-bold text-gray-800">{{ acc.Name }}</span>
-            <span class="text-xs px-2 py-0.5 rounded bg-gray-100 text-gray-600">{{
-              getGroupLabel(acc.Group)
-            }}</span>
-          </div>
-          <div>
-            <div class="text-2xl font-bold text-gray-900">¥ {{ formatMoney(acc.Balance) }}</div>
-            <div v-if="acc.AllowOverdraft" class="text-xs text-orange-500 mt-1">允许透支</div>
-          </div>
-          <div class="text-xs text-gray-400">初始余额：¥{{ formatMoney(acc.InitialBalance) }}</div>
-          <div class="text-sm">
-            <span class="text-gray-500">自由支配：</span>
-            <span class="font-bold text-green-600"
-              >¥{{ formatMoney(acc.UnallocatedBalance || 0) }}</span
-            >
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- ========== 视图 2：储蓄计划 ========== -->
-    <div v-if="activeTab === 'plans'" class="space-y-6">
-      <div class="flex justify-end">
-        <button
-          class="px-4 py-2 rounded-xl bg-purple-600 text-white text-sm font-medium"
-          @click="showPlanModal = true"
-        >
-          ➕ 新建计划
-        </button>
-      </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-        <div
-          v-for="plan in plans"
-          :key="plan.ID"
-          class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 space-y-4"
-        >
-          <div class="flex justify-between">
-            <span class="font-bold">{{ plan.Name }}</span>
-            <span class="text-xs text-gray-500">优先级 {{ plan.Priority }}</span>
-          </div>
-          <div class="text-sm text-gray-500">目标：¥{{ formatMoney(plan.TargetAmount) }}</div>
-          <button
-            class="w-full py-1.5 bg-green-50 text-green-600 rounded text-sm hover:bg-green-100"
-            @click="openDepositModal(plan)"
-          >
-            💰 存入资金
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- ========== 视图 3：收支流水 ========== -->
-    <div
-      v-if="activeTab === 'transactions'"
-      class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6"
-    >
-      <div class="flex justify-between items-center mb-4">
-        <h2 class="text-lg font-bold text-gray-800">📝 全部流水</h2>
-      </div>
-
-      <div v-if="transactions.length === 0" class="text-center text-gray-400 py-8">
-        暂无流水记录
-      </div>
-      <div v-else class="space-y-3">
-        <div
-          v-for="tx in transactions"
-          :key="tx.ID"
-          class="flex items-center justify-between p-4 bg-gray-50 rounded-xl hover:bg-gray-100 transition"
-        >
-          <div class="flex items-center gap-4">
-            <div
-              :class="[
-                'w-10 h-10 rounded-full flex items-center justify-center text-lg',
-                tx.Type === 'income' ? 'bg-green-100 text-green-600' : 'bg-red-100 text-red-600',
-              ]"
-            >
-              {{ tx.Type === 'income' ? '📥' : '📤' }}
-            </div>
-            <div>
-              <div class="font-medium text-gray-800">{{ getAccountName(tx.AccountID) }}</div>
-              <div class="text-xs text-gray-500">
-                {{ formatDate(tx.Date) }} · {{ tx.Note || '无备注' }}
+    <!-- ================= 主体内容区 ================= -->
+    <div class="flex-1 min-h-0 flex max-w-7xl w-full mx-auto px-6 py-6 gap-6 overflow-hidden">
+      <!-- 左侧导航 -->
+      <aside class="w-64 shrink-0 h-full flex flex-col justify-between bg-transparent">
+        <div class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden pr-2 pb-4 space-y-6">
+          <!-- 账户列表 -->
+          <div class="space-y-4">
+            <div class="text-xs font-bold text-gray-400 tracking-wider">资金账户</div>
+            <div v-for="group in accountGroups" :key="group.value" class="space-y-1">
+              <div class="text-sm font-medium text-gray-600 flex items-center gap-2 px-2 py-1">
+                <span>{{ group.icon }}</span> {{ group.label }}
               </div>
+              <button
+                v-for="acc in group.accounts"
+                :key="acc.ID"
+                :class="[
+                  'w-full text-left px-3 py-2.5 rounded-xl transition flex flex-col gap-1',
+                  selectedView === 'account' && selectedAccountId === acc.ID
+                    ? 'bg-white shadow-sm border border-purple-100'
+                    : 'hover:bg-gray-100 text-gray-700',
+                ]"
+                @click="selectAccount(acc.ID)"
+              >
+                <div class="flex justify-between items-center w-full">
+                  <span class="text-sm font-medium truncate">{{ acc.Name }}</span>
+                  <span class="text-sm font-bold" :class="acc.Balance < 0 ? 'text-red-500' : ''">
+                    ¥{{ (acc.Balance / 100).toFixed(2) }}
+                  </span>
+                </div>
+                <div class="text-[10px] text-gray-400 flex justify-between">
+                  <span>可支配: ¥{{ (acc.UnallocatedBalance / 100).toFixed(2) }}</span>
+                </div>
+              </button>
             </div>
+            <button
+              class="w-full text-left px-3 py-2 text-sm text-purple-600 hover:text-purple-700 font-medium flex items-center gap-2"
+              @click="emit('open-account-modal')"
+            >
+              ➕ 新建账户
+            </button>
           </div>
-          <div :class="['font-bold', tx.Type === 'income' ? 'text-green-600' : 'text-gray-900']">
-            {{ tx.Type === 'income' ? '+' : '-' }} ¥{{ formatMoney(tx.Amount) }}
+
+          <div class="border-t border-gray-200"></div>
+
+          <!-- 导航菜单 -->
+          <div class="space-y-2">
+            <div class="text-xs font-bold text-gray-400 tracking-wider mb-2">数据统计</div>
+            <button
+              :class="[
+                'w-full text-left px-3 py-2.5 rounded-xl transition flex items-center gap-3',
+                selectedView === 'plans'
+                  ? 'bg-white shadow-sm border border-purple-100 text-purple-600 font-bold'
+                  : 'hover:bg-gray-100 text-gray-700',
+              ]"
+              @click="selectedView = 'plans'"
+            >
+              🎯 储蓄计划
+            </button>
+            <button
+              :class="[
+                'w-full text-left px-3 py-2.5 rounded-xl transition flex items-center gap-3',
+                selectedView === 'all-transactions'
+                  ? 'bg-white shadow-sm border border-purple-100 text-purple-600 font-bold'
+                  : 'hover:bg-gray-100 text-gray-700',
+              ]"
+              @click="selectedView = 'all-transactions'"
+            >
+              📊 全部流水
+            </button>
           </div>
         </div>
-      </div>
+
+        <!-- 设置 -->
+        <div class="shrink-0 pt-3 mt-2 border-t border-gray-200 bg-gray-50">
+          <button
+            class="w-full flex items-center justify-between px-3 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-100 rounded-xl transition"
+            @click="showSettings = !showSettings"
+          >
+            <div class="flex items-center gap-2"><span>⚙️</span> 设置</div>
+            <span
+              class="text-xs transition-transform duration-200"
+              :class="{ 'rotate-180': showSettings }"
+              >▼</span
+            >
+          </button>
+          <div v-show="showSettings" class="mt-1 space-y-1 pl-6">
+            <button
+              type="button"
+              class="w-full text-left px-3 py-2 text-sm text-gray-500 hover:text-purple-600 hover:bg-purple-50 rounded-lg transition"
+              @click="showCategoryModal = true"
+            >
+              📂 分类管理
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- 右侧主画布 -->
+      <main
+        class="flex-1 bg-white rounded-2xl shadow-sm border border-gray-100 flex flex-col overflow-hidden"
+      >
+        <AccountView
+          v-if="selectedView === 'account'"
+          ref="accountViewRef"
+          :account-id="selectedAccountId"
+          @open-account-modal="openAccountModal($event)"
+          @open-transaction="openTxModal($event)"
+          @view-detail="openTxDetail($event)"
+        />
+
+        <PlanView
+          v-else-if="selectedView === 'plans'"
+          ref="planViewRef"
+          @open-plan-modal="openPlanModal($event)"
+          @open-deposit="openDepositModal($event, false)"
+          @open-withdraw="openDepositModal($event, true)"
+        />
+
+        <AllTransactionsView
+          v-else-if="selectedView === 'all-transactions'"
+          ref="allTxViewRef"
+          @view-detail="openTxDetail($event)"
+        />
+      </main>
     </div>
 
-    <!-- ============ 弹窗 1：新建账户 ============ -->
-    <Modal v-model="showAccountModal" title="新建账户" @confirm="handleCreateAccount">
-      <div class="space-y-4">
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">账户名称</label>
-          <input
-            v-model="accountForm.Name"
-            type="text"
-            class="w-full rounded-xl border-gray-200 p-2.5 text-sm"
-            placeholder="如：招行工资卡"
-          />
-        </div>
-        <div class="grid grid-cols-2 gap-4">
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">用途分组</label>
-            <select
-              v-model="accountForm.Group"
-              class="w-full rounded-xl border-gray-200 p-2.5 text-sm"
-            >
-              <option value="dynamic_expense">动态支出</option>
-              <option value="savings">储蓄账户</option>
-              <option value="fixed_expense">固定支出</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">载体类型</label>
-            <select
-              v-model="accountForm.CarrierType"
-              class="w-full rounded-xl border-gray-200 p-2.5 text-sm"
-            >
-              <option value="bank_card">银行卡</option>
-              <option value="alipay">支付宝</option>
-              <option value="wechat">微信</option>
-              <option value="cash">现金</option>
-            </select>
-          </div>
-        </div>
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">初始余额 (元)</label>
-          <input
-            v-model.number="accountForm.InitialBalance"
-            type="number"
-            class="w-full rounded-xl border-gray-200 p-2.5 text-sm"
-          />
-        </div>
-        <div class="flex items-center gap-2">
-          <input v-model="accountForm.AllowOverdraft" type="checkbox" class="rounded" />
-          <span class="text-sm text-gray-700">允许透支</span>
-        </div>
-      </div>
-    </Modal>
+    <!-- ================= 挂载所有弹窗 ================= -->
+    <AccountModal
+      v-model="showAccountModal"
+      :account-data="editingAccount"
+      @success="onDataChanged"
+    />
 
-    <!-- ============ 弹窗 2：记收支 ============ -->
-    <Modal
+    <TransactionModal
       v-model="showTransactionModal"
-      :title="transactionForm.Type === 'income' ? '记收入' : '记支出'"
-      @confirm="handleCreateTransaction"
-    >
-      <div class="space-y-4">
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">选择账户</label>
-          <select
-            v-model.number="transactionForm.AccountID"
-            class="w-full rounded-xl border-gray-200 p-2.5 text-sm"
-          >
-            <option v-for="acc in financeStore.accounts" :key="acc.ID" :value="acc.ID">
-              {{ acc.Name }} (余额 ¥{{ formatMoney(acc.Balance) }})
-            </option>
-          </select>
-        </div>
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">金额 (元)</label>
-          <input
-            v-model.number="transactionForm.Amount"
-            type="number"
-            class="w-full rounded-xl border-gray-200 p-2.5 text-sm"
-          />
-        </div>
-        <!-- 分类输入-->
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">分类</label>
-          <select
-            v-model.number="transactionForm.CategoryID"
-            class="w-full rounded-xl border-gray-200 p-2.5 text-sm"
-          >
-            <option v-for="c in getAvailableCategories()" :key="c.ID" :value="c.ID">
-              {{ c.Name }}
-            </option>
-          </select>
-        </div>
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">日期</label>
-          <DatePicker v-model="transactionForm.Date" />
-        </div>
-      </div>
-    </Modal>
+      :type="transactionType"
+      :categories="categories"
+      :default-account-id="selectedAccountId"
+      @success="onDataChanged"
+    />
 
-    <!-- ============ 弹窗 3：转账 ============ -->
-    <Modal v-model="showTransferModal" title="账户转账" @confirm="handleCreateTransfer">
-      <div class="space-y-4">
-        <div class="grid grid-cols-2 gap-4">
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">转出账户</label>
-            <select
-              v-model.number="transferForm.FromAccountID"
-              class="w-full rounded-xl border-gray-200 p-2.5 text-sm"
-            >
-              <option v-for="acc in financeStore.accounts" :key="acc.ID" :value="acc.ID">
-                {{ acc.Name }}
-              </option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">转入账户</label>
-            <select
-              v-model.number="transferForm.ToAccountID"
-              class="w-full rounded-xl border-gray-200 p-2.5 text-sm"
-            >
-              <option v-for="acc in financeStore.accounts" :key="acc.ID" :value="acc.ID">
-                {{ acc.Name }}
-              </option>
-            </select>
-          </div>
-        </div>
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">金额 (元)</label>
-          <input
-            v-model.number="transferForm.Amount"
-            type="number"
-            class="w-full rounded-xl border-gray-200 p-2.5 text-sm"
-          />
-        </div>
-      </div>
-    </Modal>
+    <TransferModal v-model="showTransferModal" @success="onDataChanged" />
 
-    <!-- ========== 弹窗：新建计划 ========== -->
-    <Modal v-model="showPlanModal" title="新建储蓄计划" @confirm="handleCreatePlan">
-      <div class="space-y-4">
-        <div>
-          <label class="block text-sm font-medium">计划名称</label>
-          <input
-            v-model="planForm.Name"
-            type="text"
-            class="w-full rounded-xl border p-2"
-            placeholder="如：出国旅游基金"
-          />
-        </div>
-        <div>
-          <label class="block text-sm font-medium">目标金额 (元，选填)</label>
-          <input
-            v-model.number="planForm.TargetAmount"
-            type="number"
-            class="w-full rounded-xl border p-2"
-          />
-        </div>
-      </div>
-    </Modal>
+    <PlanModal v-model="showPlanModal" :plan-data="editingPlan" @success="onDataChanged" />
 
-    <!-- ========== 弹窗：存入计划 ========== -->
-    <Modal v-model="showDepositModal" title="存入计划" @confirm="handleDeposit">
-      <div class="space-y-4">
-        <p class="text-sm text-gray-600">资金将从账户的“自由支配余额”转移到该计划。</p>
-        <div>
-          <label class="block text-sm font-medium">选择来源账户</label>
-          <select v-model.number="depositForm.AccountID" class="w-full rounded-xl border p-2">
-            <option v-for="acc in financeStore.accounts" :key="acc.ID" :value="acc.ID">
-              {{ acc.Name }} (可分配: ¥{{ formatMoney(acc.UnallocatedBalance) }})
-            </option>
-          </select>
-        </div>
-        <div>
-          <label class="block text-sm font-medium">存入金额 (元)</label>
-          <input
-            v-model.number="depositForm.Amount"
-            type="number"
-            class="w-full rounded-xl border p-2"
-          />
-        </div>
-      </div>
-    </Modal>
+    <PlanDepositModal
+      v-model="showDepositModal"
+      :plan-id="depositPlanId"
+      :is-withdraw="depositIsWithdraw"
+      @success="onDataChanged"
+    />
+
+    <!-- 抽屉与分类弹窗 -->
+    <CategoryManager v-model="showCategoryModal" @success="loadCategories" />
+    <TransactionDetailDrawer v-model="showTxDetail" :tx="activeTx" @delete="onDataChanged" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useFinanceStore } from '@/stores/finance'
-import {
-  createAccount,
-  createTransaction,
-  createTransfer,
-  type CreateAccountPayload,
-  listPlans,
-  createPlan,
-  depositToPlan,
-  type Plan,
-  listTransactions,
-  type Transaction,
-  listCategories,
-  type Category,
-} from '@/api/finance'
-import Modal from '@/components/ui/Modal.vue'
-import DatePicker from '@/components/ui/DatePicker.vue'
-import { toast } from '@/composables/useToast'
+import AccountView from './components/AccountView.vue'
+import PlanView from './components/PlanView.vue'
+import AllTransactionsView from './components/AllTransactionsView.vue'
+import { listCategories, type Category } from '@/api/finance'
+import AccountModal from './components/modals/AccountModal.vue'
+import TransactionModal from './components/modals/TransactionModal.vue'
+import TransferModal from './components/modals/TransferModal.vue'
+import PlanModal from './components/modals/PlanModal.vue'
+import PlanDepositModal from './components/modals/PlanDepositModal.vue'
+import CategoryManager from './components/CategoryManager.vue'
+import TransactionDetailDrawer from './components/TransactionDetailDrawer.vue'
 
 const financeStore = useFinanceStore()
-const activeTab = ref<'accounts' | 'plans' | 'transactions'>('accounts')
 
-// --- 计划相关 ---
-const plans = ref<Plan[]>([])
+const selectedView = ref<'account' | 'plans' | 'all-transactions'>('account')
+const selectedAccountId = ref<number>(0)
+const showSettings = ref(false)
+const categories = ref<Category[]>([])
+
+// 引用子组件（用于刷新）
+const accountViewRef = ref()
+const planViewRef = ref()
+const allTxViewRef = ref()
+
+// 弹窗状态
+const showAccountModal = ref(false)
+const editingAccount = ref<any>(null)
+
+const showTransactionModal = ref(false)
+const transactionType = ref<'income' | 'expense'>('income')
+
+const showTransferModal = ref(false)
+
 const showPlanModal = ref(false)
-const planForm = ref({ Name: '', TargetAmount: 0, Priority: 0 })
+const editingPlan = ref<any>(null)
 
 const showDepositModal = ref(false)
-const depositForm = ref({ PlanID: 0, AccountID: 0, Amount: 0 })
+const depositPlanId = ref(0)
+const depositIsWithdraw = ref(false)
 
-const transactions = ref<Transaction[]>([])
-const categories = ref<Category[]>([])
-// 辅助展示
-const getAccountName = (id: number) =>
-  financeStore.accounts.find((a) => a.ID === id)?.Name || '未知账户'
-const formatDate = (iso: string) => new Date(iso).toLocaleDateString('zh-CN')
-// 按收支类型过滤下拉选项
-const getAvailableCategories = () => {
-  return categories.value.filter((c) => c.Type === transactionForm.value.Type)
-}
+const showCategoryModal = ref(false)
+const showTxDetail = ref(false)
+const activeTx = ref<any>(null)
+
+const emit = defineEmits<{
+  (e: 'open-account-modal', acc?: any): void
+  (e: 'open-transaction', type: 'income' | 'expense'): void
+  (e: 'open-transfer'): void
+  (e: 'open-category-modal'): void
+  (e: 'open-plan-modal', plan?: any): void
+  (e: 'open-deposit', plan: any): void
+  (e: 'open-withdraw', plan: any): void
+  (e: 'view-detail', tx: any): void
+}>()
+
+const totalAssets = computed(() => financeStore.accounts.reduce((sum, a) => sum + a.Balance, 0))
+
+const accountGroups = computed(() => {
+  const groups = [
+    { value: 'dynamic_expense', label: '动态支出', icon: '💳', accounts: [] as any[] },
+    { value: 'savings', label: '储蓄账户', icon: '🏦', accounts: [] as any[] },
+    { value: 'fixed_expense', label: '固定支出', icon: '🏠', accounts: [] as any[] },
+  ]
+  financeStore.accounts.forEach((acc) => {
+    const g = groups.find((g) => g.value === acc.Group)
+    if (g) g.accounts.push(acc)
+  })
+  return groups.filter((g) => g.accounts.length > 0)
+})
 
 const loadCategories = async () => {
   categories.value = await listCategories()
 }
 
-const loadTransactions = async () => {
-  transactions.value = await listTransactions()
+const selectAccount = (id: number) => {
+  selectedAccountId.value = id
+  selectedView.value = 'account'
 }
 
-// ============ 格式化 ============
-const formatMoney = (fen: number) => (fen / 100).toFixed(2)
-const getGroupLabel = (g: string) => {
-  if (g === 'dynamic_expense') return '动态支出'
-  if (g === 'savings') return '储蓄'
-  if (g === 'fixed_expense') return '固定支出'
-  return g
+const openAccountModal = (acc?: any) => {
+  editingAccount.value = acc || null
+  showAccountModal.value = true
 }
 
-// ============ 新建账户 ============
-const showAccountModal = ref(false)
-const accountForm = ref<CreateAccountPayload>({
-  Name: '',
-  HolderID: 1,
-  Group: 'dynamic_expense',
-  CarrierType: 'bank_card',
-  InitialBalance: 0,
-  AllowOverdraft: false,
-})
-const handleCreateAccount = async () => {
-  try {
-    await createAccount(accountForm.value)
-    toast.success('账户创建成功')
-    showAccountModal.value = false
-    await financeStore.loadAccounts()
-  } catch (e: any) {
-    toast.error(e.message || '创建失败')
-  }
-}
-
-// ============ 记收支 ============
-const showTransactionModal = ref(false)
-const transactionForm = ref({
-  AccountID: 0,
-  CategoryID: 1,
-  Type: 'income' as 'income' | 'expense',
-  Amount: 0,
-  Date: new Date().toISOString().split('T')[0],
-  Note: '',
-})
-const openTransactionModal = (type: 'income' | 'expense') => {
-  transactionForm.value = {
-    AccountID: financeStore.accounts[0]?.ID || 0,
-    CategoryID: 1,
-    Type: type,
-    Amount: 0,
-    Date: new Date().toISOString().split('T')[0],
-    Note: '',
-  }
+const openTxModal = (type: 'income' | 'expense') => {
+  transactionType.value = type
   showTransactionModal.value = true
 }
-const handleCreateTransaction = async () => {
-  if (!transactionForm.value.AccountID) return toast.warning('请选择账户')
-  try {
-    await createTransaction({
-      ...transactionForm.value,
-      Date: new Date(transactionForm.value.Date + 'T12:00:00').toISOString(),
-    })
-    toast.success('记录成功')
-    showTransactionModal.value = false
-    await financeStore.loadAccounts()
-    await loadTransactions()
-  } catch (e: any) {
-    toast.error(e.message || '记录失败')
-  }
+
+const openPlanModal = (plan?: any) => {
+  editingPlan.value = plan || null
+  showPlanModal.value = true
 }
 
-// ============ 转账 ============
-const showTransferModal = ref(false)
-const transferForm = ref({
-  FromAccountID: 0,
-  ToAccountID: 0,
-  Amount: 0,
-  Date: new Date().toISOString().split('T')[0],
-  Note: '',
-})
-const handleCreateTransfer = async () => {
-  if (!transferForm.value.FromAccountID || !transferForm.value.ToAccountID)
-    return toast.warning('请选择账户')
-  try {
-    await createTransfer({
-      ...transferForm.value,
-      Date: new Date(transferForm.value.Date + 'T12:00:00').toISOString(),
-    })
-    toast.success('转账成功')
-    showTransferModal.value = false
-    await financeStore.loadAccounts()
-  } catch (e: any) {
-    toast.error(e.message || '转账失败')
-  }
-}
-
-const loadPlans = async () => {
-  plans.value = await listPlans()
-}
-
-const handleCreatePlan = async () => {
-  await createPlan(planForm.value)
-  toast.success('计划创建成功')
-  showPlanModal.value = false
-  loadPlans()
-}
-
-const openDepositModal = (plan: Plan) => {
-  depositForm.value = { PlanID: plan.ID, AccountID: financeStore.accounts[0]?.ID || 0, Amount: 0 }
+const openDepositModal = (plan: any, isWithdraw: boolean) => {
+  depositPlanId.value = plan.ID
+  depositIsWithdraw.value = isWithdraw
   showDepositModal.value = true
 }
 
-const handleDeposit = async () => {
-  if (depositForm.value.Amount <= 0) return toast.warning('金额必须大于0')
-  try {
-    await depositToPlan(depositForm.value)
-    toast.success('存入成功')
-    showDepositModal.value = false
-    await financeStore.loadAccounts() // 刷新未分配余额
-    await loadPlans()
-  } catch (e: any) {
-    toast.error(e.message || '存入失败')
-  }
+const openTxDetail = (tx: any) => {
+  activeTx.value = tx
+  showTxDetail.value = true
 }
 
-onMounted(() => {
-  financeStore.loadAccounts()
-  loadPlans()
-  loadTransactions()
-  loadCategories()
+// 核心：所有弹窗成功后，统一刷新数据
+const onDataChanged = async () => {
+  await financeStore.loadAccounts()
+  if (selectedView.value === 'account' && accountViewRef.value) accountViewRef.value.loadData()
+  if (selectedView.value === 'plans' && planViewRef.value) planViewRef.value.loadPlans()
+  if (selectedView.value === 'all-transactions' && allTxViewRef.value)
+    allTxViewRef.value.loadTransactions()
+}
+
+onMounted(async () => {
+  await financeStore.loadAccounts()
+  await loadCategories()
+  if (financeStore.accounts.length > 0) selectAccount(financeStore.accounts[0].ID)
 })
 </script>

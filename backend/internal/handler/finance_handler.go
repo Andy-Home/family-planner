@@ -2,6 +2,7 @@ package handler
 
 import (
 	"net/http"
+	"strconv"
 
 	"family-planner/backend/internal/dto"
 	"family-planner/backend/internal/service"
@@ -60,10 +61,19 @@ func (h *FinanceHandler) CreateTransaction(c *gin.Context) {
 	util.SuccessMsg(c, "记账成功")
 }
 
-// ⬇️ 新增：获取流水记录
 func (h *FinanceHandler) ListTransactions(c *gin.Context) {
 	familyID := c.GetUint("family_id")
-	list, err := h.svc.ListTransactions(familyID)
+	// 从 Query 获取 account_id，如果有就传，没有传 0（0 表示查全部）
+	accountIDStr := c.Query("account_id")
+	accountID := uint(0)
+	if accountIDStr != "" {
+		id, err := strconv.Atoi(accountIDStr)
+		if err == nil {
+			accountID = uint(id)
+		}
+	}
+
+	list, err := h.svc.ListTransactions(familyID, accountID)
 	if err != nil {
 		util.Error(c, http.StatusInternalServerError, err.Error())
 		return
@@ -141,6 +151,22 @@ func (h *FinanceHandler) CreateCategory(c *gin.Context) {
 	util.Success(c, cat)
 }
 
+// 在 finance_handler.go 中
+func (h *FinanceHandler) UpdateCategory(c *gin.Context) {
+	familyID := c.GetUint("family_id")
+	id, _ := strconv.Atoi(c.Param("id"))
+	var req dto.UpdateCategoryReq
+	if err := c.ShouldBindJSON(&req); err != nil {
+		util.Error(c, http.StatusBadRequest, err.Error())
+		return
+	}
+	if err := h.svc.UpdateCategory(familyID, uint(id), req); err != nil {
+		util.Error(c, http.StatusBadRequest, err.Error())
+		return
+	}
+	util.SuccessMsg(c, "更新成功")
+}
+
 func (h *FinanceHandler) ListCategories(c *gin.Context) {
 	familyID := c.GetUint("family_id")
 	cats, err := h.svc.ListCategories(familyID)
@@ -149,4 +175,84 @@ func (h *FinanceHandler) ListCategories(c *gin.Context) {
 		return
 	}
 	util.Success(c, cats)
+}
+
+// UpdateAccount PUT /finance/accounts/:id
+func (h *FinanceHandler) UpdateAccount(c *gin.Context) {
+	familyID := c.GetUint("family_id")
+	id, _ := strconv.Atoi(c.Param("id"))
+	var req dto.UpdateAccountReq
+	if err := c.ShouldBindJSON(&req); err != nil {
+		util.Error(c, 400, err.Error())
+		return
+	}
+	if err := h.svc.UpdateAccount(familyID, uint(id), req); err != nil {
+		util.Error(c, 400, err.Error())
+		return
+	}
+	util.SuccessMsg(c, "更新成功")
+}
+
+// DeleteAccount DELETE /finance/accounts/:id
+func (h *FinanceHandler) DeleteAccount(c *gin.Context) {
+	familyID := c.GetUint("family_id")
+	id, _ := strconv.Atoi(c.Param("id"))
+	if err := h.svc.DeleteAccount(familyID, uint(id)); err != nil {
+		util.Error(c, 400, err.Error())
+		return
+	}
+	util.SuccessMsg(c, "删除成功")
+}
+
+// DeleteCategory DELETE /finance/categories/:id
+func (h *FinanceHandler) DeleteCategory(c *gin.Context) {
+	familyID := c.GetUint("family_id")
+	id, _ := strconv.Atoi(c.Param("id"))
+	if err := h.svc.DeleteCategory(familyID, uint(id)); err != nil {
+		util.Error(c, 400, err.Error())
+		return
+	}
+	util.SuccessMsg(c, "删除成功")
+}
+
+// UpdatePlan PUT /finance/plans/:id
+func (h *FinanceHandler) UpdatePlan(c *gin.Context) {
+	familyID := c.GetUint("family_id")
+	id, _ := strconv.Atoi(c.Param("id"))
+	var req dto.UpdatePlanReq
+	if err := c.ShouldBindJSON(&req); err != nil {
+		util.Error(c, 400, err.Error())
+		return
+	}
+	if err := h.svc.UpdatePlan(familyID, uint(id), req); err != nil {
+		util.Error(c, 400, err.Error())
+		return
+	}
+	util.SuccessMsg(c, "更新成功")
+}
+
+// WithdrawFromPlan POST /finance/plans/withdraw
+func (h *FinanceHandler) WithdrawFromPlan(c *gin.Context) {
+	familyID := c.GetUint("family_id")
+	var req dto.WithdrawPlanReq
+	if err := c.ShouldBindJSON(&req); err != nil {
+		util.Error(c, 400, err.Error())
+		return
+	}
+	if err := h.svc.WithdrawFromPlan(familyID, req); err != nil {
+		util.Error(c, 400, err.Error())
+		return
+	}
+	util.SuccessMsg(c, "取出成功")
+}
+
+// DeleteTransaction DELETE /finance/transactions/:id
+func (h *FinanceHandler) DeleteTransaction(c *gin.Context) {
+	familyID := c.GetUint("family_id")
+	id, _ := strconv.Atoi(c.Param("id"))
+	if err := h.svc.DeleteTransaction(familyID, uint(id)); err != nil {
+		util.Error(c, 400, err.Error())
+		return
+	}
+	util.SuccessMsg(c, "已删除并冲正资金")
 }

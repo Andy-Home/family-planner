@@ -320,18 +320,25 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 			{
 				financeGroup.GET("/accounts", financeHandler.ListAccounts)
 				financeGroup.POST("/accounts", financeHandler.CreateAccount)
+				financeGroup.PUT("/accounts/:id", financeHandler.UpdateAccount)
+				financeGroup.DELETE("/accounts/:id", financeHandler.DeleteAccount)
 
-				financeGroup.GET("/transactions", financeHandler.ListTransactions) // ⬅️ 新增
+				financeGroup.GET("/transactions", financeHandler.ListTransactions)
 				financeGroup.POST("/transactions", financeHandler.CreateTransaction)
+				financeGroup.DELETE("/transactions/:id", financeHandler.DeleteTransaction)
 
 				financeGroup.POST("/transfers", financeHandler.CreateTransfer)
 
 				financeGroup.GET("/plans", financeHandler.ListPlans)
 				financeGroup.POST("/plans", financeHandler.CreatePlan)
 				financeGroup.POST("/plans/deposit", financeHandler.DepositToPlan)
+				financeGroup.PUT("/plans/:id", financeHandler.UpdatePlan)
+				financeGroup.POST("/plans/withdraw", financeHandler.WithdrawFromPlan)
 
 				financeGroup.GET("/categories", financeHandler.ListCategories)
 				financeGroup.POST("/categories", financeHandler.CreateCategory)
+				financeGroup.PUT("/categories/:id", financeHandler.UpdateCategory)
+				financeGroup.DELETE("/categories/:id", financeHandler.DeleteCategory)
 			}
 		}
 	}

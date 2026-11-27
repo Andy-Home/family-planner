@@ -212,6 +212,7 @@ func autoMigrate(db *gorm.DB) error {
 		&model.Word{},
 		&model.UserWord{},
 		&model.ArticleGeneration{},
+		// 家庭记账模块
 		&model.Account{},
 		&model.TransactionCategory{},
 		&model.Transaction{},
