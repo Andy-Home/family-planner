@@ -49,7 +49,14 @@ func setupCourseWithInitialPurchase(t *testing.T) (*CourseService, *testutil.Fak
 // 业务规则：任何课时变化都必须通过交易记录驱动，禁止直接改字段。
 func TestCourseService_Create_InitialTransaction(t *testing.T) {
 	repo := testutil.NewFakeCourseRepo()
-	svc := NewCourseService(repo, testutil.NewFakeUserRepo())
+	userRepo := testutil.NewFakeUserRepo()
+
+	// ⬇️ 关键修复：给 FakeUserRepo 预置一个 ID=2 的孩子
+	u := &model.User{FamilyID: 1, DisplayName: "测试孩子"}
+	u.ID = 2
+	userRepo.Users[2] = u
+
+	svc := NewCourseService(repo, userRepo)
 
 	// 执行：通过 BatchCreate 创建一个孩子 20 课时的课
 	courses, err := svc.BatchCreate(1, dto.BatchCreateCourseReq{
@@ -63,21 +70,25 @@ func TestCourseService_Create_InitialTransaction(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, courses, 1)
 
-	// 断言返回的 DTO
+	// 现在的 courses 是 []dto.CourseResponse，直接断言字段
 	courseResp := courses[0]
 	assert.Equal(t, 20.0, courseResp.TotalHours)
 	assert.Equal(t, 100.0, courseResp.PricePerHour)
 
-	// 断言底层数据
+	// 断言：自动生成 1 笔初始购买交易
+	txs, err := repo.GetTransactions(courseResp.ID)
+	require.NoError(t, err)
+	require.Len(t, txs, 1, "创建时必须自动生成初始购买交易")
+	assert.Equal(t, "add", txs[0].TransactionType)
+	assert.Equal(t, 20.0, txs[0].ChangeAmount, "初始交易金额 = 总课时")
+	assert.Equal(t, 2000.0, txs[0].PaidAmount)
+
+	// 断言：余额重算生效
 	updated, _ := repo.FindByID(1, courseResp.ID)
 	assert.Equal(t, 20.0, updated.TotalHours)
 	assert.Equal(t, 20.0, updated.RemainingHours)
-
-	// 断言交易记录
-	txs, _ := repo.GetTransactions(courseResp.ID)
-	require.Len(t, txs, 1)
-	assert.Equal(t, 20.0, txs[0].ChangeAmount)
-	assert.Equal(t, 2000.0, txs[0].PaidAmount)
+	assert.Equal(t, 2000.0, updated.TotalPrice)
+	assert.Equal(t, 100.0, updated.PricePerHour, "均价 = 2000/20 = 100")
 }
 
 // TestCourseService_ConsumeHours_Success 验证消耗课时后的余额重算：
