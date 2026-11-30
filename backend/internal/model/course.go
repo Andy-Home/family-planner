@@ -30,7 +30,7 @@ type Course struct {
 	Teacher    string  `gorm:"type:varchar(100)"`
 	Location   string  `gorm:"type:varchar(200)"`
 
-	ChildName string `gorm:"-" json:"ChildName"`
+	ChildUser User `gorm:"foreignKey:ChildUserID;references:ID" json:"-"`
 }
 
 // CourseTransaction 课时变动记录

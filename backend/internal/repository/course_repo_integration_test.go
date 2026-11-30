@@ -134,38 +134,6 @@ func TestCourseRepo_Delete(t *testing.T) {
 	assert.Empty(t, txs, "交易记录应被清理，避免孤儿数据")
 }
 
-// TestCourseRepo_Restore 验证软删除恢复：
-//   - Unscoped 能查到已删除的课程
-//   - 恢复后默认查询能重新看到
-//
-// 业务规则：Restore 里必须用 Unscoped 才能查到软删除的记录，
-// 漏了 Unscoped 会导致"恢复永远失败"。
-func TestCourseRepo_Restore(t *testing.T) {
-	repo := repository.NewCourseRepo(testDB)
-	familyID := uint(900)
-
-	// 准备：创建课程并软删除
-	course := &model.Course{
-		FamilyID: familyID, CourseName: "待恢复", CourseType: "hourly",
-		TotalHours: 10, RemainingHours: 10,
-	}
-	require.NoError(t, testDB.Create(course).Error)
-	require.NoError(t, testDB.Delete(&model.Course{}, course.ID).Error)
-
-	// 断言前置状态：当前默认查询看不到
-	var deletedCount int64
-	testDB.Model(&model.Course{}).Where("id = ?", course.ID).Count(&deletedCount)
-	assert.Equal(t, int64(0), deletedCount, "软删除后应查不到")
-
-	// 执行恢复
-	require.NoError(t, repo.Restore(familyID, course.ID))
-
-	// 断言：能通过正常接口查回
-	restored, err := repo.FindByID(familyID, course.ID)
-	require.NoError(t, err, "恢复后应能正常查询")
-	assert.Equal(t, "待恢复", restored.CourseName)
-}
-
 // TestCourseRepo_Update_FieldWhitelist 验证 Update 的字段白名单：
 //   - 白名单内的字段（CourseName/Teacher/Location/TotalHours/...）能更新
 //   - 白名单外的字段（FamilyID/CourseType/PeriodStart/PeriodEnd）**不能**被误改

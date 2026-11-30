@@ -316,25 +316,6 @@ func (h *TodoHandler) ToggleItem(c *gin.Context) {
 	util.Success(c, resp)
 }
 
-func (h *TodoHandler) UpdateItem(c *gin.Context) {
-	familyID := c.GetUint("family_id")
-	userID := c.GetUint("user_id")
-	todoID, _ := strconv.Atoi(c.Param("id"))
-	itemID, _ := strconv.Atoi(c.Param("itemId"))
-
-	var req dto.UpdateItemReq
-	if err := c.ShouldBindJSON(&req); err != nil {
-		util.Error(c, http.StatusBadRequest, err.Error())
-		return
-	}
-
-	if err := h.svc.UpdateItem(familyID, userID, uint(todoID), uint(itemID), req.Title, req.Metadata); err != nil {
-		util.Error(c, http.StatusBadRequest, err.Error())
-		return
-	}
-	util.SuccessMsg(c, "更新成功")
-}
-
 func (h *TodoHandler) WorkoutCompletePreview(c *gin.Context) {
 	familyID := c.GetUint("family_id")
 	id, _ := strconv.Atoi(c.Param("id"))
@@ -373,39 +354,6 @@ func (h *TodoHandler) ListTemplates(c *gin.Context) {
 		return
 	}
 	util.Success(c, list)
-}
-
-func (h *TodoHandler) UpdateTemplate(c *gin.Context) {
-	familyID := c.GetUint("family_id")
-	id, err := strconv.Atoi(c.Param("id"))
-	if err != nil {
-		util.Error(c, http.StatusBadRequest, "invalid id")
-		return
-	}
-	var req dto.UpdateTemplateReq
-	if err := c.ShouldBindJSON(&req); err != nil {
-		util.Error(c, http.StatusBadRequest, err.Error())
-		return
-	}
-	if err := h.svc.UpdateTemplate(familyID, uint(id), req); err != nil {
-		util.Error(c, http.StatusBadRequest, err.Error())
-		return
-	}
-	util.SuccessMsg(c, "更新成功")
-}
-
-func (h *TodoHandler) DeleteTemplate(c *gin.Context) {
-	familyID := c.GetUint("family_id")
-	id, err := strconv.Atoi(c.Param("id"))
-	if err != nil {
-		util.Error(c, http.StatusBadRequest, "invalid id")
-		return
-	}
-	if err := h.svc.DeleteTemplate(familyID, uint(id)); err != nil {
-		util.Error(c, http.StatusInternalServerError, err.Error())
-		return
-	}
-	util.SuccessMsg(c, "删除成功")
 }
 
 // ============ 附件 ============

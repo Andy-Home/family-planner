@@ -83,26 +83,27 @@ type CreateTemplateReq struct {
 	IsCourseTask        bool       `json:"IsCourseTask"`
 	LinkedCourseID      uint       `json:"LinkedCourseID"`
 	DefaultNote         string     `json:"DefaultNote"`
-	TodoType            string     `json:"TodoType"`  // normal / workout
-	Exercises           []string   `json:"Exercises"` // 锻炼模板用：只传动作名
+	TodoType            string     `json:"TodoType"` // normal / workout
+	Items               []ItemReq  `json:"Items"`
 }
 
 type UpdateTemplateReq struct {
-	Title               *string `json:"Title"`
-	Description         *string `json:"Description"`
-	CategoryID          *uint   `json:"CategoryID"`
-	Priority            *int    `json:"Priority"`
-	AssigneeID          *uint   `json:"AssigneeID"`
-	TagIDs              []uint  `json:"TagIDs"`
-	RepeatType          *string `json:"RepeatType"`
-	RepeatInterval      *int    `json:"RepeatInterval"`
-	RepeatDaysOfWeek    *string `json:"RepeatDaysOfWeek"`
-	RepeatDaysOfMonth   *string `json:"RepeatDaysOfMonth"`
-	Active              *bool   `json:"Active"`
-	PointsPerCompletion *int    `json:"PointsPerCompletion"`
-	IsCourseTask        *bool   `json:"IsCourseTask"`
-	LinkedCourseID      *uint   `json:"LinkedCourseID"`
-	DefaultNote         *string `json:"DefaultNote"`
+	Title               *string   `json:"Title"`
+	Description         *string   `json:"Description"`
+	CategoryID          *uint     `json:"CategoryID"`
+	Priority            *int      `json:"Priority"`
+	AssigneeID          *uint     `json:"AssigneeID"`
+	TagIDs              []uint    `json:"TagIDs"`
+	RepeatType          *string   `json:"RepeatType"`
+	RepeatInterval      *int      `json:"RepeatInterval"`
+	RepeatDaysOfWeek    *string   `json:"RepeatDaysOfWeek"`
+	RepeatDaysOfMonth   *string   `json:"RepeatDaysOfMonth"`
+	Active              *bool     `json:"Active"`
+	PointsPerCompletion *int      `json:"PointsPerCompletion"`
+	IsCourseTask        *bool     `json:"IsCourseTask"`
+	LinkedCourseID      *uint     `json:"LinkedCourseID"`
+	DefaultNote         *string   `json:"DefaultNote"`
+	Items               []ItemReq `json:"Items"`
 }
 
 // ============ 附件 ============

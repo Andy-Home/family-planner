@@ -161,7 +161,7 @@ export interface CreateTemplatePayload {
   LinkedCourseID?: number
   DefaultNote?: string
   TodoType?: string
-  Exercises?: string[]
+  Items?: string[]
 }
 
 export interface PlanItemDiff {
@@ -234,9 +234,6 @@ export const unabandonTodo = (id: number) => api.patch<void>(`/todos/${id}/unaba
 export const toggleTodoItem = (todoId: number, itemId: number) =>
   api.patch<ToggleItemResp>(`/todos/${todoId}/items/${itemId}/toggle`)
 
-export const updateTodoItem = (todoId: number, itemId: number, data: Partial<TodoItemPayload>) =>
-  api.put<void>(`/todos/${todoId}/items/${itemId}`, data)
-
 export const getCompletePreview = (todoId: number) =>
   api.get<CompletePreviewResp>(`/todos/${todoId}/complete-preview`)
 
@@ -246,11 +243,6 @@ export const listTemplates = () => api.get<TodoTemplate[]>('/todo-templates')
 
 export const createTemplate = (data: CreateTemplatePayload) =>
   api.post<{ Template: TodoTemplate; Todo: Todo }>('/todo-templates', data)
-
-export const updateTemplate = (id: number, data: Partial<TodoTemplate> & { TagIDs?: number[] }) =>
-  api.put<TodoTemplate>(`/todo-templates/${id}`, data)
-
-export const deleteTemplate = (id: number) => api.delete<void>(`/todo-templates/${id}`)
 
 // ============ 附件 ============
 

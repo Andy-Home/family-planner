@@ -103,20 +103,12 @@ export const getCoursesByChild = (childUserId: number) =>
 
 export const getCourseDetail = (id: number) => api.get<Course>(`/courses/${id}`)
 
-export const createCourse = (data: CreateCoursePayload) => api.post<Course>('/courses', data)
-
 // 消耗课时（对象参数）
 export const consumeHours = (id: number, data: ConsumeHoursPayload) =>
   api.post<Course>(`/courses/${id}/consume`, data)
 
 // 软删除
 export const deleteCourse = (id: number) => api.delete<void>(`/courses/${id}`)
-
-// 恢复课程
-export const restoreCourse = (id: number) => api.post<void>(`/courses/${id}/restore`)
-
-// 永久删除
-export const forceDeleteCourse = (id: number) => api.delete<void>(`/courses/${id}/force`)
 
 // 列表（带过滤）
 export const getCourses = (childUserId?: number, remaining?: string, type?: CourseType) =>
@@ -147,10 +139,6 @@ export const updateTransaction = (courseId: number, txId: number, data: UpdateTr
 
 export const deleteTransaction = (courseId: number, txId: number) =>
   api.delete<void>(`/courses/${courseId}/transactions/${txId}`)
-
-// 恢复交易记录
-export const restoreTransaction = (courseId: number, txId: number) =>
-  api.post<void>(`/courses/${courseId}/transactions/${txId}/restore`)
 
 // ============ 打卡 ============
 

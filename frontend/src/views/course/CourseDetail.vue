@@ -516,7 +516,7 @@ const handlePurchase = async () => {
   const { count, type, price, date, note } = purchaseForm.value
   if (!id || count <= 0) return
   await addHours(id, {
-    AddAmount: 10,
+    AddAmount: count,
     TransType: type,
     PaidAmount: type === 'add' ? price : 0,
     Note: note,

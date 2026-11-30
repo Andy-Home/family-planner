@@ -101,8 +101,24 @@ func (s *TodoService) CreateTemplate(familyID, creatorID uint, req dto.CreateTem
 	// 生成实例的子任务
 	var items []model.TodoItem
 
+	if req.TodoType == "normal" {
+		for i, it := range req.Items {
+			items = append(items, model.TodoItem{
+				TodoID:    todo.ID,
+				Title:     it.Title,
+				Metadata:  it.Metadata,
+				SortOrder: i,
+			})
+		}
+	}
+
 	if len(items) > 0 {
-		_ = s.itemRepo.CreateBatch(items)
+		for i := range items {
+			items[i].TodoID = todo.ID
+		}
+		if err := s.itemRepo.CreateBatch(items); err != nil {
+			return nil, nil, err
+		}
 	}
 
 	created, _ := s.repo.FindTodoByID(familyID, todo.ID)
@@ -111,47 +127,6 @@ func (s *TodoService) CreateTemplate(familyID, creatorID uint, req dto.CreateTem
 
 func (s *TodoService) ListTemplates(familyID uint) ([]model.TodoTemplate, error) {
 	return s.repo.ListTemplates(familyID)
-}
-
-func (s *TodoService) UpdateTemplate(familyID, id uint, req dto.UpdateTemplateReq) error {
-	tpl, err := s.repo.FindTemplateByID(familyID, id)
-	if err != nil {
-		return errors.New("模板不存在")
-	}
-	if req.AssigneeID != nil {
-		assignee, err := s.userRepo.FindByID(*req.AssigneeID)
-		if err != nil || assignee.FamilyID != familyID {
-			return errors.New("承担人无效")
-		}
-	}
-
-	fields := util.StructToUpdateMap(req)
-
-	if req.CategoryID != nil && *req.CategoryID == 0 {
-		defCat, err := s.repo.EnsureDefaultCategory(familyID)
-		if err != nil {
-			return err
-		}
-		fields["category_id"] = defCat.ID
-	}
-	if req.IsCourseTask != nil && !*req.IsCourseTask {
-		fields["linked_course_id"] = 0
-		fields["default_note"] = ""
-	}
-	if req.TagIDs != nil {
-		if len(req.TagIDs) > 0 {
-			b, _ := json.Marshal(req.TagIDs)
-			fields["tag_ids_json"] = string(b)
-		} else {
-			fields["tag_ids_json"] = ""
-		}
-	}
-
-	return s.repo.UpdateTemplateFields(tpl.ID, fields)
-}
-
-func (s *TodoService) DeleteTemplate(familyID, id uint) error {
-	return s.repo.DeleteTemplate(familyID, id)
 }
 
 func (s *TodoService) generateNextFromTemplate(familyID uint, currentTodo *model.Todo) error {
@@ -194,6 +169,24 @@ func (s *TodoService) generateNextFromTemplate(familyID uint, currentTodo *model
 	}
 	if err := s.repo.CreateTodo(newTodo, tagIDs); err != nil {
 		return err
+	}
+
+	//workout的任务生成由运动管理生成
+	if tpl.TodoType == "normal" {
+		oldItems, _ := s.itemRepo.ListByTodoID(currentTodo.ID)
+		if len(oldItems) > 0 {
+			var newItems []model.TodoItem
+			for _, item := range oldItems {
+				newItems = append(newItems, model.TodoItem{
+					TodoID:    newTodo.ID,
+					Title:     item.Title,
+					Metadata:  item.Metadata,
+					SortOrder: item.SortOrder,
+					Completed: false,
+				})
+			}
+			_ = s.itemRepo.CreateBatch(newItems)
+		}
 	}
 
 	return nil

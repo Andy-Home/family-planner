@@ -19,32 +19,6 @@ func NewCourseHandler(svc *service.CourseService) *CourseHandler {
 
 // ============ 课程 ============
 
-func (h *CourseHandler) Create(c *gin.Context) {
-	familyID := c.GetUint("family_id")
-	var req dto.CreateCourseReq
-	if err := c.ShouldBindJSON(&req); err != nil {
-		util.Error(c, http.StatusBadRequest, err.Error())
-		return
-	}
-
-	// 推荐做法：Service 层接受 DTO，由 Service 组装 Model
-	// 如果暂不修改 Service，这里先将 DTO 组装为 Model，但绝不直接 Bind Model
-	courses, err := h.svc.Create(familyID, dto.CreateCourseReq{
-		ChildUserID:  req.ChildUserID,
-		CourseName:   req.CourseName,
-		TotalHours:   req.TotalHours,
-		PricePerHour: req.PricePerHour,
-		TotalPrice:   req.TotalPrice,
-		Teacher:      req.Teacher,
-		Location:     req.Location,
-	})
-	if err != nil {
-		util.Error(c, http.StatusInternalServerError, err.Error())
-		return
-	}
-	util.Success(c, courses)
-}
-
 func (h *CourseHandler) List(c *gin.Context) {
 	familyID := c.GetUint("family_id")
 
@@ -130,34 +104,6 @@ func (h *CourseHandler) Delete(c *gin.Context) {
 		return
 	}
 	util.SuccessMsg(c, "删除成功")
-}
-
-func (h *CourseHandler) Restore(c *gin.Context) {
-	familyID := c.GetUint("family_id")
-	id, err := strconv.Atoi(c.Param("id"))
-	if err != nil {
-		util.Error(c, http.StatusBadRequest, "invalid id")
-		return
-	}
-	if err := h.svc.RestoreCourse(familyID, uint(id)); err != nil {
-		util.Error(c, http.StatusInternalServerError, err.Error())
-		return
-	}
-	util.SuccessMsg(c, "恢复成功")
-}
-
-func (h *CourseHandler) ForceDelete(c *gin.Context) {
-	familyID := c.GetUint("family_id")
-	id, err := strconv.Atoi(c.Param("id"))
-	if err != nil {
-		util.Error(c, http.StatusBadRequest, "invalid id")
-		return
-	}
-	if err := h.svc.ForceDeleteCourse(familyID, uint(id)); err != nil {
-		util.Error(c, http.StatusInternalServerError, err.Error())
-		return
-	}
-	util.SuccessMsg(c, "已永久删除")
 }
 
 func (h *CourseHandler) BatchCreate(c *gin.Context) {
@@ -281,21 +227,6 @@ func (h *CourseHandler) DeleteTransaction(c *gin.Context) {
 		return
 	}
 	util.SuccessMsg(c, "删除成功")
-}
-
-func (h *CourseHandler) RestoreTransaction(c *gin.Context) {
-	familyID := c.GetUint("family_id")
-	courseID, err1 := strconv.Atoi(c.Param("id"))
-	txID, err2 := strconv.Atoi(c.Param("txId"))
-	if err1 != nil || err2 != nil {
-		util.Error(c, http.StatusBadRequest, "invalid id")
-		return
-	}
-	if err := h.svc.RestoreTransaction(familyID, uint(courseID), uint(txID)); err != nil {
-		util.Error(c, http.StatusInternalServerError, err.Error())
-		return
-	}
-	util.SuccessMsg(c, "恢复成功")
 }
 
 // ============ 周期卡打卡 ============

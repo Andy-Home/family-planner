@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"family-planner/backend/internal/model"
+	"family-planner/backend/internal/service/contract"
 	"family-planner/backend/internal/util"
 
 	"gorm.io/gorm"
@@ -13,8 +14,11 @@ type CourseRepo struct{ db *gorm.DB }
 
 func NewCourseRepo(db *gorm.DB) *CourseRepo { return &CourseRepo{db: db} }
 
-func (r *CourseRepo) GetDB() *gorm.DB {
-	return r.db
+// 在文件顶部或结构体下方新增：
+func (r *CourseRepo) Transaction(fn func(txRepo contract.CourseRepository) error) error {
+	return r.db.Transaction(func(tx *gorm.DB) error {
+		return fn(&CourseRepo{db: tx})
+	})
 }
 
 func (r *CourseRepo) Create(course *model.Course) error {
@@ -23,13 +27,19 @@ func (r *CourseRepo) Create(course *model.Course) error {
 
 func (r *CourseRepo) FindByID(familyID, id uint) (*model.Course, error) {
 	var course model.Course
-	err := r.db.Where("family_id = ?", familyID).First(&course, id).Error
+	err := r.db.Preload("ChildUser").Where("family_id = ?", familyID).First(&course, id).Error
 	return &course, err
+}
+
+func (r *CourseRepo) FindByIDs(familyID uint, ids []uint) ([]model.Course, error) {
+	var courses []model.Course
+	err := r.db.Preload("ChildUser").Where("id IN ?", ids).Where("family_id = ?", familyID).Find(&courses).Error
+	return courses, err
 }
 
 func (r *CourseRepo) FindByChildUser(familyID, childUserID uint) ([]model.Course, error) {
 	var courses []model.Course
-	err := r.db.Where("family_id = ? AND child_user_id = ?", familyID, childUserID).
+	err := r.db.Preload("ChildUser").Where("family_id = ? AND child_user_id = ?", familyID, childUserID).
 		Find(&courses).Error
 	return courses, err
 }
@@ -52,22 +62,6 @@ func (r *CourseRepo) Delete(familyID, id uint) error {
 	return r.db.Delete(&model.Course{}, id).Error
 }
 
-func (r *CourseRepo) Restore(familyID, id uint) error {
-	var course model.Course
-	if err := r.db.Unscoped().Where("family_id = ?", familyID).First(&course, id).Error; err != nil {
-		return err
-	}
-	return r.db.Unscoped().Model(&model.Course{}).Where("id = ?", id).Update("deleted_at", nil).Error
-}
-
-func (r *CourseRepo) ForceDelete(familyID, id uint) error {
-	var course model.Course
-	if err := r.db.Unscoped().Where("family_id = ?", familyID).First(&course, id).Error; err != nil {
-		return err
-	}
-	return r.db.Unscoped().Delete(&model.Course{}, id).Error
-}
-
 // ============ 交易相关 ============
 
 func (r *CourseRepo) CreateTransaction(tx *model.CourseTransaction) error {
@@ -87,23 +81,12 @@ func (r *CourseRepo) FindTransactionByID(id uint) (*model.CourseTransaction, err
 	return &tx, err
 }
 
-func (r *CourseRepo) FindDeletedTransactionByID(id uint) (*model.CourseTransaction, error) {
-	var tx model.CourseTransaction
-	err := r.db.Unscoped().First(&tx, id).Error
-	return &tx, err
-}
-
 func (r *CourseRepo) UpdateTransaction(tx *model.CourseTransaction) error {
 	return r.db.Save(tx).Error
 }
 
 func (r *CourseRepo) DeleteTransaction(id uint) error {
 	return r.db.Delete(&model.CourseTransaction{}, id).Error
-}
-
-func (r *CourseRepo) RestoreTransaction(id uint) error {
-	return r.db.Unscoped().Model(&model.CourseTransaction{}).
-		Where("id = ?", id).Update("deleted_at", nil).Error
 }
 
 // ConsumeHoursDirect 直接消耗课时（不经过 Service 的权限校验，用于 PendingConsumption 确认）
@@ -135,7 +118,7 @@ func (r *CourseRepo) ConsumeHoursDirect(familyID, courseID uint, amount float64,
 // ListByFamily 查询家庭全部课程（供待确认页使用）
 func (r *CourseRepo) ListByFamily(familyID uint) ([]model.Course, error) {
 	var courses []model.Course
-	err := r.db.Where("family_id = ?", familyID).
+	err := r.db.Preload("ChildUser").Where("family_id = ?", familyID).
 		Order("id ASC").Find(&courses).Error
 	return courses, err
 }
@@ -143,7 +126,7 @@ func (r *CourseRepo) ListByFamily(familyID uint) ([]model.Course, error) {
 // ListWithFilter 按孩子和剩余课时状态过滤，按剩余课时升序
 func (r *CourseRepo) ListWithFilter(familyID, childUserID uint, remainingFilter, courseType string) ([]model.Course, error) {
 	var courses []model.Course
-	q := r.db.Where("family_id = ?", familyID)
+	q := r.db.Preload("ChildUser").Where("family_id = ?", familyID)
 	if childUserID > 0 {
 		q = q.Where("child_user_id = ?", childUserID)
 	}

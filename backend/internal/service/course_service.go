@@ -9,8 +9,6 @@ import (
 	"family-planner/backend/internal/model"
 	"family-planner/backend/internal/service/contract"
 	"family-planner/backend/internal/util"
-
-	"gorm.io/gorm"
 )
 
 type CourseService struct {
@@ -22,53 +20,20 @@ func NewCourseService(repo contract.CourseRepository, userRepo contract.UserRepo
 	return &CourseService{repo: repo, userRepo: userRepo}
 }
 
-func (s *CourseService) Create(familyID uint, req dto.CreateCourseReq) (*model.Course, error) {
-	// 1. 组装 Model
-	course := &model.Course{
-		FamilyID:     familyID,
-		ChildUserID:  req.ChildUserID,
-		CourseName:   req.CourseName,
-		TotalHours:   req.TotalHours,
-		PricePerHour: req.PricePerHour,
-		TotalPrice:   req.TotalPrice,
-		Teacher:      req.Teacher,
-		Location:     req.Location,
-	}
-
-	// 2. 创建课程
-	if err := s.repo.Create(course); err != nil {
+func (s *CourseService) GetByChildUser(familyID, childUserID uint) ([]dto.CourseResponse, error) {
+	courses, err := s.repo.FindByChildUser(familyID, childUserID)
+	if err != nil {
 		return nil, err
 	}
-
-	// 3. 生成初始购买交易记录
-	if course.TotalHours > 0 {
-		tx := &model.CourseTransaction{
-			CourseID:        course.ID,
-			ChangeAmount:    course.TotalHours,
-			TransactionType: "add",
-			TransactionDate: util.Now(),
-			Note:            "初始购买",
-			PaidAmount:      course.TotalPrice,
-		}
-		if err := s.repo.CreateTransaction(tx); err != nil {
-			return nil, err
-		}
-	}
-
-	// 4. 重新计算并更新课程状态
-	if err := s.recalculateCourse(course); err != nil {
-		return nil, err
-	}
-
-	return course, nil
+	return dto.ToCourseResponses(courses), nil
 }
 
-func (s *CourseService) GetByChildUser(familyID, childUserID uint) ([]model.Course, error) {
-	return s.repo.FindByChildUser(familyID, childUserID)
-}
-
-func (s *CourseService) GetByID(familyID, id uint) (*model.Course, error) {
-	return s.repo.FindByID(familyID, id)
+func (s *CourseService) GetByID(familyID, id uint) (*dto.CourseResponse, error) {
+	course, err := s.repo.FindByID(familyID, id)
+	if err != nil {
+		return nil, errors.New("课程不存在")
+	}
+	return dto.ToCourseResponse(course), nil
 }
 
 func (s *CourseService) Update(familyID, id uint, req dto.UpdateCourseReq) error {
@@ -96,14 +61,6 @@ func (s *CourseService) Update(familyID, id uint, req dto.UpdateCourseReq) error
 
 func (s *CourseService) Delete(familyID, id uint) error {
 	return s.repo.Delete(familyID, id)
-}
-
-func (s *CourseService) RestoreCourse(familyID, id uint) error {
-	return s.repo.Restore(familyID, id)
-}
-
-func (s *CourseService) ForceDeleteCourse(familyID, id uint) error {
-	return s.repo.ForceDelete(familyID, id)
 }
 
 func (s *CourseService) AddHours(familyID, courseID uint, addAmount float64, transType string, paidAmount float64, note, dateStr string) error {
@@ -208,16 +165,6 @@ func (s *CourseService) DeleteTransaction(familyID, courseID, txID uint) error {
 	return s.recalculateCourseByID(familyID, courseID)
 }
 
-func (s *CourseService) RestoreTransaction(familyID, courseID, txID uint) error {
-	if _, err := s.repo.FindByID(familyID, courseID); err != nil {
-		return errors.New("课程不存在或无权访问")
-	}
-	if err := s.repo.RestoreTransaction(txID); err != nil {
-		return err
-	}
-	return s.recalculateCourseByID(familyID, courseID)
-}
-
 // ============ 内部方法 ============
 
 func (s *CourseService) recalculateCourse(course *model.Course) error {
@@ -258,34 +205,16 @@ func (s *CourseService) recalculateCourseByID(familyID, courseID uint) error {
 }
 
 // ListByFamily 查询家庭全部课程
-func (s *CourseService) ListByFamily(familyID uint) ([]model.Course, error) {
+func (s *CourseService) ListByFamily(familyID uint) ([]dto.CourseResponse, error) {
 	courses, err := s.repo.ListByFamily(familyID)
 	if err != nil {
 		return nil, err
 	}
-	s.fillChildNames(familyID, courses)
-	return courses, nil
-}
-
-// fillChildNames 填充课程卡片里的孩子显示名
-func (s *CourseService) fillChildNames(familyID uint, courses []model.Course) {
-	if len(courses) == 0 {
-		return
-	}
-	children, _ := s.userRepo.FindByFamily(familyID, "child")
-	nameMap := make(map[uint]string, len(children))
-	for _, c := range children {
-		nameMap[c.ID] = c.DisplayName
-	}
-	for i := range courses {
-		if name, ok := nameMap[courses[i].ChildUserID]; ok {
-			courses[i].ChildName = name
-		}
-	}
+	return dto.ToCourseResponses(courses), nil
 }
 
 // BatchCreate 为多个孩子批量创建同名课程
-func (s *CourseService) BatchCreate(familyID uint, req dto.BatchCreateCourseReq) ([]model.Course, error) {
+func (s *CourseService) BatchCreate(familyID uint, req dto.BatchCreateCourseReq) ([]dto.CourseResponse, error) {
 	if len(req.ChildUserIDs) == 0 {
 		return nil, errors.New("至少选择一个孩子")
 	}
@@ -299,10 +228,9 @@ func (s *CourseService) BatchCreate(familyID uint, req dto.BatchCreateCourseReq)
 		return nil, errors.New("周期卡必须指定开始和结束日期")
 	}
 
-	//检查同名课程
-
 	var courses []model.Course
-	err := s.repo.GetDB().Transaction(func(tx *gorm.DB) error {
+	// ⬇️ 使用接口的 Transaction 方法
+	err := s.repo.Transaction(func(txRepo contract.CourseRepository) error {
 		for _, childID := range req.ChildUserIDs {
 			u, err := s.userRepo.FindByID(childID)
 			if err != nil || u.FamilyID != familyID {
@@ -322,18 +250,17 @@ func (s *CourseService) BatchCreate(familyID uint, req dto.BatchCreateCourseReq)
 			if req.CourseType == "period" {
 				course.PeriodStart = req.PeriodStart
 				course.PeriodEnd = req.PeriodEnd
-				// 周期卡的课时字段全为 0
 			} else {
 				course.TotalHours = req.TotalHours
 				course.RemainingHours = req.TotalHours
 				course.PricePerHour = req.PricePerHour
 			}
 
-			if err := tx.Create(course).Error; err != nil {
+			// ⬇️ 使用 txRepo
+			if err := txRepo.Create(course); err != nil {
 				return err
 			}
 
-			// 只有课时卡才生成初始购买交易
 			if req.CourseType == "hourly" && req.TotalHours > 0 {
 				trans := &model.CourseTransaction{
 					CourseID:        course.ID,
@@ -343,7 +270,7 @@ func (s *CourseService) BatchCreate(familyID uint, req dto.BatchCreateCourseReq)
 					Note:            "初始购买",
 					PaidAmount:      req.TotalPrice,
 				}
-				if err := tx.Create(trans).Error; err != nil {
+				if err := txRepo.CreateTransaction(trans); err != nil {
 					return err
 				}
 			}
@@ -355,8 +282,15 @@ func (s *CourseService) BatchCreate(familyID uint, req dto.BatchCreateCourseReq)
 	if err != nil {
 		return nil, err
 	}
-	s.fillChildNames(familyID, courses)
-	return courses, nil
+	var courseIDs []uint
+	for _, c := range courses {
+		courseIDs = append(courseIDs, c.ID)
+	}
+
+	// 使用 FindByIDs 重新查出带有 ChildUser 的模型
+	loadedCourses, _ := s.repo.FindByIDs(familyID, courseIDs)
+
+	return dto.ToCourseResponses(loadedCourses), nil
 }
 
 // ============ 周期卡打卡 ============
@@ -475,11 +409,10 @@ func (s *CourseService) GetVisitStats(familyID, courseID uint) (*dto.VisitStatsR
 }
 
 // ListWithFilter 改造（加课程类型过滤）
-func (s *CourseService) ListWithFilter(familyID, childUserID uint, remainingFilter, courseType string) ([]model.Course, error) {
+func (s *CourseService) ListWithFilter(familyID, childUserID uint, remainingFilter, courseType string) ([]dto.CourseResponse, error) {
 	courses, err := s.repo.ListWithFilter(familyID, childUserID, remainingFilter, courseType)
 	if err != nil {
 		return nil, err
 	}
-	s.fillChildNames(familyID, courses)
-	return courses, nil
+	return dto.ToCourseResponses(courses), nil
 }

@@ -124,21 +124,17 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 			// 课程路由
 			courses := authed.Group("/courses")
 			{
-				courses.POST("", courseHandler.Create)
 				courses.POST("/batch", courseHandler.BatchCreate)
 				courses.GET("/all", courseHandler.ListByFamily)
 				courses.GET("", courseHandler.List)
 				courses.GET("/:id", courseHandler.Get)
 				courses.PUT("/:id", courseHandler.Update)
 				courses.DELETE("/:id", courseHandler.Delete)
-				courses.POST("/:id/restore", courseHandler.Restore)
-				courses.DELETE("/:id/force", courseHandler.ForceDelete)
 				courses.POST("/:id/add", courseHandler.AddHours)
 				courses.POST("/:id/consume", courseHandler.ConsumeHours)
 				courses.GET("/:id/transactions", courseHandler.GetTransactions)
 				courses.PUT("/:id/transactions/:txId", courseHandler.UpdateTransaction)
 				courses.DELETE("/:id/transactions/:txId", courseHandler.DeleteTransaction)
-				courses.POST("/:id/transactions/:txId/restore", courseHandler.RestoreTransaction)
 
 				// 周期卡打卡
 				courses.POST("/:id/check-in", courseHandler.CheckIn)
@@ -206,7 +202,6 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 				todos.DELETE("/:id/attachments/:aid", middleware.RequirePermission(util.PermTodoDelete), todoHandler.DeleteAttachment)
 				todos.PATCH("/:id/abandon", middleware.RequirePermission(util.PermTodoWrite), todoHandler.AbandonTodo)
 				todos.PATCH("/:id/unabandon", middleware.RequirePermission(util.PermTodoWrite), todoHandler.UnabandonTodo)
-				todos.PUT("/:id/items/:itemId", todoHandler.UpdateItem)
 				todos.PATCH("/:id/items/:itemId/toggle", todoHandler.ToggleItem)
 				todos.GET("/:id/complete-preview", todoHandler.WorkoutCompletePreview)
 			}

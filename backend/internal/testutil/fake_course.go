@@ -5,8 +5,7 @@ import (
 	"time"
 
 	"family-planner/backend/internal/model"
-
-	"gorm.io/gorm"
+	"family-planner/backend/internal/service/contract"
 )
 
 type FakeCourseRepo struct {
@@ -24,7 +23,20 @@ func NewFakeCourseRepo() *FakeCourseRepo {
 	}
 }
 
-func (f *FakeCourseRepo) GetDB() *gorm.DB { return nil }
+func (f *FakeCourseRepo) Transaction(fn func(txRepo contract.CourseRepository) error) error {
+	return fn(f)
+}
+
+// FindByIDs 批量查询课程
+func (f *FakeCourseRepo) FindByIDs(familyID uint, ids []uint) ([]model.Course, error) {
+	var res []model.Course
+	for _, id := range ids {
+		if c, ok := f.Courses[id]; ok && c.FamilyID == familyID {
+			res = append(res, *c)
+		}
+	}
+	return res, nil
+}
 
 func (f *FakeCourseRepo) Create(c *model.Course) error {
 	c.ID = f.NextID
@@ -49,10 +61,6 @@ func (f *FakeCourseRepo) Update(c *model.Course) error { f.Courses[c.ID] = c; re
 
 func (f *FakeCourseRepo) Delete(familyID, id uint) error { delete(f.Courses, id); return nil }
 
-func (f *FakeCourseRepo) Restore(familyID, id uint) error { return nil }
-
-func (f *FakeCourseRepo) ForceDelete(familyID, id uint) error { return nil }
-
 func (f *FakeCourseRepo) ListByFamily(familyID uint) ([]model.Course, error) { return nil, nil }
 
 func (f *FakeCourseRepo) ListWithFilter(familyID, childUserID uint, remainingFilter, courseType string) ([]model.Course, error) {
@@ -74,15 +82,9 @@ func (f *FakeCourseRepo) FindTransactionByID(id uint) (*model.CourseTransaction,
 	return nil, nil
 }
 
-func (f *FakeCourseRepo) FindDeletedTransactionByID(id uint) (*model.CourseTransaction, error) {
-	return nil, nil
-}
-
 func (f *FakeCourseRepo) UpdateTransaction(tx *model.CourseTransaction) error { return nil }
 
 func (f *FakeCourseRepo) DeleteTransaction(id uint) error { return nil }
-
-func (f *FakeCourseRepo) RestoreTransaction(id uint) error { return nil }
 
 func (f *FakeCourseRepo) ConsumeHoursDirect(familyID, courseID uint, amount float64, note string, childUserID uint, transactionDate time.Time) error {
 	course, ok := f.Courses[courseID]

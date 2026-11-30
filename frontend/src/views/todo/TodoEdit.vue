@@ -876,6 +876,7 @@ async function handleSave() {
           RepeatDaysOfWeek: repeatForm.value.RepeatDaysOfWeek,
           RepeatDaysOfMonth: repeatForm.value.RepeatDaysOfMonth,
           StartDate: baseData.DueDate,
+          Items: form.value.TodoType === 'normal' ? normalItems.value : [],
         })
         toast.success('重复任务已创建')
       } else {

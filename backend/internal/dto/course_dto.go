@@ -99,10 +99,17 @@ func ToCourseResponse(c *model.Course) *CourseResponse {
 	if c == nil {
 		return nil
 	}
+
+	// 从预加载的 ChildUser 获取名字
+	childName := ""
+	if c.ChildUser.ID > 0 {
+		childName = c.ChildUser.DisplayName
+	}
+
 	return &CourseResponse{
 		ID:             c.ID,
 		ChildUserID:    c.ChildUserID,
-		ChildName:      c.ChildName,
+		ChildName:      childName, // ⬅️ 直接取预加载的名字
 		CourseName:     c.CourseName,
 		CourseType:     c.CourseType,
 		TotalHours:     c.TotalHours,
@@ -116,4 +123,12 @@ func ToCourseResponse(c *model.Course) *CourseResponse {
 		CreatedAt:      c.CreatedAt,
 		UpdatedAt:      c.UpdatedAt,
 	}
+}
+
+func ToCourseResponses(list []model.Course) []CourseResponse {
+	res := make([]CourseResponse, len(list))
+	for i, c := range list {
+		res[i] = *ToCourseResponse(&c)
+	}
+	return res
 }

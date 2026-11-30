@@ -623,25 +623,3 @@ func (s *TodoService) ToggleItem(familyID, userID, todoID, itemID uint) (*dto.To
 	}
 	return &dto.ToggleItemResp{Completed: true}, nil
 }
-
-func (s *TodoService) UpdateItem(familyID, userID, todoID, itemID uint, title, metadata string) error {
-	// 校验归属
-	_, err := s.repo.FindTodoByID(familyID, todoID)
-	if err != nil {
-		return errors.New("待办不存在")
-	}
-
-	item, err := s.itemRepo.FindByID(itemID)
-	if err != nil || item.TodoID != todoID {
-		return errors.New("子任务不存在")
-	}
-
-	if title != "" {
-		item.Title = title
-	}
-	if metadata != "" {
-		item.Metadata = metadata
-	}
-
-	return s.itemRepo.Update(item)
-}
