@@ -76,7 +76,8 @@ func StartMySQL() (*gorm.DB, func()) {
 	if err := pool.Retry(func() error {
 		var err error
 		db, err = gorm.Open(mysql.Open(dsn), &gorm.Config{
-			Logger: logger.Default.LogMode(logger.Silent),
+			Logger:                                   logger.Default.LogMode(logger.Silent),
+			DisableForeignKeyConstraintWhenMigrating: true,
 		})
 		if err != nil {
 			return err
@@ -122,7 +123,8 @@ func StartMySQL() (*gorm.DB, func()) {
 
 func openAndMigrate(dsn string) *gorm.DB {
 	db, err := gorm.Open(mysql.Open(dsn), &gorm.Config{
-		Logger: logger.Default.LogMode(logger.Silent),
+		Logger:                                   logger.Default.LogMode(logger.Silent),
+		DisableForeignKeyConstraintWhenMigrating: true,
 	})
 	if err != nil {
 		log.Fatalf("连接外部 MySQL 失败: %v", err)
