@@ -14,19 +14,19 @@
         <div class="flex gap-3">
           <button
             class="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 text-sm font-medium transition flex items-center gap-2"
-            @click="emit('open-transaction', 'income')"
+            @click="openTxModal('income')"
           >
             📥 记收入
           </button>
           <button
             class="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 text-sm font-medium transition flex items-center gap-2"
-            @click="emit('open-transaction', 'expense')"
+            @click="openTxModal('expense')"
           >
             📤 记支出
           </button>
           <button
             class="px-5 py-2.5 rounded-xl bg-blue-500 hover:bg-blue-600 shadow-lg shadow-blue-500/30 text-sm font-medium transition flex items-center gap-2"
-            @click="emit('open-transfer')"
+            @click="showTransferModal = true"
           >
             🔄 账户互转
           </button>
@@ -70,7 +70,7 @@
             </div>
             <button
               class="w-full text-left px-3 py-2 text-sm text-purple-600 hover:text-purple-700 font-medium flex items-center gap-2"
-              @click="emit('open-account-modal')"
+              @click="openAccountModal()"
             >
               ➕ 新建账户
             </button>
@@ -303,6 +303,7 @@ const openTxDetail = (tx: any) => {
 // 核心：所有弹窗成功后，统一刷新数据
 const onDataChanged = async () => {
   await financeStore.loadAccounts()
+  financeStore.bumpTransactions()
   if (selectedView.value === 'account' && accountViewRef.value) accountViewRef.value.loadData()
   if (selectedView.value === 'plans' && planViewRef.value) planViewRef.value.loadPlans()
   if (selectedView.value === 'all-transactions' && allTxViewRef.value)

@@ -11,7 +11,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, watch } from 'vue'
+import { useFinanceStore } from '@/stores/finance'
 import { listTransactions } from '@/api/finance'
 import TransactionList from './TransactionList.vue'
 
@@ -19,6 +20,7 @@ const emit = defineEmits<{ (e: 'view-detail', tx: any): void }>()
 
 const transactions = ref<any[]>([])
 const loading = ref(false)
+const financeStore = useFinanceStore()
 
 const loadTransactions = async () => {
   loading.value = true
@@ -32,4 +34,11 @@ const loadTransactions = async () => {
 onMounted(loadTransactions)
 
 defineExpose({ loadTransactions })
+
+watch(
+  () => financeStore.transactionsVersion,
+  () => {
+    loadTransactions()
+  },
+)
 </script>

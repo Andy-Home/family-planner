@@ -85,4 +85,11 @@ const loadData = async () => {
 }
 
 watch(() => props.accountId, loadData, { immediate: true })
+
+watch(
+  () => financeStore.transactionsVersion,
+  () => {
+    loadData()
+  },
+)
 </script>
