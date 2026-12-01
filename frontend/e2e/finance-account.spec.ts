@@ -2,14 +2,16 @@ import { test, expect } from '@playwright/test'
 
 test.use({ storageState: 'playwright/.auth/user.json' })
 
+const randInt = (min: number, max: number) => Math.floor(Math.random() * (max - min + 1)) + min
+
 test('家庭账本完整流程：新建账户 -> 记收入 -> 记支出', async ({ page }) => {
   test.setTimeout(60000)
 
   // ===== 测试数据（唯一化，避免重复运行冲突）=====
   const accountName = `账户Test_${Date.now()}`
-  const initialBalance = 20089
-  const incomeAmount = 1000
-  const expenseAmount = 100
+  const initialBalance = randInt(1000, 20000)
+  const incomeAmount = randInt(100, 5000)
+  const expenseAmount = randInt(1, initialBalance - 1)
   const expectedAfterIncome = initialBalance + incomeAmount // 21089
   const expectedFinal = expectedAfterIncome - expenseAmount // 20989
 
@@ -53,6 +55,7 @@ test('家庭账本完整流程：新建账户 -> 记收入 -> 记支出', async 
 
   // ===== 断言 2：余额更新 =====
   await expect(page.getByRole('main')).toContainText(`¥${expectedAfterIncome.toFixed(2)}`)
+  await expect(page.getByRole('main')).toContainText(`+ ¥${incomeAmount.toFixed(2)}`)
 
   // ===== 5. 记支出 =====
   await page.getByRole('button', { name: '📤 记支出' }).click()
@@ -62,4 +65,5 @@ test('家庭账本完整流程：新建账户 -> 记收入 -> 记支出', async 
 
   // ===== 断言 3：最终余额 =====
   await expect(page.getByRole('main')).toContainText(`¥${expectedFinal.toFixed(2)}`)
+  await expect(page.getByRole('main')).toContainText(`- ¥${expenseAmount.toFixed(2)}`)
 })

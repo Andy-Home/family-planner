@@ -85,7 +85,7 @@ const handleSubmit = async () => {
       PlanID: props.planId,
       AccountID: form.value.AccountID,
       Amount: Math.round(amountYuan.value * 100), // 转分
-      Note: form.value.Note,
+      Reason: form.value.Note,
     }
     if (props.isWithdraw) {
       await withdrawFromPlan(payload)

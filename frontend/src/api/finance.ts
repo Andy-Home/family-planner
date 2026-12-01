@@ -125,7 +125,7 @@ export interface DepositWithdrawPayload {
   PlanID: number
   AccountID: number
   Amount: number // 分
-  Note?: string // 取出时必填
+  Reason?: string // 取出时必填
 }
 
 // ==================== API 方法 ====================

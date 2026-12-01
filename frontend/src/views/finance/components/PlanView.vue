@@ -15,6 +15,7 @@
         <div
           v-for="plan in plans"
           :key="plan.ID"
+          :data-testid="`plan-card-${plan.Name}`"
           class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 flex flex-col gap-4 hover:shadow-md transition"
         >
           <div class="flex justify-between items-start">
