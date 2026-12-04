@@ -97,7 +97,8 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 			c.JSON(200, gin.H{"status": "ok"})
 		})
 
-		// ==== 公开路由 ====
+		// ==================== 👤 用户相关 ====================
+
 		auth := api.Group("/auth")
 		{
 			auth.POST("/register", authHandler.Register)
@@ -121,6 +122,7 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 				users.DELETE("/:id", userHandler.Delete)
 			}
 
+			// ==================== 📚 课程管理 ====================
 			// 课程路由
 			courses := authed.Group("/courses")
 			{
@@ -143,6 +145,7 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 				courses.DELETE("/:id/visits/:visitId", courseHandler.DeleteVisit)
 			}
 
+			// ==================== 🏋️ 运动管理 ====================
 			// 运动路由
 			workout := authed.Group("/workouts")
 			{
@@ -168,6 +171,7 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 				workoutPlans.POST("/sync-todos", workoutPlanHandler.SyncTodos)
 			}
 
+			// ==================== 📝 待办管理 ====================
 			// ==== 待办分类 ====
 			cats := authed.Group("/todo-categories")
 			{
@@ -206,6 +210,15 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 				todos.GET("/:id/complete-preview", todoHandler.WorkoutCompletePreview)
 			}
 
+			pendings := authed.Group("/pending-consumptions")
+			{
+				pendings.GET("", middleware.RequirePermission(util.PermCourseRead), pendingHandler.List)
+				pendings.GET("/count", middleware.RequirePermission(util.PermCourseRead), pendingHandler.CountPending)
+				pendings.PUT("/:id", middleware.RequirePermission(util.PermCourseConfirm), pendingHandler.Update)
+				pendings.POST("/:id/confirm", middleware.RequirePermission(util.PermCourseConfirm), pendingHandler.Confirm)
+				pendings.POST("/:id/reject", middleware.RequirePermission(util.PermCourseConfirm), pendingHandler.Reject)
+			}
+
 			// ==== 待办模板（创建重复任务 + 碎片规则配置用）====
 			authed.GET("/todo-templates", middleware.RequirePermission(util.PermTodoWrite), todoHandler.ListTemplates)
 			authed.POST("/todo-templates", middleware.RequirePermission(util.PermTodoWrite), todoHandler.CreateTemplate)
@@ -216,18 +229,12 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 				attachments.GET("/:id/download", todoHandler.DownloadAttachment)
 			}
 
+			// ==================== 🏆 奖励系统 ====================
 			// 积分
 			points := authed.Group("/points")
 			{
 				points.GET("/balance", middleware.RequirePermission(util.PermRewardRead), pointHandler.GetBalance)
 				points.GET("/logs", middleware.RequirePermission(util.PermRewardRead), pointHandler.GetLogs)
-			}
-
-			// 家庭设置
-			settings := authed.Group("/family-settings")
-			{
-				settings.GET("", middleware.RequirePermission(util.PermRewardRead), pointHandler.GetSettings)
-				settings.PUT("", middleware.RequirePermission(util.PermRewardManage), pointHandler.UpdateSettings)
 			}
 
 			// 碎片类型
@@ -285,17 +292,16 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 				credits.POST("/:id/reject", middleware.RequirePermission(util.PermRewardConfirm), creditHandler.RejectCredit)
 			}
 
-			pendings := authed.Group("/pending-consumptions")
-			{
-				pendings.GET("", middleware.RequirePermission(util.PermCourseRead), pendingHandler.List)
-				pendings.GET("/count", middleware.RequirePermission(util.PermCourseRead), pendingHandler.CountPending)
-				pendings.PUT("/:id", middleware.RequirePermission(util.PermCourseConfirm), pendingHandler.Update)
-				pendings.POST("/:id/confirm", middleware.RequirePermission(util.PermCourseConfirm), pendingHandler.Confirm)
-				pendings.POST("/:id/reject", middleware.RequirePermission(util.PermCourseConfirm), pendingHandler.Reject)
-			}
-
 			authed.GET("/approvals/count", middleware.RequirePermission(util.PermCourseConfirm), approvalHandler.GetCount)
 
+			// ==================== ⚙️ 家庭设置 ====================
+			settings := authed.Group("/family-settings")
+			{
+				settings.GET("", middleware.RequirePermission(util.PermRewardRead), pointHandler.GetSettings)
+				settings.PUT("", middleware.RequirePermission(util.PermRewardManage), pointHandler.UpdateSettings)
+			}
+
+			// ==================== 📚 词汇管理 ====================
 			vocabGroup := authed.Group("/vocab")
 			{
 				// 统计只读，检查 Read 权限
@@ -311,6 +317,7 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 				vocabGroup.GET("/tasks/:id", middleware.RequirePermission(util.PermVocabRead), articleHandler.GetTaskStatus)
 			}
 
+			// ==================== 💰 财务管理 ====================
 			financeGroup := authed.Group("/finance")
 			{
 				financeGroup.GET("/accounts", financeHandler.ListAccounts)

@@ -98,7 +98,7 @@
     <ToastContainer />
 
     <!-- 挂载宠物模块 -->
-    <PetModule />
+    <!-- <PetModule /> -->
   </div>
 </template>
 

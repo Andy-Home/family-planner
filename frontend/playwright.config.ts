@@ -18,7 +18,7 @@ export default defineConfig({
   projects: [
     {
       name: 'setup',
-      testMatch: /.*(setup|core-flow)\.ts/, 
+      testMatch: /.*core-flow\.spec\.ts/,
     },
     {
       name: 'chromium',
@@ -26,6 +26,7 @@ export default defineConfig({
         ...devices['Desktop Chrome'],
       },
       dependencies: ['setup'],
+      testIgnore: /.*core-flow\.spec\.ts/,
     },
   ],
 

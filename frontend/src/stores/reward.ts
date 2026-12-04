@@ -1,8 +1,17 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import { getPointsBalance, getPointsLogs, getFamilySettings } from '@/api/point'
-import { getFragmentBalances, listFragmentTypes, listFragmentRules } from '@/api/fragment'
-import type { FragmentBalance, FragmentType, FragmentRule } from '@/api/fragment'
+import { getPointsBalance, getPointsLogs } from '@/api/point'
+import { getFamilySettings } from '@/api/setting'
+import {
+  getFragmentBalances,
+  getFragmentLogs,
+  listFragmentTypes,
+  listFragmentRules,
+  type FragmentBalance,
+  type FragmentType,
+  type FragmentRule,
+  type FragmentLog,
+} from '@/api/fragment'
 import {
   listCredits,
   getCreditStatusCount,
@@ -20,10 +29,13 @@ export const useRewardStore = defineStore('reward', () => {
   const fragmentBalances = ref<FragmentBalance[]>([])
   const fragmentTypes = ref<FragmentType[]>([])
   const fragmentRules = ref<FragmentRule[]>([])
+  const fragmentLogs = ref<FragmentLog[]>([])
 
   const credits = ref<RewardCredit[]>([])
   const creditCounts = ref<StatusCount>({ available: 0, used: 0, confirmed: 0 })
   const redemptionRules = ref<RedemptionRule[]>([])
+
+  // ===== 积分 =====
 
   const loadBalance = async (childUserId: number) => {
     const res = await getPointsBalance(childUserId)
@@ -39,6 +51,8 @@ export const useRewardStore = defineStore('reward', () => {
     defaultPoints.value = res.DefaultPointsPerTodo
   }
 
+  // ===== 碎片 =====
+
   const loadFragmentBalances = async (childUserId: number) => {
     fragmentBalances.value = await getFragmentBalances(childUserId)
   }
@@ -46,6 +60,16 @@ export const useRewardStore = defineStore('reward', () => {
   const loadFragmentTypes = async () => {
     fragmentTypes.value = await listFragmentTypes()
   }
+
+  const loadFragmentRules = async () => {
+    fragmentRules.value = await listFragmentRules()
+  }
+
+  const loadFragmentLogs = async (childUserId: number, typeId = 0, limit = 50) => {
+    fragmentLogs.value = await getFragmentLogs(childUserId, typeId, limit)
+  }
+
+  // ===== 券 & 兑换 =====
 
   const loadCredits = async (childUserId: number, status = 'all') => {
     credits.value = await listCredits(childUserId, status as 'all' | CreditStatus)
@@ -59,11 +83,8 @@ export const useRewardStore = defineStore('reward', () => {
     redemptionRules.value = await listRedemptionRules()
   }
 
-  const loadFragmentRules = async () => {
-    fragmentRules.value = await listFragmentRules()
-  }
+  // ===== 辅助 =====
 
-  // 根据模板 ID 返回会掉落的碎片描述
   function describeFragmentsForTemplate(templateId: number): string {
     if (!templateId) return ''
     const rules = fragmentRules.value.filter((r) => r.TodoTemplateID === templateId)
@@ -78,13 +99,14 @@ export const useRewardStore = defineStore('reward', () => {
       .join(' ')
   }
 
-  // 一次性加载奖励池
+  /** 一次性加载奖励池所有数据（碎片流水包含在内） */
   const loadRewardOverview = async (childUserId: number) => {
     await Promise.all([
       loadBalance(childUserId),
       loadFragmentBalances(childUserId),
       loadFragmentTypes(),
       loadFragmentRules(),
+      loadFragmentLogs(childUserId),
       loadCreditCounts(childUserId),
       loadRedemptionRules(),
       loadCredits(childUserId, 'all'),
@@ -98,6 +120,7 @@ export const useRewardStore = defineStore('reward', () => {
     fragmentBalances,
     fragmentTypes,
     fragmentRules,
+    fragmentLogs,
     credits,
     creditCounts,
     redemptionRules,
@@ -106,11 +129,12 @@ export const useRewardStore = defineStore('reward', () => {
     loadSettings,
     loadFragmentBalances,
     loadFragmentTypes,
+    loadFragmentRules,
+    loadFragmentLogs,
     loadCredits,
     loadCreditCounts,
     loadRedemptionRules,
     loadRewardOverview,
-    loadFragmentRules,
     describeFragmentsForTemplate,
   }
 })

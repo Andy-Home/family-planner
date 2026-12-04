@@ -133,6 +133,7 @@ async function handleSave(p: PendingConsumption) {
   try {
     await updatePending(p.ID, { CourseID: p.CourseID, Amount: p.Amount, Note: p.Note })
     toast.success('已保存')
+    emit('updated') // ← 让父组件知道有修改
   } catch (e: any) {
     toast.error('保存失败：' + (e.message || '未知错误'))
   }
@@ -141,6 +142,12 @@ async function handleSave(p: PendingConsumption) {
 async function handleConfirm(p: PendingConsumption) {
   if (!confirm(`确认消耗 ${p.Amount} 课时吗？`)) return
   try {
+    // 先把当前编辑的值落库，再确认，避免"确认旧值"
+    await updatePending(p.ID, {
+      CourseID: p.CourseID,
+      Amount: p.Amount,
+      Note: p.Note,
+    })
     await confirmPending(p.ID)
     toast.success('已确认')
     await loadList()
@@ -149,7 +156,6 @@ async function handleConfirm(p: PendingConsumption) {
     toast.error('操作失败：' + (e.message || '未知错误'))
   }
 }
-
 async function handleReject(p: PendingConsumption) {
   if (!confirm('确定拒绝吗？对应待办会回退为未完成。')) return
   try {
@@ -162,22 +168,35 @@ async function handleReject(p: PendingConsumption) {
   }
 }
 
-async function handleConfirmAll() {
-  if (!confirm(`确认全部 ${list.value.length} 条消耗吗？`)) return
-  let success = 0
-  for (const p of list.value) {
-    try {
-      await confirmPending(p.ID)
-      success++
-    } catch {
-      // 单条失败不影响其他
-    }
-  }
-  toast.success(`已确认 ${success} 条`)
-  await loadList()
-  emit('updated')
-}
+const batchProcessing = ref(false)
 
+async function handleConfirmAll() {
+  if (batchProcessing.value) return
+  if (!confirm(`确认全部 ${list.value.length} 条消耗吗？`)) return
+  batchProcessing.value = true
+  try {
+    let success = 0
+    let failed = 0
+    for (const p of list.value) {
+      try {
+        await updatePending(p.ID, { CourseID: p.CourseID, Amount: p.Amount, Note: p.Note })
+        await confirmPending(p.ID)
+        success++
+      } catch {
+        failed++
+      }
+    }
+    if (failed > 0) {
+      toast.warning(`已确认 ${success} 条，${failed} 条失败`)
+    } else {
+      toast.success(`已确认 ${success} 条`)
+    }
+    await loadList()
+    emit('updated')
+  } finally {
+    batchProcessing.value = false
+  }
+}
 function formatDateTime(s: string): string {
   const d = new Date(s)
   return d.toLocaleString('zh-CN', {

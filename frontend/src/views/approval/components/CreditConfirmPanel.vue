@@ -6,10 +6,11 @@
         <span class="text-sm text-gray-500">{{ pendingCredits.length }} 张</span>
         <button
           v-if="pendingCredits.length > 1"
-          class="text-xs px-3 py-1.5 rounded-lg bg-green-500 text-white hover:bg-green-600 transition"
+          :disabled="batchProcessing"
+          class="... disabled:opacity-50 disabled:cursor-not-allowed"
           @click="handleConfirmAll"
         >
-          ✓ 全部核销
+          {{ batchProcessing ? '处理中...' : '✓ 全部核销' }}
         </button>
       </div>
     </div>
@@ -78,6 +79,8 @@ const loading = ref(false)
 
 const pendingCredits = computed(() => credits.value.filter((c) => c.Status === 'used'))
 
+const batchProcessing = ref(false)
+
 function getUserName(id: number): string {
   const u = familyUsers.value.find((u) => u.ID === id)
   return u ? u.DisplayName : '未知'
@@ -127,19 +130,30 @@ async function handleReject(c: RewardCredit) {
 }
 
 async function handleConfirmAll() {
+  if (batchProcessing.value) return
   if (!confirm(`确定核销全部 ${pendingCredits.value.length} 张券吗？`)) return
-  let success = 0
-  for (const c of pendingCredits.value) {
-    try {
-      await confirmCredit(c.ID)
-      success++
-    } catch {
-      // 单条失败不影响其他
+  batchProcessing.value = true
+  try {
+    let success = 0
+    let failed = 0
+    for (const c of pendingCredits.value) {
+      try {
+        await confirmCredit(c.ID)
+        success++
+      } catch {
+        failed++
+      }
     }
+    if (failed > 0) {
+      toast.warning(`已核销 ${success} 张，${failed} 张失败`)
+    } else {
+      toast.success(`已核销 ${success} 张`)
+    }
+    await load()
+    emit('updated')
+  } finally {
+    batchProcessing.value = false
   }
-  toast.success(`已核销 ${success} 张`)
-  await load()
-  emit('updated')
 }
 
 function formatDateTime(s: string): string {
