@@ -127,12 +127,11 @@ const emit = defineEmits<{
   (e: 'success'): void
 }>()
 
-const {
-  inputRef: fileInputRef,
-  uploading,
-  trigger: triggerUpload,
-  handleChange,
-} = useRewardImageUpload()
+const { uploading, handleChange } = useRewardImageUpload()
+const fileInputRef = ref<HTMLInputElement>()
+function triggerUpload() {
+  fileInputRef.value?.click()
+}
 
 const DEFAULT_TIERS: Tier[] = [
   { cost: 3, amount: 1 },

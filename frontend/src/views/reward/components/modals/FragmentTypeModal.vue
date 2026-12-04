@@ -92,12 +92,11 @@ const emit = defineEmits<{
   (e: 'success'): void
 }>()
 
-const {
-  inputRef: fileInputRef,
-  uploading,
-  trigger: triggerUpload,
-  handleChange,
-} = useRewardImageUpload()
+const { uploading, handleChange } = useRewardImageUpload()
+const fileInputRef = ref<HTMLInputElement>()
+function triggerUpload() {
+  fileInputRef.value?.click()
+}
 
 const form = ref({ ID: 0, Name: '', Icon: '💎', Color: '#7c3aed', IconURL: '' })
 const submitting = ref(false)

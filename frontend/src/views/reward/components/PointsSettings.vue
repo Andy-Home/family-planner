@@ -22,7 +22,7 @@
 
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { updateFamilySettings } from '@/api/point'
+import { updateFamilySettings } from '@/api/setting'
 import { toast } from '@/composables/useToast'
 
 const props = defineProps<{ defaultPoints: number }>()

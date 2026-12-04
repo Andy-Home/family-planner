@@ -146,12 +146,11 @@ const emit = defineEmits<{
   (e: 'success'): void
 }>()
 
-const {
-  inputRef: fileInputRef,
-  uploading,
-  trigger: triggerUpload,
-  handleChange,
-} = useRewardImageUpload()
+const { uploading, handleChange } = useRewardImageUpload()
+const fileInputRef = ref<HTMLInputElement>()
+function triggerUpload() {
+  fileInputRef.value?.click()
+}
 
 const activeRules = computed(() => props.rules.filter((r) => r.Active))
 const selectedRule = computed(() => props.rules.find((r) => r.ID === form.value.RuleID) || null)
