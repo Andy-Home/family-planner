@@ -2,6 +2,7 @@ package service
 
 import (
 	"errors"
+	"sync"
 
 	"family-planner/backend/internal/dto"
 	"family-planner/backend/internal/model"
@@ -87,6 +88,82 @@ func (s *FinanceService) DeleteAccount(familyID, id uint) error {
 
 func (s *FinanceService) ListCategories(familyID uint) ([]model.TransactionCategory, error) {
 	return s.repo.ListCategories(familyID)
+}
+
+// ============ 默认分类 seed ============
+
+// seedMu 防止并发首次访问时重复插入
+var seedMu sync.Mutex
+
+var defaultIncomeCategories = []model.TransactionCategory{
+	{Name: "工资", Type: "income", Icon: "💰", SortOrder: 1},
+	{Name: "公积金提取", Type: "income", Icon: "🏦", SortOrder: 2},
+	{Name: "红包", Type: "income", Icon: "🧧", SortOrder: 3},
+	{Name: "奖金", Type: "income", Icon: "🎁", SortOrder: 4},
+	{Name: "理财收益", Type: "income", Icon: "📈", SortOrder: 5},
+	{Name: "其他收入", Type: "income", Icon: "💵", SortOrder: 6},
+}
+
+var defaultFixedExpenseCategories = []model.TransactionCategory{
+	{Name: "房贷", Type: "expense", Icon: "🏠", ExpenseGroup: "fixed", SortOrder: 1},
+	{Name: "水费", Type: "expense", Icon: "💧", ExpenseGroup: "fixed", SortOrder: 2},
+	{Name: "电费", Type: "expense", Icon: "⚡", ExpenseGroup: "fixed", SortOrder: 3},
+	{Name: "燃气费", Type: "expense", Icon: "🔥", ExpenseGroup: "fixed", SortOrder: 4},
+	{Name: "物业费", Type: "expense", Icon: "🏢", ExpenseGroup: "fixed", SortOrder: 5},
+	{Name: "生活费", Type: "expense", Icon: "🌶️", ExpenseGroup: "fixed", SortOrder: 6},
+	{Name: "小区停车费", Type: "expense", Icon: "🅿️", ExpenseGroup: "fixed", SortOrder: 7},
+}
+
+var defaultDynamicExpenseCategories = []model.TransactionCategory{
+	{Name: "零食", Type: "expense", Icon: "🍿", ExpenseGroup: "dynamic", SortOrder: 1},
+	{Name: "饮料", Type: "expense", Icon: "🧋", ExpenseGroup: "dynamic", SortOrder: 2},
+	{Name: "出行", Type: "expense", Icon: "🚗", ExpenseGroup: "dynamic", SortOrder: 3},
+	{Name: "通勤", Type: "expense", Icon: "🚌", ExpenseGroup: "dynamic", SortOrder: 4},
+	{Name: "餐饮", Type: "expense", Icon: "🍜", ExpenseGroup: "dynamic", SortOrder: 5},
+	{Name: "购物", Type: "expense", Icon: "🛍️", ExpenseGroup: "dynamic", SortOrder: 6},
+	{Name: "娱乐", Type: "expense", Icon: "🎮", ExpenseGroup: "dynamic", SortOrder: 7},
+	{Name: "医疗", Type: "expense", Icon: "💊", ExpenseGroup: "dynamic", SortOrder: 8},
+	{Name: "教育", Type: "expense", Icon: "📚", ExpenseGroup: "dynamic", SortOrder: 9},
+	{Name: "其他支出", Type: "expense", Icon: "📦", ExpenseGroup: "dynamic", SortOrder: 10},
+}
+
+// SeedDefaultCategories 给家庭创建默认分类。
+// 幂等：已有任何分类则跳过（用户删光了也不会自动补回）。
+// 返回 seeded=true 表示实际插入过，调用方可以重新查询。
+func (s *FinanceService) SeedDefaultCategories(familyID uint) (bool, error) {
+	if familyID == 0 {
+		return false, nil
+	}
+
+	seedMu.Lock()
+	defer seedMu.Unlock()
+
+	count, err := s.repo.CountCategories(familyID)
+	if err != nil {
+		return false, err
+	}
+	if count > 0 {
+		return false, nil
+	}
+
+	cats := make([]model.TransactionCategory, 0, 17)
+	for _, c := range defaultIncomeCategories {
+		c.FamilyID = familyID
+		cats = append(cats, c)
+	}
+	for _, c := range defaultFixedExpenseCategories {
+		c.FamilyID = familyID
+		cats = append(cats, c)
+	}
+	for _, c := range defaultDynamicExpenseCategories {
+		c.FamilyID = familyID
+		cats = append(cats, c)
+	}
+
+	if err := s.repo.CreateCategoriesBatch(cats); err != nil {
+		return false, err
+	}
+	return true, nil
 }
 
 func (s *FinanceService) CreateCategory(familyID uint, req dto.CreateCategoryReq) (*model.TransactionCategory, error) {

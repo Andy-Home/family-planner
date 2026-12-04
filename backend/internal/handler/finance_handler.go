@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"log/slog"
 	"net/http"
 	"strconv"
 
@@ -174,6 +175,19 @@ func (h *FinanceHandler) ListCategories(c *gin.Context) {
 		util.Error(c, http.StatusInternalServerError, err.Error())
 		return
 	}
+
+	// 空家庭：自动 seed 默认分类
+	if len(cats) == 0 {
+		seeded, seedErr := h.svc.SeedDefaultCategories(familyID)
+		if seedErr != nil {
+			// 不阻塞用户查询，只记日志
+			slog.Warn("[ListCategories] seed 默认分类失败", "familyID", familyID, "err", seedErr)
+		} else if seeded {
+			// 重新查询，把刚插入的分类返回
+			cats, _ = h.svc.ListCategories(familyID)
+		}
+	}
+
 	util.Success(c, cats)
 }
 

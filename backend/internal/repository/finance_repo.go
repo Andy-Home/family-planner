@@ -92,6 +92,21 @@ func (r *FinanceRepo) CountCategoryTransactions(categoryID uint) (int64, error) 
 	return count, err
 }
 
+// 统计家庭分类数（用于判断是否为空、是否需要 seed）
+func (r *FinanceRepo) CountCategories(familyID uint) (int64, error) {
+	var count int64
+	err := r.db.Model(&model.TransactionCategory{}).Where("family_id = ?", familyID).Count(&count).Error
+	return count, err
+}
+
+// 批量创建分类（17 条一次插入，比循环 Create 快）
+func (r *FinanceRepo) CreateCategoriesBatch(cats []model.TransactionCategory) error {
+	if len(cats) == 0 {
+		return nil
+	}
+	return r.db.CreateInBatches(cats, 50).Error
+}
+
 // ============ 交易 ============
 
 func (r *FinanceRepo) CreateTransaction(tx *model.Transaction) error {

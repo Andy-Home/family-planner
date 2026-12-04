@@ -73,7 +73,9 @@ func (f *FakeFinanceRepo) CountCategoryTransactions(categoryID uint) (int64, err
 func (f *FakeFinanceRepo) FindCategoryByID(familyID, id uint) (*model.TransactionCategory, error) {
 	return nil, nil
 }
-func (f *FakeFinanceRepo) UpdateCategory(cat *model.TransactionCategory) error { return nil }
+func (f *FakeFinanceRepo) UpdateCategory(cat *model.TransactionCategory) error          { return nil }
+func (f *FakeFinanceRepo) CountCategories(familyID uint) (int64, error)                 { return 0, nil }
+func (f *FakeFinanceRepo) CreateCategoriesBatch(cats []model.TransactionCategory) error { return nil }
 
 // --- 交易 ---
 func (f *FakeFinanceRepo) CreateTransaction(tx *model.Transaction) error {

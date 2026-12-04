@@ -24,6 +24,9 @@ type FinanceRepository interface {
 	CountCategoryTransactions(categoryID uint) (int64, error)
 	FindCategoryByID(familyID, id uint) (*model.TransactionCategory, error)
 	UpdateCategory(cat *model.TransactionCategory) error
+	// ⭐ 新增：批量 seed 用
+	CountCategories(familyID uint) (int64, error)
+	CreateCategoriesBatch(cats []model.TransactionCategory) error
 
 	// ============ 交易与转账 ============
 	CreateTransaction(tx *model.Transaction) error
