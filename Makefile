@@ -59,11 +59,11 @@ clean:
 
 # 只跑单元测试（快，不需要 Docker）
 test-unit:
-	cd backend && go test ./internal/service/ ./internal/handler/ ./internal/util/ ./internal/domain/...
+	cd backend && go test ./internal/modules/... ./internal/util/... ./internal/domain/...
 
 # 只跑集成测试（需要 Docker）
 test-integration:
-	cd backend && RUN_INTEGRATION_TESTS=1 go test ./internal/repository/... -tags=integration -v -timeout 300s
+	cd backend && RUN_INTEGRATION_TESTS=1 go test ./internal/integration/repository/... -tags=integration -v -timeout 300s
 
 # 全量测试（先单元后集成）
 test-all: test-unit test-integration
