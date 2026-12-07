@@ -91,7 +91,7 @@ jobs:
           cache-dependency-path: backend/go.sum
 
       - name: Run integration tests
-        run: go test ./internal/repository/... -tags=integration -v -timeout 300s
+        run: go test ./internal/integration/repository/... -tags=integration -v -timeout 300s
         env:
           RUN_INTEGRATION_TESTS: "1"
   
