@@ -4,11 +4,36 @@ import (
 	"family-planner/backend/internal/client/deepseek"
 	"family-planner/backend/internal/client/maimemo"
 	"family-planner/backend/internal/config"
-	"family-planner/backend/internal/handler"
 	"family-planner/backend/internal/middleware"
-	"family-planner/backend/internal/repository"
-	"family-planner/backend/internal/service"
 	"family-planner/backend/internal/util"
+
+	authhandler "family-planner/backend/internal/modules/auth/handler"
+	authrepository "family-planner/backend/internal/modules/auth/repository"
+	authservice "family-planner/backend/internal/modules/auth/service"
+
+	contenthandler "family-planner/backend/internal/modules/content/handler"
+	contentrepository "family-planner/backend/internal/modules/content/repository"
+	contentservice "family-planner/backend/internal/modules/content/service"
+
+	coursehandler "family-planner/backend/internal/modules/course/handler"
+	courserepository "family-planner/backend/internal/modules/course/repository"
+	courseservice "family-planner/backend/internal/modules/course/service"
+
+	financehandler "family-planner/backend/internal/modules/finance/handler"
+	financerepository "family-planner/backend/internal/modules/finance/repository"
+	financeservice "family-planner/backend/internal/modules/finance/service"
+
+	rewardhandler "family-planner/backend/internal/modules/reward/handler"
+	rewardrepository "family-planner/backend/internal/modules/reward/repository"
+	rewardservice "family-planner/backend/internal/modules/reward/service"
+
+	todohandler "family-planner/backend/internal/modules/todo/handler"
+	todorepository "family-planner/backend/internal/modules/todo/repository"
+	todoservice "family-planner/backend/internal/modules/todo/service"
+
+	workouthandler "family-planner/backend/internal/modules/workout/handler"
+	workoutrepository "family-planner/backend/internal/modules/workout/repository"
+	workoutservice "family-planner/backend/internal/modules/workout/service"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -35,59 +60,59 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 	})
 
 	// ==== Repositories ====
-	userRepo := repository.NewUserRepo(db)
-	familyRepo := repository.NewFamilyRepo(db)
-	courseRepo := repository.NewCourseRepo(db)
-	workoutRepo := repository.NewWorkoutRepo(db)
-	todoRepo := repository.NewTodoRepo(db)
-	settingsRepo := repository.NewFamilySettingsRepo(db)
-	pointRepo := repository.NewPointRepo(db)
-	fragmentRepo := repository.NewFragmentRepo(db)
-	creditRepo := repository.NewRewardCreditRepo(db)
-	pendingRepo := repository.NewPendingConsumptionRepo(db)
-	itemRepo := repository.NewTodoItemRepo(db)
-	workoutPlanRepo := repository.NewWorkoutPlanRepo(db)
-	vocabSettingRepo := repository.NewUserVocabSettingRepo(db)
-	wordRepo := repository.NewVocabWordRepo(db)
-	articleRepo := repository.NewArticleRepo(db)
-	financeRepo := repository.NewFinanceRepo(db)
+	userRepo := authrepository.NewUserRepo(db)
+	familyRepo := authrepository.NewFamilyRepo(db)
+	settingsRepo := authrepository.NewFamilySettingsRepo(db)
+	courseRepo := courserepository.NewCourseRepo(db)
+	pendingRepo := courserepository.NewPendingConsumptionRepo(db)
+	workoutRepo := workoutrepository.NewWorkoutRepo(db)
+	workoutPlanRepo := workoutrepository.NewWorkoutPlanRepo(db)
+	todoRepo := todorepository.NewTodoRepo(db)
+	itemRepo := todorepository.NewTodoItemRepo(db)
+	pointRepo := rewardrepository.NewPointRepo(db)
+	fragmentRepo := rewardrepository.NewFragmentRepo(db)
+	creditRepo := rewardrepository.NewRewardCreditRepo(db)
+	vocabSettingRepo := contentrepository.NewUserVocabSettingRepo(db)
+	wordRepo := contentrepository.NewVocabWordRepo(db)
+	articleRepo := contentrepository.NewArticleRepo(db)
+	financeRepo := financerepository.NewFinanceRepo(db)
 
 	deepseekClient := deepseek.NewClient(cfg.DeepSeekAPIKey, cfg.DeepSeekBaseURL)
 	maimemoClient := maimemo.NewClient(cfg.MaimemoBaseURL)
 
 	// ==== Services ====
-	authService := service.NewAuthService(userRepo, familyRepo, settingsRepo, cfg.JWTSecret)
-	userService := service.NewUserService(userRepo)
-	courseService := service.NewCourseService(courseRepo, userRepo)
-	workoutService := service.NewWorkoutService(workoutRepo)
-	pointService := service.NewPointService(pointRepo, settingsRepo)
-	fragmentService := service.NewFragmentService(fragmentRepo)
-	pendingService := service.NewPendingConsumptionService(pendingRepo, courseRepo, todoRepo, userRepo)
-	todoService := service.NewTodoService(todoRepo, userRepo, pointService, fragmentService, pendingService,
+	authService := authservice.NewAuthService(userRepo, familyRepo, settingsRepo, cfg.JWTSecret)
+	userService := authservice.NewUserService(userRepo)
+	courseService := courseservice.NewCourseService(courseRepo, userRepo)
+	pendingService := courseservice.NewPendingConsumptionService(pendingRepo, courseRepo, todoRepo, userRepo)
+	workoutPlanSvc := workoutservice.NewWorkoutPlanService(workoutPlanRepo, todoRepo)
+	planSyncSvc := workoutservice.NewWorkoutPlanSyncService(workoutPlanRepo, todoRepo, itemRepo, workoutRepo)
+	workoutService := workoutservice.NewWorkoutService(workoutRepo)
+	pointService := rewardservice.NewPointService(pointRepo, settingsRepo)
+	fragmentService := rewardservice.NewFragmentService(fragmentRepo)
+	creditService := rewardservice.NewRewardCreditService(creditRepo, fragmentRepo)
+	todoService := todoservice.NewTodoService(todoRepo, userRepo, pointService, fragmentService, pendingService,
 		itemRepo, workoutRepo, workoutPlanRepo)
-	creditService := service.NewRewardCreditService(creditRepo, fragmentRepo)
-	workoutPlanSvc := service.NewWorkoutPlanService(workoutPlanRepo, todoRepo)
-	planSyncSvc := service.NewWorkoutPlanSyncService(workoutPlanRepo, todoRepo, itemRepo, workoutRepo)
-	vocabSvc := service.NewVocabService(wordRepo, vocabSettingRepo, maimemoClient, cfg.TokenEncryptionKey)
-	articleSvc := service.NewArticleService(wordRepo, articleRepo, deepseekClient, cfg.DeepSeekModel)
-	financeSvc := service.NewFinanceService(financeRepo)
+	vocabSvc := contentservice.NewVocabService(wordRepo, vocabSettingRepo, maimemoClient, cfg.TokenEncryptionKey)
+	articleSvc := contentservice.NewArticleService(wordRepo, articleRepo, deepseekClient, cfg.DeepSeekModel)
+	financeSvc := financeservice.NewFinanceService(financeRepo)
 
 	// ==== Handlers ====
-	authHandler := handler.NewAuthHandler(authService)
-	userHandler := handler.NewUserHandler(userService)
-	courseHandler := handler.NewCourseHandler(courseService)
-	workoutHandler := handler.NewWorkoutHandler(workoutService)
-	todoHandler := handler.NewTodoHandler(todoService, uploadDir)
-	pointHandler := handler.NewPointHandler(pointService)
-	fragmentHandler := handler.NewFragmentHandler(fragmentService)
-	creditHandler := handler.NewRewardCreditHandler(creditService)
-	pendingHandler := handler.NewPendingConsumptionHandler(pendingService)
-	approvalHandler := handler.NewApprovalHandler(pendingService, creditService)
-	rewardImageHandler := handler.NewRewardImageHandler(uploadDir)
-	workoutPlanHandler := handler.NewWorkoutPlanHandler(workoutPlanSvc, planSyncSvc)
-	vocabHandler := handler.NewVocabHandler(vocabSvc)
-	articleHandler := handler.NewArticleHandler(articleSvc)
-	financeHandler := handler.NewFinanceHandler(financeSvc)
+	authHandler := authhandler.NewAuthHandler(authService)
+	userHandler := authhandler.NewUserHandler(userService)
+	courseHandler := coursehandler.NewCourseHandler(courseService)
+	workoutHandler := workouthandler.NewWorkoutHandler(workoutService)
+	todoHandler := todohandler.NewTodoHandler(todoService, uploadDir)
+	pointHandler := rewardhandler.NewPointHandler(pointService)
+	fragmentHandler := rewardhandler.NewFragmentHandler(fragmentService)
+	creditHandler := rewardhandler.NewRewardCreditHandler(creditService)
+	pendingHandler := coursehandler.NewPendingConsumptionHandler(pendingService)
+	approvalHandler := rewardhandler.NewApprovalHandler(pendingService, creditService)
+	rewardImageHandler := rewardhandler.NewRewardImageHandler(uploadDir)
+	workoutPlanHandler := workouthandler.NewWorkoutPlanHandler(workoutPlanSvc, planSyncSvc)
+	vocabHandler := contenthandler.NewVocabHandler(vocabSvc)
+	articleHandler := contenthandler.NewArticleHandler(articleSvc)
+	financeHandler := financehandler.NewFinanceHandler(financeSvc)
 
 	r.GET("/api/v1/public/uploads/*path", rewardImageHandler.Serve)
 

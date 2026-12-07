@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"strings"
 
-	"family-planner/backend/internal/repository"
+	"family-planner/backend/internal/modules/auth/repository"
 	"family-planner/backend/internal/util"
 
 	"github.com/gin-gonic/gin"
