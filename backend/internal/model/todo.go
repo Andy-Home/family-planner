@@ -8,6 +8,7 @@ import (
 
 type Todo struct {
 	gorm.Model
+	ClientUUID          string     `gorm:"type:varchar(36);index;default:''" json:"ClientUUID"`
 	FamilyID            uint       `gorm:"index;not null"`
 	TemplateID          uint       `gorm:"index;default:0"`
 	CreatorID           uint       `gorm:"index;not null"`
@@ -44,19 +45,21 @@ type Todo struct {
 
 type TodoTag struct {
 	gorm.Model
-	FamilyID uint   `gorm:"index;not null"`
-	Name     string `gorm:"type:varchar(30);not null"`
-	Color    string `gorm:"type:varchar(20)"`
+	ClientUUID string `gorm:"type:varchar(36);index;default:''" json:"ClientUUID"`
+	FamilyID   uint   `gorm:"index;not null"`
+	Name       string `gorm:"type:varchar(30);not null"`
+	Color      string `gorm:"type:varchar(20)"`
 }
 
 type TodoCategory struct {
 	gorm.Model
-	FamilyID  uint   `gorm:"index;not null"`
-	Name      string `gorm:"type:varchar(50);not null"`
-	Color     string `gorm:"type:varchar(20)"`
-	Icon      string `gorm:"type:varchar(20)"`
-	SortOrder int    `gorm:"default:0"`
-	IsDefault bool   `gorm:"default:false;index"`
+	ClientUUID string `gorm:"type:varchar(36);index;default:''" json:"ClientUUID"`
+	FamilyID   uint   `gorm:"index;not null"`
+	Name       string `gorm:"type:varchar(50);not null"`
+	Color      string `gorm:"type:varchar(20)"`
+	Icon       string `gorm:"type:varchar(20)"`
+	SortOrder  int    `gorm:"default:0"`
+	IsDefault  bool   `gorm:"default:false;index"`
 }
 
 // TodoTemplate 重复任务模板
@@ -151,6 +154,7 @@ type RewardRedemptionRule struct {
 // RewardCredit 券
 type RewardCredit struct {
 	gorm.Model
+	ClientUUID  string `gorm:"type:varchar(36);index;default:''" json:"ClientUUID"`
 	FamilyID    uint   `gorm:"index;not null"`
 	ChildUserID uint   `gorm:"index;not null"`
 	RuleID      uint   `gorm:"index;not null"`

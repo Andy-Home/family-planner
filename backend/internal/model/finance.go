@@ -9,6 +9,7 @@ import (
 // Account 实际资金账户
 type Account struct {
 	gorm.Model
+	ClientUUID  string `gorm:"type:varchar(36);index;default:''" json:"ClientUUID"`
 	FamilyID    uint   `gorm:"index;not null"`
 	Name        string `gorm:"type:varchar(50);not null"`
 	HolderID    uint   `gorm:"index;not null"`            // 实际持有人 (UserID)
@@ -27,10 +28,11 @@ type Account struct {
 // TransactionCategory 收支分类
 type TransactionCategory struct {
 	gorm.Model
-	FamilyID uint   `gorm:"index;not null"`
-	Name     string `gorm:"type:varchar(50);not null"`
-	Type     string `gorm:"type:varchar(20);not null"` // income / expense
-	Icon     string `gorm:"type:varchar(20);not null"`
+	ClientUUID string `gorm:"type:varchar(36);index;default:''" json:"ClientUUID"`
+	FamilyID   uint   `gorm:"index;not null"`
+	Name       string `gorm:"type:varchar(50);not null"`
+	Type       string `gorm:"type:varchar(20);not null"` // income / expense
+	Icon       string `gorm:"type:varchar(20);not null"`
 	// 固定支出 / 动态支出 (仅对 expense 有效)
 	ExpenseGroup string `gorm:"type:varchar(30)"` // fixed / dynamic
 
@@ -41,9 +43,10 @@ type TransactionCategory struct {
 // Transaction 收支流水
 type Transaction struct {
 	gorm.Model
-	FamilyID   uint `gorm:"index;not null"`
-	AccountID  uint `gorm:"index;not null"`
-	CategoryID uint `gorm:"index;not null"`
+	ClientUUID string `gorm:"type:varchar(36);index;default:''" json:"ClientUUID"`
+	FamilyID   uint   `gorm:"index;not null"`
+	AccountID  uint   `gorm:"index;not null"`
+	CategoryID uint   `gorm:"index;not null"`
 
 	Account  *Account             `gorm:"foreignKey:AccountID;references:ID"`
 	Category *TransactionCategory `gorm:"foreignKey:CategoryID;references:ID"`
@@ -62,6 +65,7 @@ type Transaction struct {
 // Transfer 账户间转账
 type Transfer struct {
 	gorm.Model
+	ClientUUID    string    `gorm:"type:varchar(36);index;default:''" json:"ClientUUID"`
 	FamilyID      uint      `gorm:"index;not null" json:"FamilyID"`
 	FromAccountID uint      `gorm:"index;not null" json:"FromAccountID"`
 	ToAccountID   uint      `gorm:"index;not null" json:"ToAccountID"`
@@ -78,6 +82,7 @@ type Transfer struct {
 // SavingsPlan 储蓄计划
 type SavingsPlan struct {
 	gorm.Model
+	ClientUUID   string `gorm:"type:varchar(36);index;default:''" json:"ClientUUID"`
 	FamilyID     uint   `gorm:"index;not null"`
 	Name         string `gorm:"type:varchar(50);not null"`
 	TargetAmount int64  `gorm:"default:0"`                         // 目标金额(分)，0表示无目标

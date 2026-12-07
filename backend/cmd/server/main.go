@@ -253,8 +253,8 @@ func startTaskScheduler(db *gorm.DB) *cron.Cron {
 	planSyncSvc := workoutservice.NewWorkoutPlanSyncService(workoutPlanRepo, todoRepo, itemRepo, workoutRepo)
 
 	c := cron.New()
-	// 每天 00:05 和 12:00 执行
-	_, err := c.AddFunc("5 0,12 * * *", func() {
+	// 每天 00:05 执行
+	_, err := c.AddFunc("5 0 * * *", func() {
 		slog.Info("⏰ 开始执行每日训练计划生成任务")
 
 		var familyIDs []uint
