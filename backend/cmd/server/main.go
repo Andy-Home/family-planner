@@ -15,9 +15,10 @@ import (
 
 	"family-planner/backend/internal/config"
 	"family-planner/backend/internal/model"
-	"family-planner/backend/internal/repository"
+	todorepository "family-planner/backend/internal/modules/todo/repository"
+	workoutrepository "family-planner/backend/internal/modules/workout/repository"
+	workoutservice "family-planner/backend/internal/modules/workout/service"
 	"family-planner/backend/internal/router"
-	"family-planner/backend/internal/service"
 	"family-planner/backend/internal/util"
 
 	"github.com/gin-gonic/gin"
@@ -244,12 +245,12 @@ func getenvInt(key string, def int) int {
 }
 
 func startTaskScheduler(db *gorm.DB) *cron.Cron {
-	todoRepo := repository.NewTodoRepo(db)
-	itemRepo := repository.NewTodoItemRepo(db)
-	workoutRepo := repository.NewWorkoutRepo(db)
-	workoutPlanRepo := repository.NewWorkoutPlanRepo(db)
+	todoRepo := todorepository.NewTodoRepo(db)
+	itemRepo := todorepository.NewTodoItemRepo(db)
+	workoutRepo := workoutrepository.NewWorkoutRepo(db)
+	workoutPlanRepo := workoutrepository.NewWorkoutPlanRepo(db)
 
-	planSyncSvc := service.NewWorkoutPlanSyncService(workoutPlanRepo, todoRepo, itemRepo, workoutRepo)
+	planSyncSvc := workoutservice.NewWorkoutPlanSyncService(workoutPlanRepo, todoRepo, itemRepo, workoutRepo)
 
 	c := cron.New()
 	// 每天 00:05 和 12:00 执行

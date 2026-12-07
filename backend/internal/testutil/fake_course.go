@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"family-planner/backend/internal/model"
-	"family-planner/backend/internal/service/contract"
+	"family-planner/backend/internal/shared/contract"
 )
 
 type FakeCourseRepo struct {
