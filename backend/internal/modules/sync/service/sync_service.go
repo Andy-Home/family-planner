@@ -38,82 +38,121 @@ func (s *SyncService) PullChanges(familyID uint, role string, since time.Time, l
 		HasMore:    false,
 	}
 
-	// 家长可拉取全部；孩子只能拉 Todo / 奖励相关
 	isParent := role == "parent" || role == "admin"
-
 	anyMore := false
 
+	// ============ 家长专属 ============
 	if isParent {
-		accs, _, accDel, more, err := s.repo.PullAccounts(familyID, since, limit)
+		accCreated, accUpdated, accDel, more, err := s.repo.PullAccounts(familyID, since, limit)
 		if err != nil {
 			return nil, err
 		}
-		resp.Changes["accounts"] = dto.EntityChanges{Created: toIfaceSlice(accs), Deleted: accDel}
+		resp.Changes["accounts"] = dto.EntityChanges{
+			Created: toIfaceSlice(accCreated),
+			Updated: toIfaceSlice(accUpdated),
+			Deleted: accDel,
+		}
 		anyMore = anyMore || more
 
-		cats, _, catDel, more, err := s.repo.PullCategories(familyID, since, limit)
+		catCreated, catUpdated, catDel, more, err := s.repo.PullCategories(familyID, since, limit)
 		if err != nil {
 			return nil, err
 		}
-		resp.Changes["categories"] = dto.EntityChanges{Created: toIfaceSlice(cats), Deleted: catDel}
+		resp.Changes["categories"] = dto.EntityChanges{
+			Created: toIfaceSlice(catCreated),
+			Updated: toIfaceSlice(catUpdated),
+			Deleted: catDel,
+		}
 		anyMore = anyMore || more
 
-		txns, _, txnDel, more, err := s.repo.PullTransactions(familyID, since, limit)
+		txnCreated, txnUpdated, txnDel, more, err := s.repo.PullTransactions(familyID, since, limit)
 		if err != nil {
 			return nil, err
 		}
-		resp.Changes["transactions"] = dto.EntityChanges{Created: toIfaceSlice(txns), Deleted: txnDel}
+		resp.Changes["transactions"] = dto.EntityChanges{
+			Created: toIfaceSlice(txnCreated),
+			Updated: toIfaceSlice(txnUpdated),
+			Deleted: txnDel,
+		}
 		anyMore = anyMore || more
 
-		tfs, _, tfDel, more, err := s.repo.PullTransfers(familyID, since, limit)
+		tfCreated, tfUpdated, tfDel, more, err := s.repo.PullTransfers(familyID, since, limit)
 		if err != nil {
 			return nil, err
 		}
-		resp.Changes["transfers"] = dto.EntityChanges{Created: toIfaceSlice(tfs), Deleted: tfDel}
+		resp.Changes["transfers"] = dto.EntityChanges{
+			Created: toIfaceSlice(tfCreated),
+			Updated: toIfaceSlice(tfUpdated),
+			Deleted: tfDel,
+		}
 		anyMore = anyMore || more
 
-		plans, _, planDel, more, err := s.repo.PullPlans(familyID, since, limit)
+		planCreated, planUpdated, planDel, more, err := s.repo.PullPlans(familyID, since, limit)
 		if err != nil {
 			return nil, err
 		}
-		resp.Changes["plans"] = dto.EntityChanges{Created: toIfaceSlice(plans), Deleted: planDel}
+		resp.Changes["plans"] = dto.EntityChanges{
+			Created: toIfaceSlice(planCreated),
+			Updated: toIfaceSlice(planUpdated),
+			Deleted: planDel,
+		}
 		anyMore = anyMore || more
 	}
 
-	// 双端共享
-	todos, _, todoDel, more, err := s.repo.PullTodos(familyID, since, limit)
+	// ============ 双端共享 ============
+	todoCreated, todoUpdated, todoDel, more, err := s.repo.PullTodos(familyID, since, limit)
 	if err != nil {
 		return nil, err
 	}
-	resp.Changes["todos"] = dto.EntityChanges{Created: toIfaceSlice(todos), Deleted: todoDel}
+	resp.Changes["todos"] = dto.EntityChanges{
+		Created: toIfaceSlice(todoCreated),
+		Updated: toIfaceSlice(todoUpdated),
+		Deleted: todoDel,
+	}
 	anyMore = anyMore || more
 
-	tags, _, tagDel, more, err := s.repo.PullTodoTags(familyID, since, limit)
+	tagCreated, tagUpdated, tagDel, more, err := s.repo.PullTodoTags(familyID, since, limit)
 	if err != nil {
 		return nil, err
 	}
-	resp.Changes["todo_tags"] = dto.EntityChanges{Created: toIfaceSlice(tags), Deleted: tagDel}
+	resp.Changes["todo_tags"] = dto.EntityChanges{
+		Created: toIfaceSlice(tagCreated),
+		Updated: toIfaceSlice(tagUpdated),
+		Deleted: tagDel,
+	}
 	anyMore = anyMore || more
 
-	todoCats, _, todoCatDel, more, err := s.repo.PullTodoCategories(familyID, since, limit)
+	todoCatCreated, todoCatUpdated, todoCatDel, more, err := s.repo.PullTodoCategories(familyID, since, limit)
 	if err != nil {
 		return nil, err
 	}
-	resp.Changes["todo_categories"] = dto.EntityChanges{Created: toIfaceSlice(todoCats), Deleted: todoCatDel}
+	resp.Changes["todo_categories"] = dto.EntityChanges{
+		Created: toIfaceSlice(todoCatCreated),
+		Updated: toIfaceSlice(todoCatUpdated),
+		Deleted: todoCatDel,
+	}
 	anyMore = anyMore || more
 
-	tpls, _, tplDel, more, err := s.repo.PullTodoTemplates(familyID, since, limit)
+	tplCreated, tplUpdated, tplDel, more, err := s.repo.PullTodoTemplates(familyID, since, limit)
 	if err != nil {
 		return nil, err
 	}
-	resp.Changes["todo_templates"] = dto.EntityChanges{Created: toIfaceSlice(tpls), Deleted: tplDel}
+	resp.Changes["todo_templates"] = dto.EntityChanges{
+		Created: toIfaceSlice(tplCreated),
+		Updated: toIfaceSlice(tplUpdated),
+		Deleted: tplDel,
+	}
 	anyMore = anyMore || more
 
-	credits, _, creditDel, more, err := s.repo.PullRewardCredits(familyID, since, limit)
+	creditCreated, creditUpdated, creditDel, more, err := s.repo.PullRewardCredits(familyID, since, limit)
 	if err != nil {
 		return nil, err
 	}
-	resp.Changes["reward_credits"] = dto.EntityChanges{Created: toIfaceSlice(credits), Deleted: creditDel}
+	resp.Changes["reward_credits"] = dto.EntityChanges{
+		Created: toIfaceSlice(creditCreated),
+		Updated: toIfaceSlice(creditUpdated),
+		Deleted: creditDel,
+	}
 	anyMore = anyMore || more
 
 	resp.HasMore = anyMore

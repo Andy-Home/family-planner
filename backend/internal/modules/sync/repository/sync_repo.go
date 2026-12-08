@@ -24,113 +24,327 @@ func (r *SyncRepo) Transaction(fn func(txRepo contract.SyncRepository) error) er
 	})
 }
 
-// ============ 通用：单实体拉取 ============
+// ============================================================
+// 通用辅助（显式类型，不用泛型）
+// ============================================================
 
-type pullResult[T any] struct {
-	Created []T
-	Updated []T
-	Deleted []string
-	HasMore bool
+type deletedRow struct {
+	ClientUUID string
 }
 
-// pullEntity 统一拉取逻辑
-// 返回：新建、更新、删除列表 + 是否还有更多
-func pullEntity[T any](db *gorm.DB, familyID uint, since time.Time, limit int) (pullResult[T], error) {
-	var res pullResult[T]
-
-	// 未删除的记录
-	var rows []T
-	err := db.Where("family_id = ? AND updated_at > ? AND deleted_at IS NULL", familyID, since).
-		Order("updated_at ASC").Limit(limit + 1).Find(&rows).Error
-	if err != nil {
-		return res, err
-	}
-
-	if len(rows) > limit {
-		res.HasMore = true
-		rows = rows[:limit]
-	}
-
-	// 区分 created / updated（用 created_at == updated_at 判断）
-	// 通过反射拿字段太麻烦，直接用 GORM 的行为：
-	// - 新建的记录：CreatedAt == UpdatedAt
-	// - 更新的记录：UpdatedAt > CreatedAt
-	// 这里不精确区分，全部放在 updated 里（客户端 upsert 就行），
-	// 但为了客户端体验，做一次简单区分
-	res.Updated = append(res.Updated, rows...)
-
-	// 已删除的记录（软删）
-	type deletedRow struct {
-		ClientUUID string
+func (r *SyncRepo) queryDeleted(tableModel interface{}, tableName string, familyID uint, since time.Time, limit int) ([]string, error) {
+	q := r.db.Unscoped().Model(tableModel).
+		Select("client_uuid").
+		Where("family_id = ? AND deleted_at IS NOT NULL", familyID)
+	if !since.IsZero() {
+		q = q.Where("updated_at > ?", since)
 	}
 	var deleted []deletedRow
-	err = db.Unscoped().Model(new(T)).
-		Select("client_uuid").
-		Where("family_id = ? AND updated_at > ? AND deleted_at IS NOT NULL", familyID, since).
-		Limit(limit).Find(&deleted).Error
-	if err != nil {
-		return res, err
+	if err := q.Limit(limit).Find(&deleted).Error; err != nil {
+		return nil, err
 	}
+	result := make([]string, 0, len(deleted))
 	for _, d := range deleted {
 		if d.ClientUUID != "" {
-			res.Deleted = append(res.Deleted, d.ClientUUID)
+			result = append(result, d.ClientUUID)
 		}
 	}
-
-	return res, nil
+	return result, nil
 }
+
+// ============================================================
+// Accounts
+// ============================================================
 
 func (r *SyncRepo) PullAccounts(familyID uint, since time.Time, limit int) ([]model.Account, []model.Account, []string, bool, error) {
-	res, err := pullEntity[model.Account](r.db, familyID, since, limit)
-	return res.Created, res.Updated, res.Deleted, res.HasMore, err
+	var rows []model.Account
+	q := r.db.Where("family_id = ? AND deleted_at IS NULL", familyID)
+	if !since.IsZero() {
+		q = q.Where("updated_at > ?", since)
+	}
+	if err := q.Order("updated_at ASC").Limit(limit + 1).Find(&rows).Error; err != nil {
+		return nil, nil, nil, false, err
+	}
+	hasMore := len(rows) > limit
+	if hasMore {
+		rows = rows[:limit]
+	}
+	var created, updated []model.Account
+	for _, row := range rows {
+		if row.UpdatedAt.Sub(row.CreatedAt) < 5*time.Second {
+			created = append(created, row)
+		} else {
+			updated = append(updated, row)
+		}
+	}
+	deleted, err := r.queryDeleted(&model.Account{}, "accounts", familyID, since, limit)
+	return created, updated, deleted, hasMore, err
 }
+
+// ============================================================
+// TransactionCategories
+// ============================================================
 
 func (r *SyncRepo) PullCategories(familyID uint, since time.Time, limit int) ([]model.TransactionCategory, []model.TransactionCategory, []string, bool, error) {
-	res, err := pullEntity[model.TransactionCategory](r.db, familyID, since, limit)
-	return res.Created, res.Updated, res.Deleted, res.HasMore, err
+	var rows []model.TransactionCategory
+	q := r.db.Where("family_id = ? AND deleted_at IS NULL", familyID)
+	if !since.IsZero() {
+		q = q.Where("updated_at > ?", since)
+	}
+	if err := q.Order("updated_at ASC").Limit(limit + 1).Find(&rows).Error; err != nil {
+		return nil, nil, nil, false, err
+	}
+	hasMore := len(rows) > limit
+	if hasMore {
+		rows = rows[:limit]
+	}
+	var created, updated []model.TransactionCategory
+	for _, row := range rows {
+		if row.UpdatedAt.Sub(row.CreatedAt) < 5*time.Second {
+			created = append(created, row)
+		} else {
+			updated = append(updated, row)
+		}
+	}
+	deleted, err := r.queryDeleted(&model.TransactionCategory{}, "categories", familyID, since, limit)
+	return created, updated, deleted, hasMore, err
 }
+
+// ============================================================
+// Transactions
+// ============================================================
 
 func (r *SyncRepo) PullTransactions(familyID uint, since time.Time, limit int) ([]model.Transaction, []model.Transaction, []string, bool, error) {
-	res, err := pullEntity[model.Transaction](r.db, familyID, since, limit)
-	return res.Created, res.Updated, res.Deleted, res.HasMore, err
+	var rows []model.Transaction
+	q := r.db.Where("family_id = ? AND deleted_at IS NULL", familyID)
+	if !since.IsZero() {
+		q = q.Where("updated_at > ?", since)
+	}
+	if err := q.Order("updated_at ASC").Limit(limit + 1).Find(&rows).Error; err != nil {
+		return nil, nil, nil, false, err
+	}
+	hasMore := len(rows) > limit
+	if hasMore {
+		rows = rows[:limit]
+	}
+	var created, updated []model.Transaction
+	for _, row := range rows {
+		if row.UpdatedAt.Sub(row.CreatedAt) < 5*time.Second {
+			created = append(created, row)
+		} else {
+			updated = append(updated, row)
+		}
+	}
+	deleted, err := r.queryDeleted(&model.Transaction{}, "transactions", familyID, since, limit)
+	return created, updated, deleted, hasMore, err
 }
+
+// ============================================================
+// Transfers
+// ============================================================
 
 func (r *SyncRepo) PullTransfers(familyID uint, since time.Time, limit int) ([]model.Transfer, []model.Transfer, []string, bool, error) {
-	res, err := pullEntity[model.Transfer](r.db, familyID, since, limit)
-	return res.Created, res.Updated, res.Deleted, res.HasMore, err
+	var rows []model.Transfer
+	q := r.db.Where("family_id = ? AND deleted_at IS NULL", familyID)
+	if !since.IsZero() {
+		q = q.Where("updated_at > ?", since)
+	}
+	if err := q.Order("updated_at ASC").Limit(limit + 1).Find(&rows).Error; err != nil {
+		return nil, nil, nil, false, err
+	}
+	hasMore := len(rows) > limit
+	if hasMore {
+		rows = rows[:limit]
+	}
+	var created, updated []model.Transfer
+	for _, row := range rows {
+		if row.UpdatedAt.Sub(row.CreatedAt) < 5*time.Second {
+			created = append(created, row)
+		} else {
+			updated = append(updated, row)
+		}
+	}
+	deleted, err := r.queryDeleted(&model.Transfer{}, "transfers", familyID, since, limit)
+	return created, updated, deleted, hasMore, err
 }
+
+// ============================================================
+// SavingsPlans
+// ============================================================
 
 func (r *SyncRepo) PullPlans(familyID uint, since time.Time, limit int) ([]model.SavingsPlan, []model.SavingsPlan, []string, bool, error) {
-	res, err := pullEntity[model.SavingsPlan](r.db, familyID, since, limit)
-	return res.Created, res.Updated, res.Deleted, res.HasMore, err
+	var rows []model.SavingsPlan
+	q := r.db.Where("family_id = ? AND deleted_at IS NULL", familyID)
+	if !since.IsZero() {
+		q = q.Where("updated_at > ?", since)
+	}
+	if err := q.Order("updated_at ASC").Limit(limit + 1).Find(&rows).Error; err != nil {
+		return nil, nil, nil, false, err
+	}
+	hasMore := len(rows) > limit
+	if hasMore {
+		rows = rows[:limit]
+	}
+	var created, updated []model.SavingsPlan
+	for _, row := range rows {
+		if row.UpdatedAt.Sub(row.CreatedAt) < 5*time.Second {
+			created = append(created, row)
+		} else {
+			updated = append(updated, row)
+		}
+	}
+	deleted, err := r.queryDeleted(&model.SavingsPlan{}, "savings_plans", familyID, since, limit)
+	return created, updated, deleted, hasMore, err
 }
+
+// ============================================================
+// Todos
+// ============================================================
 
 func (r *SyncRepo) PullTodos(familyID uint, since time.Time, limit int) ([]model.Todo, []model.Todo, []string, bool, error) {
-	res, err := pullEntity[model.Todo](r.db, familyID, since, limit)
-	return res.Created, res.Updated, res.Deleted, res.HasMore, err
+	var rows []model.Todo
+	q := r.db.Where("family_id = ? AND deleted_at IS NULL", familyID)
+	if !since.IsZero() {
+		q = q.Where("updated_at > ?", since)
+	}
+	if err := q.Order("updated_at ASC").Limit(limit + 1).Find(&rows).Error; err != nil {
+		return nil, nil, nil, false, err
+	}
+	hasMore := len(rows) > limit
+	if hasMore {
+		rows = rows[:limit]
+	}
+	var created, updated []model.Todo
+	for _, row := range rows {
+		if row.UpdatedAt.Sub(row.CreatedAt) < 5*time.Second {
+			created = append(created, row)
+		} else {
+			updated = append(updated, row)
+		}
+	}
+	deleted, err := r.queryDeleted(&model.Todo{}, "todos", familyID, since, limit)
+	return created, updated, deleted, hasMore, err
 }
+
+// ============================================================
+// TodoTags
+// ============================================================
 
 func (r *SyncRepo) PullTodoTags(familyID uint, since time.Time, limit int) ([]model.TodoTag, []model.TodoTag, []string, bool, error) {
-	res, err := pullEntity[model.TodoTag](r.db, familyID, since, limit)
-	return res.Created, res.Updated, res.Deleted, res.HasMore, err
+	var rows []model.TodoTag
+	q := r.db.Where("family_id = ? AND deleted_at IS NULL", familyID)
+	if !since.IsZero() {
+		q = q.Where("updated_at > ?", since)
+	}
+	if err := q.Order("updated_at ASC").Limit(limit + 1).Find(&rows).Error; err != nil {
+		return nil, nil, nil, false, err
+	}
+	hasMore := len(rows) > limit
+	if hasMore {
+		rows = rows[:limit]
+	}
+	var created, updated []model.TodoTag
+	for _, row := range rows {
+		if row.UpdatedAt.Sub(row.CreatedAt) < 5*time.Second {
+			created = append(created, row)
+		} else {
+			updated = append(updated, row)
+		}
+	}
+	deleted, err := r.queryDeleted(&model.TodoTag{}, "todo_tags", familyID, since, limit)
+	return created, updated, deleted, hasMore, err
 }
+
+// ============================================================
+// TodoCategories
+// ============================================================
 
 func (r *SyncRepo) PullTodoCategories(familyID uint, since time.Time, limit int) ([]model.TodoCategory, []model.TodoCategory, []string, bool, error) {
-	res, err := pullEntity[model.TodoCategory](r.db, familyID, since, limit)
-	return res.Created, res.Updated, res.Deleted, res.HasMore, err
+	var rows []model.TodoCategory
+	q := r.db.Where("family_id = ? AND deleted_at IS NULL", familyID)
+	if !since.IsZero() {
+		q = q.Where("updated_at > ?", since)
+	}
+	if err := q.Order("updated_at ASC").Limit(limit + 1).Find(&rows).Error; err != nil {
+		return nil, nil, nil, false, err
+	}
+	hasMore := len(rows) > limit
+	if hasMore {
+		rows = rows[:limit]
+	}
+	var created, updated []model.TodoCategory
+	for _, row := range rows {
+		if row.UpdatedAt.Sub(row.CreatedAt) < 5*time.Second {
+			created = append(created, row)
+		} else {
+			updated = append(updated, row)
+		}
+	}
+	deleted, err := r.queryDeleted(&model.TodoCategory{}, "todo_categories", familyID, since, limit)
+	return created, updated, deleted, hasMore, err
 }
+
+// ============================================================
+// TodoTemplates
+// ============================================================
 
 func (r *SyncRepo) PullTodoTemplates(familyID uint, since time.Time, limit int) ([]model.TodoTemplate, []model.TodoTemplate, []string, bool, error) {
-	res, err := pullEntity[model.TodoTemplate](r.db, familyID, since, limit)
-	return res.Created, res.Updated, res.Deleted, res.HasMore, err
+	var rows []model.TodoTemplate
+	q := r.db.Where("family_id = ? AND deleted_at IS NULL", familyID)
+	if !since.IsZero() {
+		q = q.Where("updated_at > ?", since)
+	}
+	if err := q.Order("updated_at ASC").Limit(limit + 1).Find(&rows).Error; err != nil {
+		return nil, nil, nil, false, err
+	}
+	hasMore := len(rows) > limit
+	if hasMore {
+		rows = rows[:limit]
+	}
+	var created, updated []model.TodoTemplate
+	for _, row := range rows {
+		if row.UpdatedAt.Sub(row.CreatedAt) < 5*time.Second {
+			created = append(created, row)
+		} else {
+			updated = append(updated, row)
+		}
+	}
+	deleted, err := r.queryDeleted(&model.TodoTemplate{}, "todo_templates", familyID, since, limit)
+	return created, updated, deleted, hasMore, err
 }
+
+// ============================================================
+// RewardCredits
+// ============================================================
 
 func (r *SyncRepo) PullRewardCredits(familyID uint, since time.Time, limit int) ([]model.RewardCredit, []model.RewardCredit, []string, bool, error) {
-	res, err := pullEntity[model.RewardCredit](r.db, familyID, since, limit)
-	return res.Created, res.Updated, res.Deleted, res.HasMore, err
+	var rows []model.RewardCredit
+	q := r.db.Where("family_id = ? AND deleted_at IS NULL", familyID)
+	if !since.IsZero() {
+		q = q.Where("updated_at > ?", since)
+	}
+	if err := q.Order("updated_at ASC").Limit(limit + 1).Find(&rows).Error; err != nil {
+		return nil, nil, nil, false, err
+	}
+	hasMore := len(rows) > limit
+	if hasMore {
+		rows = rows[:limit]
+	}
+	var created, updated []model.RewardCredit
+	for _, row := range rows {
+		if row.UpdatedAt.Sub(row.CreatedAt) < 5*time.Second {
+			created = append(created, row)
+		} else {
+			updated = append(updated, row)
+		}
+	}
+	deleted, err := r.queryDeleted(&model.RewardCredit{}, "reward_credits", familyID, since, limit)
+	return created, updated, deleted, hasMore, err
 }
 
-// ============ 按 ClientUUID 查找 ============
+// ============================================================
+// 按 ClientUUID 查找 / 写入（不变）
+// ============================================================
 
 func (r *SyncRepo) FindTransactionByClientUUID(familyID uint, clientUUID string) (*model.Transaction, error) {
 	var tx model.Transaction
@@ -149,8 +363,6 @@ func (r *SyncRepo) FindTodoByClientUUID(familyID uint, clientUUID string) (*mode
 	}
 	return &t, err
 }
-
-// ============ 写入 ============
 
 func (r *SyncRepo) CreateTransaction(tx *model.Transaction) error { return r.db.Create(tx).Error }
 func (r *SyncRepo) UpdateTransaction(tx *model.Transaction) error { return r.db.Save(tx).Error }

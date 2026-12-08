@@ -65,6 +65,7 @@ type TodoCategory struct {
 // TodoTemplate 重复任务模板
 type TodoTemplate struct {
 	gorm.Model
+	ClientUUID          string `gorm:"type:varchar(36);index;default:''" json:"ClientUUID"`
 	FamilyID            uint   `gorm:"index;not null"`
 	CreatorID           uint   `gorm:"index;not null"`
 	AssigneeID          uint   `gorm:"index;not null"`

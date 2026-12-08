@@ -6,6 +6,7 @@ import (
 	"family-planner/backend/internal/model"
 
 	"github.com/google/uuid"
+	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
 )
 
@@ -46,7 +47,10 @@ func main() {
 }
 
 func initDB() *gorm.DB {
-	// 复用你现有 backend 的 DB 初始化逻辑
-	// 或者直接读环境变量 + gorm.Open
-	panic("请替换为你的 DB 初始化代码")
+	dsn := "family_user:root123456@tcp(127.0.0.1:3307)/family_planner?charset=utf8mb4&parseTime=True&loc=Local"
+	db, err := gorm.Open(mysql.Open(dsn), &gorm.Config{})
+	if err != nil {
+		log.Fatal("DB连接失败:", err)
+	}
+	return db
 }
