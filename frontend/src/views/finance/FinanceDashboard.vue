@@ -221,10 +221,6 @@ const selectedAccountId = ref<number>(0)
 const showSettings = ref(false)
 const categories = ref<Category[]>([])
 
-const accountViewRef = ref()
-const planViewRef = ref()
-const allTxViewRef = ref()
-
 // 弹窗状态
 const showAccountModal = ref(false)
 const editingAccount = ref<any>(null)
