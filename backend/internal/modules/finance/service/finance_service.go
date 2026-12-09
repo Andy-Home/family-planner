@@ -305,6 +305,63 @@ func (s *FinanceService) deductFunds(txRepo contract.FinanceRepository, acc *mod
 	return txRepo.UpdateAccount(acc)
 }
 
+func (s *FinanceService) UpdateTransaction(familyID, userID, id uint, req dto.UpdateTransactionReq) error {
+	return s.repo.Transaction(func(txRepo contract.FinanceRepository) error {
+		// 1. 查现有交易
+		record, err := txRepo.FindTransactionByID(familyID, id)
+		if err != nil {
+			return errors.New("交易不存在")
+		}
+		if record.IsReversed {
+			return errors.New("该交易已作废，无法修改")
+		}
+
+		// 2. 查账户
+		acc, err := txRepo.FindAccountByID(familyID, record.AccountID)
+		if err != nil {
+			return errors.New("账户不存在")
+		}
+
+		// 3. 计算金额差异
+		diff := req.Amount - record.Amount
+
+		if diff != 0 {
+			if record.Type == "income" {
+				// 收入改金额：直接调整余额
+				acc.Balance += diff
+				acc.UnallocatedBalance += diff
+				if err := txRepo.UpdateAccount(acc); err != nil {
+					return err
+				}
+			} else {
+				// 支出改金额：复杂——需要回退旧金额、扣新金额
+				// 简化处理：先把旧金额加回去，再扣新金额
+				if err := s.restoreFunds(txRepo, acc, record.Amount); err != nil {
+					return err
+				}
+				if err := s.deductFunds(txRepo, acc, req.Amount, record.ID); err != nil {
+					return err
+				}
+			}
+		}
+
+		// 4. 更新交易字段
+		record.CategoryID = req.CategoryID
+		record.Amount = req.Amount
+		record.Date = req.Date
+		record.Note = req.Note
+		record.UpdaterID = userID
+		return txRepo.UpdateTransaction(record)
+	})
+}
+
+// restoreFunds 回退资金（删除交易时也用这个逻辑）
+func (s *FinanceService) restoreFunds(txRepo contract.FinanceRepository, acc *model.Account, amount int64) error {
+	acc.Balance += amount
+	acc.UnallocatedBalance += amount
+	return txRepo.UpdateAccount(acc)
+}
+
 // ============ 转账 ============
 
 func (s *FinanceService) CreateTransfer(familyID, userID uint, req dto.CreateTransferReq) error {

@@ -65,5 +65,9 @@ test-unit:
 test-integration:
 	cd backend && RUN_INTEGRATION_TESTS=1 go test ./internal/integration/repository/... -tags=integration -v -timeout 300s
 
+# 只跑playwright测试
+test-playwright:
+	cd frontend && pnpm exec playwright test
+
 # 全量测试（先单元后集成）
-test-all: test-unit test-integration
+test-all: test-unit test-integration test-playwright

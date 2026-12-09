@@ -359,6 +359,7 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 
 				financeGroup.GET("/transactions", financeHandler.ListTransactions)
 				financeGroup.POST("/transactions", financeHandler.CreateTransaction)
+				financeGroup.PUT("/transactions/:id", financeHandler.UpdateTransaction)
 				financeGroup.DELETE("/transactions/:id", financeHandler.DeleteTransaction)
 
 				financeGroup.POST("/transfers", financeHandler.CreateTransfer)

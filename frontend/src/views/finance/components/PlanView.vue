@@ -73,8 +73,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, watch } from 'vue'
 import { listPlans } from '@/api/finance'
+import { useFinanceStore } from '@/stores/finance'
+const financeStore = useFinanceStore()
 
 const emit = defineEmits<{
   (e: 'open-plan-modal', plan?: any): void
@@ -92,4 +94,12 @@ onMounted(loadPlans)
 
 // 对外暴露刷新方法，父组件可以调用
 defineExpose({ loadPlans })
+
+// 监听版本号，自动刷新
+watch(
+  () => financeStore.transactionsVersion,
+  () => {
+    loadPlans()
+  },
+)
 </script>

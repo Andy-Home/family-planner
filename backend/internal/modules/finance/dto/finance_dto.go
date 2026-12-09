@@ -98,3 +98,10 @@ type UpdatePlanReq struct {
 	TargetAmount int64  `json:"TargetAmount"`
 	Priority     int    `json:"Priority"`
 }
+
+type UpdateTransactionReq struct {
+	CategoryID uint      `json:"CategoryID" binding:"required"`
+	Amount     int64     `json:"Amount" binding:"required,gt=0"`
+	Date       time.Time `json:"Date" binding:"required"`
+	Note       string    `json:"Note"`
+}

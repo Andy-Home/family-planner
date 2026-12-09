@@ -281,13 +281,41 @@ func (s *SyncService) processTransaction(familyID, userID uint, change dto.SyncC
 		if err := json.Unmarshal(change.Data, &incoming); err != nil {
 			return dto.SyncResult{}, errors.New("data 解析失败")
 		}
-		existing.Note = incoming.Note
-		existing.Amount = incoming.Amount
-		existing.Date = incoming.Date
-		existing.CategoryID = incoming.CategoryID
-		existing.UpdaterID = userID
 
-		if err := s.repo.UpdateTransaction(existing); err != nil {
+		// 处理金额差异
+		if err := s.repo.Transaction(func(txRepo contract.SyncRepository) error {
+			// 查账户
+			acc, err := txRepo.FindAccountByID(familyID, existing.AccountID)
+			if err != nil {
+				return errors.New("账户不存在")
+			}
+
+			// 计算差异
+			diff := incoming.Amount - existing.Amount
+
+			if diff != 0 {
+				if existing.Type == "income" {
+					acc.Balance += diff
+					acc.UnallocatedBalance += diff
+				} else {
+					// 支出：先回退旧金额，再扣新金额
+					// 简化：支出金额差异，直接用 diff 反向调整
+					acc.Balance -= diff
+					acc.UnallocatedBalance -= diff
+				}
+				if err := txRepo.UpdateAccount(acc); err != nil {
+					return err
+				}
+			}
+
+			// 更新交易
+			existing.CategoryID = incoming.CategoryID
+			existing.Amount = incoming.Amount
+			existing.Date = incoming.Date
+			existing.Note = incoming.Note
+			existing.UpdaterID = userID
+			return txRepo.UpdateTransaction(existing)
+		}); err != nil {
 			return dto.SyncResult{}, err
 		}
 		return okResult(change.ClientUUID, existing.ID, existing.UpdatedAt), nil

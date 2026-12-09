@@ -172,7 +172,8 @@
       :type="transactionType"
       :categories="categories"
       :default-account-id="selectedAccountId"
-      @success="onDataChanged"
+      :transaction-data="editingTransaction"
+      @success="handleTxSuccess"
     />
 
     <TransferModal v-model="showTransferModal" @success="onDataChanged" />
@@ -188,7 +189,12 @@
 
     <!-- 抽屉与分类弹窗 -->
     <CategoryManager v-model="showCategoryModal" @success="loadCategories" />
-    <TransactionDetailDrawer v-model="showTxDetail" :tx="activeTx" @delete="onDataChanged" />
+    <TransactionDetailDrawer
+      v-model="showTxDetail"
+      :tx="activeTx"
+      @delete="handleDeleteTx"
+      @edit="handleEditTx"
+    />
   </div>
 </template>
 
@@ -198,7 +204,8 @@ import { useFinanceStore } from '@/stores/finance'
 import AccountView from './components/AccountView.vue'
 import PlanView from './components/PlanView.vue'
 import AllTransactionsView from './components/AllTransactionsView.vue'
-import { listCategories, type Category } from '@/api/finance'
+import { listCategories, deleteTransaction, type Category } from '@/api/finance'
+import { toast } from '@/composables/useToast'
 import AccountModal from './components/modals/AccountModal.vue'
 import TransactionModal from './components/modals/TransactionModal.vue'
 import TransferModal from './components/modals/TransferModal.vue'
@@ -214,7 +221,6 @@ const selectedAccountId = ref<number>(0)
 const showSettings = ref(false)
 const categories = ref<Category[]>([])
 
-// 引用子组件（用于刷新）
 const accountViewRef = ref()
 const planViewRef = ref()
 const allTxViewRef = ref()
@@ -225,6 +231,7 @@ const editingAccount = ref<any>(null)
 
 const showTransactionModal = ref(false)
 const transactionType = ref<'income' | 'expense'>('income')
+const editingTransaction = ref<any>(null) // ⭐ 新增：编辑中的交易
 
 const showTransferModal = ref(false)
 
@@ -279,7 +286,9 @@ const openAccountModal = (acc?: any) => {
   showAccountModal.value = true
 }
 
+// ⭐ 修改：新建交易时清空 editingTransaction
 const openTxModal = (type: 'income' | 'expense') => {
+  editingTransaction.value = null
   transactionType.value = type
   showTransactionModal.value = true
 }
@@ -300,14 +309,40 @@ const openTxDetail = (tx: any) => {
   showTxDetail.value = true
 }
 
+// ⭐ 新增：删除交易
+const handleDeleteTx = async (tx: any) => {
+  if (!tx?.ID) return
+  if (!confirm(`确定删除「${tx.Note || '这笔交易'}」吗？删除后资金会回退。`)) return
+
+  try {
+    await deleteTransaction(tx.ID)
+    toast.success('已删除')
+    showTxDetail.value = false
+    await onDataChanged()
+  } catch (e: any) {
+    toast.error(e.message || '删除失败')
+  }
+}
+
+// ⭐ 新增：编辑交易
+const handleEditTx = (tx: any) => {
+  if (!tx?.ID) return
+  editingTransaction.value = tx
+  transactionType.value = tx.Type
+  showTxDetail.value = false
+  showTransactionModal.value = true
+}
+
+// ⭐ 新增：交易弹窗成功后的回调（区分新建/编辑）
+const handleTxSuccess = async () => {
+  editingTransaction.value = null
+  await onDataChanged()
+}
+
 // 核心：所有弹窗成功后，统一刷新数据
 const onDataChanged = async () => {
   await financeStore.loadAccounts()
   financeStore.bumpTransactions()
-  if (selectedView.value === 'account' && accountViewRef.value) accountViewRef.value.loadData()
-  if (selectedView.value === 'plans' && planViewRef.value) planViewRef.value.loadPlans()
-  if (selectedView.value === 'all-transactions' && allTxViewRef.value)
-    allTxViewRef.value.loadTransactions()
 }
 
 onMounted(async () => {

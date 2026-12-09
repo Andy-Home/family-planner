@@ -80,6 +80,13 @@ export interface CreateTransactionPayload {
   Note?: string
 }
 
+export interface UpdateTransactionPayload {
+  CategoryID: number
+  Amount: number
+  Date: string
+  Note: string
+}
+
 export interface Transfer {
   ID: number
   FromAccountID: number
@@ -151,6 +158,8 @@ export const listTransactions = (accountId?: number) =>
   })
 export const createTransaction = (data: CreateTransactionPayload) =>
   api.post('/finance/transactions', data)
+export const updateTransaction = (id: number, data: UpdateTransactionPayload) =>
+  api.put(`/finance/transactions/${id}`, data)
 export const deleteTransaction = (id: number) => api.delete(`/finance/transactions/${id}`)
 
 export const createTransfer = (data: CreateTransferPayload) => api.post('/finance/transfers', data)

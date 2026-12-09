@@ -82,6 +82,22 @@ func (h *FinanceHandler) ListTransactions(c *gin.Context) {
 	util.Success(c, list)
 }
 
+func (h *FinanceHandler) UpdateTransaction(c *gin.Context) {
+	familyID := c.GetUint("family_id")
+	userID := c.GetUint("user_id")
+	id, _ := strconv.Atoi(c.Param("id"))
+	var req dto.UpdateTransactionReq
+	if err := c.ShouldBindJSON(&req); err != nil {
+		util.Error(c, http.StatusBadRequest, err.Error())
+		return
+	}
+	if err := h.svc.UpdateTransaction(familyID, userID, uint(id), req); err != nil {
+		util.Error(c, http.StatusBadRequest, err.Error())
+		return
+	}
+	util.SuccessMsg(c, "修改成功")
+}
+
 // ============ 转账 ============
 func (h *FinanceHandler) CreateTransfer(c *gin.Context) {
 	familyID := c.GetUint("family_id")
