@@ -39,20 +39,33 @@ test('家庭账本完整流程：新建账户 -> 记收入 -> 记支出', async 
   await expect(page.getByRole('main')).toContainText(`¥${initialBalance.toFixed(2)}`)
 
   // ===== 3. 记收入 =====
+  // ===== 3. 记收入 =====
   await page.getByRole('button', { name: '📥 记收入' }).click()
 
   const incomeDialog = page.getByRole('dialog')
   await expect(incomeDialog).toBeVisible()
 
-  // ⭐ 关键：选择收入分类（工资）
-  // ⚠️ 这里假设分类下拉是 dialog 里的最后一个 combobox（如果有多个）
-  //    如果 TransactionModal 结构不同，请调整 nth 索引或改用 label
+  // 获取收入分类下拉框
   const incomeCategorySelect = incomeDialog.getByRole('combobox').last()
-  // 先等分类选项渲染出来
-  await expect(incomeCategorySelect.locator('option', { hasText: '工资' })).toHaveCount(1, {
-    timeout: 10000,
+
+  await expect(incomeCategorySelect).toBeVisible()
+
+  // 根据分类名称查找实际 option
+  const salaryOption = incomeCategorySelect.locator('option').filter({
+    hasText: '工资',
   })
-  await incomeCategorySelect.selectOption({ label: '工资' })
+
+  await expect(salaryOption).toHaveCount(1)
+
+  // 获取分类 ID
+  const salaryCategoryId = await salaryOption.getAttribute('value')
+
+  if (!salaryCategoryId || salaryCategoryId === '0') {
+    throw new Error('工资分类 ID 无效')
+  }
+
+  // 选择工资分类
+  await incomeCategorySelect.selectOption(salaryCategoryId)
 
   // 填金额
   await incomeDialog.getByRole('spinbutton').fill(String(incomeAmount))
@@ -73,10 +86,22 @@ test('家庭账本完整流程：新建账户 -> 记收入 -> 记支出', async 
 
   // ⭐ 选择支出分类（餐饮）
   const expenseCategorySelect = expenseDialog.getByRole('combobox').last()
-  await expect(expenseCategorySelect.locator('option', { hasText: '餐饮' })).toHaveCount(1, {
-    timeout: 10000,
+
+  await expect(expenseCategorySelect).toBeVisible()
+
+  const diningOption = expenseCategorySelect.locator('option').filter({
+    hasText: '餐饮',
   })
-  await expenseCategorySelect.selectOption({ label: '餐饮' })
+
+  await expect(diningOption).toHaveCount(1)
+
+  const diningCategoryId = await diningOption.getAttribute('value')
+
+  if (!diningCategoryId || diningCategoryId === '0') {
+    throw new Error('餐饮分类 ID 无效')
+  }
+
+  await expenseCategorySelect.selectOption(diningCategoryId)
 
   await expenseDialog.getByRole('spinbutton').fill(String(expenseAmount))
   await expenseDialog.getByRole('button', { name: '确认' }).click()
