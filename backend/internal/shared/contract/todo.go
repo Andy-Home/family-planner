@@ -2,6 +2,7 @@ package contract
 
 import (
 	"family-planner/backend/internal/model"
+	"time"
 
 	"gorm.io/gorm"
 )
@@ -46,6 +47,7 @@ type TodoRepository interface {
 	ResetPointsAwarded(id uint) error
 	HasPendingInstance(familyID, templateID, excludeID uint) (bool, error)
 	DeletePendingByTemplate(familyID, templateID, excludeID uint) error
+	BatchPostpone(familyID uint, before, target time.Time, childUserID uint) (int64, error)
 
 	CreateTemplate(tpl *model.TodoTemplate) error
 	ListTemplates(familyID uint) ([]model.TodoTemplate, error)

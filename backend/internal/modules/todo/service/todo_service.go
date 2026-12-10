@@ -321,6 +321,10 @@ func (s *TodoService) UpdateTodo(familyID, currentUserID, id uint, req dto.Updat
 	return nil
 }
 
+func (s *TodoService) BatchPostpone(familyID uint, req dto.BatchPostponeTodosReq) (int64, error) {
+	return s.repo.BatchPostpone(familyID, req.BeforeDate, req.TargetDate, req.ChildUserID)
+}
+
 func (s *TodoService) syncToTemplateByReflect(familyID, templateID uint, req dto.UpdateTodoReq) error {
 	tpl, err := s.repo.FindTemplateByID(familyID, templateID)
 	if err != nil {

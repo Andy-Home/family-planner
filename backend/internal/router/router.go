@@ -240,6 +240,7 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 				todos.PATCH("/:id/unabandon", middleware.RequirePermission(util.PermTodoWrite), todoHandler.UnabandonTodo)
 				todos.PATCH("/:id/items/:itemId/toggle", todoHandler.ToggleItem)
 				todos.GET("/:id/complete-preview", todoHandler.WorkoutCompletePreview)
+				todos.POST("/batch-postpone", middleware.RequirePermission(util.PermTodoWrite), todoHandler.BatchPostpone)
 			}
 
 			pendings := authed.Group("/pending-consumptions")

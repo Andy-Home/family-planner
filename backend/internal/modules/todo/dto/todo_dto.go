@@ -65,6 +65,14 @@ type UpdateItemReq struct {
 	Metadata string `json:"Metadata"`
 }
 
+type BatchPostponeTodosReq struct {
+	// 把 dueDate < BeforeDate 的任务顺延到 TargetDate
+	BeforeDate time.Time `json:"BeforeDate" binding:"required"`
+	TargetDate time.Time `json:"TargetDate" binding:"required"`
+	// 可选：只顺延某个孩子，不传表示全部
+	ChildUserID uint `json:"ChildUserID,omitempty"`
+}
+
 // ============ 模板 ============
 
 type CreateTemplateReq struct {

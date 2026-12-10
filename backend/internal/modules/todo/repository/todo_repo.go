@@ -2,6 +2,7 @@ package repository
 
 import (
 	"errors"
+	"time"
 
 	"family-planner/backend/internal/model"
 	"family-planner/backend/internal/shared/contract"
@@ -282,6 +283,18 @@ func (r *TodoRepo) DeletePendingByTemplate(familyID, templateID, excludeID uint)
 	return r.db.Where("family_id = ? AND template_id = ? AND completed = ? AND abandoned = ? AND id <> ?",
 		familyID, templateID, false, false, excludeID).
 		Delete(&model.Todo{}).Error
+}
+
+func (r *TodoRepo) BatchPostpone(familyID uint, before, target time.Time, childUserID uint) (int64, error) {
+	q := r.db.Model(&model.Todo{}).
+		Where("family_id = ? AND deleted_at IS NULL AND completed = ? AND abandoned = ?",
+			familyID, false, false).
+		Where("due_date IS NOT NULL AND due_date < ?", before)
+	if childUserID > 0 {
+		q = q.Where("assignee_id = ?", childUserID)
+	}
+	result := q.Update("due_date", target)
+	return result.RowsAffected, result.Error
 }
 
 // ============ 模板 ============

@@ -2,6 +2,7 @@ package testutil
 
 import (
 	"errors"
+	"time"
 
 	"family-planner/backend/internal/model"
 	"family-planner/backend/internal/shared/contract"
@@ -103,6 +104,11 @@ func (f *FakeTodoRepo) ReplaceTags(todoID uint, tagIDs []uint) error { return ni
 func (f *FakeTodoRepo) DeleteTodo(familyID, id uint) error {
 	delete(f.Todos, id)
 	return nil
+}
+
+func (f *FakeTodoRepo) BatchPostpone(familyID uint, before, target time.Time, childUserID uint) (int64, error) {
+
+	return 0, nil
 }
 
 func (f *FakeTodoRepo) MarkPointsAwarded(id uint) error { return nil }

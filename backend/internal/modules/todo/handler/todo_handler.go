@@ -216,6 +216,21 @@ func (h *TodoHandler) UpdateTodo(c *gin.Context) {
 	util.SuccessMsg(c, "更新成功")
 }
 
+func (h *TodoHandler) BatchPostpone(c *gin.Context) {
+	familyID := c.GetUint("family_id")
+	var req dto.BatchPostponeTodosReq
+	if err := c.ShouldBindJSON(&req); err != nil {
+		util.Error(c, http.StatusBadRequest, err.Error())
+		return
+	}
+	count, err := h.svc.BatchPostpone(familyID, req)
+	if err != nil {
+		util.Error(c, http.StatusInternalServerError, err.Error())
+		return
+	}
+	util.Success(c, gin.H{"Updated": count})
+}
+
 func (h *TodoHandler) DeleteTodo(c *gin.Context) {
 	familyID := c.GetUint("family_id")
 	userID := c.GetUint("user_id")
