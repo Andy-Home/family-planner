@@ -7,46 +7,48 @@ export function usePetAnimation() {
   const currentStep = ref(0)
   const currentImage = ref('')
 
-  // ⬇️ 必须改为 setTimeout，因为每次间隔可能不同
   let frameTimer: ReturnType<typeof setTimeout> | null = null
   let actionTimer: ReturnType<typeof setTimeout> | null = null
   let configs: Record<PetAction, PetActionConfig> | null = null
+
+  /**
+   * ⭐ actionToken：每次 playAction 递增
+   * 旧的递归链看到 token 不匹配就自动退出——避免“快速切换时旧链还在跑”
+   */
+  let actionToken = 0
 
   const loadConfigs = () => {
     if (!configs) configs = getPetActionsConfig()
     return configs
   }
 
-  // 核心：递归调度下一帧
-  const scheduleNextFrame = (cfg: PetActionConfig) => {
+  const scheduleNextFrame = (cfg: PetActionConfig, token: number) => {
+    // ⭐ 过期调用，直接退出
+    if (token !== actionToken) return
+
     const seq = cfg.sequence || cfg.frames.map((_, i) => i)
 
-    // 如果当前序列已经播完
     if (currentStep.value >= seq.length) {
       if (cfg.loop) {
-        currentStep.value = 0 // 从头循环
+        currentStep.value = 0
       } else {
-        currentStep.value = seq.length - 1 // 非循环，停在最后一帧
-        return // 不再往下调度
+        currentStep.value = seq.length - 1
+        return
       }
     }
 
-    // 1. 更新当前图片
     const frameIndex = seq[currentStep.value]
     currentImage.value = cfg.frames[frameIndex] || cfg.frames[0]
 
-    // 2. 计算当前帧的停留时间
     let delay = cfg.frameSpeed
     if (cfg.frameSpeedOverrides && cfg.frameSpeedOverrides[frameIndex] !== undefined) {
       delay = cfg.frameSpeedOverrides[frameIndex]
     }
 
-    // 3. 步进索引
     currentStep.value++
 
-    // 4. 如果还需要继续（或者刚循环完），调度下一步
     if (cfg.loop || currentStep.value < seq.length) {
-      frameTimer = setTimeout(() => scheduleNextFrame(cfg), delay)
+      frameTimer = setTimeout(() => scheduleNextFrame(cfg, token), delay)
     }
   }
 
@@ -54,33 +56,27 @@ export function usePetAnimation() {
     const cfg = loadConfigs()[action]
     if (!cfg) return
 
-    // 清理旧定时器
     if (frameTimer) clearTimeout(frameTimer)
     if (actionTimer) clearTimeout(actionTimer)
 
-    // 设置新状态
+    // ⭐ 递增 token，让旧链失效
+    actionToken++
+    const myToken = actionToken
+
     currentAction.value = action
     currentStep.value = 0
 
-    // 启动动画调度
-    scheduleNextFrame(cfg)
+    scheduleNextFrame(cfg, myToken)
 
-    // 启动总时长限制（到点回 idle）
     if (cfg.duration) {
-      actionTimer = setTimeout(() => {
-        stopAction()
-      }, cfg.duration)
+      actionTimer = setTimeout(() => stopAction(), cfg.duration)
     } else if (!cfg.loop) {
       const seq = cfg.sequence || cfg.frames.map((_, i) => i)
       let totalTime = 0
       seq.forEach((frameIndex) => {
         totalTime += cfg.frameSpeedOverrides?.[frameIndex] ?? cfg.frameSpeed
       })
-
-      // 延迟 totalTime 后切回 idle
-      actionTimer = setTimeout(() => {
-        stopAction()
-      }, totalTime)
+      actionTimer = setTimeout(() => stopAction(), totalTime)
     }
   }
 
@@ -103,6 +99,7 @@ export function usePetAnimation() {
   onUnmounted(() => {
     if (frameTimer) clearTimeout(frameTimer)
     if (actionTimer) clearTimeout(actionTimer)
+    actionToken++ // ⭐ 卸载时也让所有链失效
   })
 
   return {

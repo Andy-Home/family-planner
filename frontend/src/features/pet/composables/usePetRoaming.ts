@@ -13,21 +13,18 @@ export function usePetRoaming(
   let roamTimer: ReturnType<typeof setTimeout> | null = null
   let animationFrameId: number | null = null
 
-  // 停止行走
   const stopWalking = () => {
     isRoaming.value = false
     if (animationFrameId) cancelAnimationFrame(animationFrameId)
-    onWalkEnd() // 通知外部动画结束
+    onWalkEnd()
   }
 
-  // 开始一段随机行走
   const startRandomWalk = () => {
     if (isRoaming.value) return
     isRoaming.value = true
-    onWalkStart() // 通知外部播放 walk 动画
+    onWalkStart()
 
     const current = getCurrentPos()
-    // 随机生成目标点（在屏幕安全范围内）
     const padding = 50
     const targetX = Math.max(
       padding,
@@ -38,11 +35,17 @@ export function usePetRoaming(
       Math.min(window.innerHeight - petSize.height - padding, Math.random() * window.innerHeight),
     )
 
-    // 判断朝向
     facing.value = targetX > current.x ? 'right' : 'left'
 
-    // 移动速度（像素/毫秒），控制走路快慢
+    // ⭐ 欧几里得距离 + 统一速度
+    const dx = targetX - current.x
+    const dy = targetY - current.y
+    const distance = Math.sqrt(dx * dx + dy * dy)
+
+    // 速度：像素/毫秒——慢速闲逛
     const speed = 0.08
+    const duration = distance / speed
+
     const startTime = performance.now()
     const startX = current.x
     const startY = current.y
@@ -51,12 +54,11 @@ export function usePetRoaming(
       if (!isRoaming.value) return
 
       const elapsed = now - startTime
-      // 缓动函数：起步慢，中间快，最后慢
-      const progress = Math.min(1, elapsed / (Math.abs(targetX - startX) / speed + 100))
+      const progress = Math.min(1, elapsed / duration)
 
-      // 简单的线性插值 (Lerp)
-      const newX = startX + (targetX - startX) * progress
-      const newY = startY + (targetY - startY) * progress
+      // 线性插值——X 和 Y 同步，宠物“直线走”
+      const newX = startX + dx * progress
+      const newY = startY + dy * progress
 
       setPosition(newX, newY)
 
@@ -70,16 +72,14 @@ export function usePetRoaming(
     animationFrameId = requestAnimationFrame(move)
   }
 
-  // 安排下一次闲逛
   const scheduleNextRoam = () => {
     if (roamTimer) clearTimeout(roamTimer)
     roamTimer = setTimeout(
       () => {
-        // 如果没有被拖拽，就开始闲逛
         startRandomWalk()
       },
       Math.random() * 5000 + 5000,
-    ) // 5-10秒后开始走动
+    )
   }
 
   onUnmounted(() => {

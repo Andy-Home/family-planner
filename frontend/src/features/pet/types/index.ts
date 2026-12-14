@@ -21,3 +21,9 @@ export interface PetActionConfig {
   loop?: boolean // 是否循环整个 sequence
   duration?: number // 动作总时长 (ms)
 }
+
+/** ⭐ 装备的装饰（简化版，给 PetAvatar 用） */
+export interface Equipment {
+  slot: string // 'hat' / 'glasses' / 'scarf' / 'handheld' / 'background'
+  imageUrl: string // 装饰 PNG 的 URL
+}

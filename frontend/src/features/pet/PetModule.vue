@@ -17,6 +17,10 @@
       :current-image="currentImage"
       :current-action="currentAction"
       :facing="facing"
+      :size="'sm'"
+      :equipment="petStore.equipment"
+      :slot-positions="petStore.species?.slotPositions || {}"
+      :fallback-emoji="petStore.species?.fallbackEmoji || '🐶'"
       @click="handleAvatarClick"
     />
   </div>
@@ -212,5 +216,4 @@ onUnmounted(() => {
   stopDrag()
   window.removeEventListener('resize', handleResize)
 })
-scheduleNextRoam()
 </script>
