@@ -2,17 +2,14 @@ package contract
 
 import (
 	"family-planner/backend/internal/model"
-
-	"gorm.io/gorm"
 )
 
 type RewardCreditRepository interface {
-	//TODO: 需要处理
-	GetDB() *gorm.DB
-
+	// 原有方法保持不变
 	CreateRule(rule *model.RewardRedemptionRule) error
 	ListRules(familyID uint) ([]model.RewardRedemptionRule, error)
 	FindRuleByID(familyID, id uint) (*model.RewardRedemptionRule, error)
+	FindRulesByIDs(familyID uint, ids []uint) ([]model.RewardRedemptionRule, error)
 	UpdateRule(rule *model.RewardRedemptionRule) error
 	DeleteRule(familyID, id uint) error
 

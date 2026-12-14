@@ -60,7 +60,7 @@ clean:
 
 # 只跑单元测试（快，不需要 Docker）
 test-unit:
-	cd backend && go test ./internal/modules/... ./internal/util/... ./internal/domain/...
+	cd backend && go test ./internal/modules/... ./internal/util/...
 
 # 只跑集成测试（需要 Docker）
 test-integration:

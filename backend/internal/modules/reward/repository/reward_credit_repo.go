@@ -12,10 +12,6 @@ func NewRewardCreditRepo(db *gorm.DB) *RewardCreditRepo {
 	return &RewardCreditRepo{db: db}
 }
 
-func (r *RewardCreditRepo) GetDB() *gorm.DB {
-	return r.db
-}
-
 // ============ 兑换规则 ============
 
 func (r *RewardCreditRepo) CreateRule(rule *model.RewardRedemptionRule) error {
@@ -32,6 +28,17 @@ func (r *RewardCreditRepo) FindRuleByID(familyID, id uint) (*model.RewardRedempt
 	var rule model.RewardRedemptionRule
 	err := r.db.Where("family_id = ?", familyID).First(&rule, id).Error
 	return &rule, err
+}
+
+// FindRulesByIDs 根据家庭 ID 和规则 ID 批量查询兑换规则
+func (r *RewardCreditRepo) FindRulesByIDs(familyID uint, ids []uint) ([]model.RewardRedemptionRule, error) {
+	var rules []model.RewardRedemptionRule
+
+	err := r.db.
+		Where("family_id = ? AND id IN ?", familyID, ids).
+		Find(&rules).Error
+
+	return rules, err
 }
 
 func (r *RewardCreditRepo) UpdateRule(rule *model.RewardRedemptionRule) error {

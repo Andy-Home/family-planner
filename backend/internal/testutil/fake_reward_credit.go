@@ -4,8 +4,6 @@ import (
 	"errors"
 
 	"family-planner/backend/internal/model"
-
-	"gorm.io/gorm"
 )
 
 type FakeRewardCreditRepo struct {
@@ -24,8 +22,6 @@ func NewFakeRewardCreditRepo() *FakeRewardCreditRepo {
 	}
 }
 
-func (f *FakeRewardCreditRepo) GetDB() *gorm.DB { return nil }
-
 func (f *FakeRewardCreditRepo) CreateRule(rule *model.RewardRedemptionRule) error {
 	rule.ID = f.NextRuleID
 	f.NextRuleID++
@@ -43,6 +39,10 @@ func (f *FakeRewardCreditRepo) FindRuleByID(familyID, id uint) (*model.RewardRed
 		return nil, errors.New("not found")
 	}
 	return r, nil
+}
+
+func (r *FakeRewardCreditRepo) FindRulesByIDs(familyID uint, ids []uint) ([]model.RewardRedemptionRule, error) {
+	return nil, nil
 }
 
 func (f *FakeRewardCreditRepo) UpdateRule(rule *model.RewardRedemptionRule) error {

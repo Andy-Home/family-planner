@@ -171,8 +171,10 @@ func (s *RewardCreditService) ListCredits(familyID, childUserID uint, status str
 	}
 
 	if len(ruleIDs) > 0 {
-		var rules []model.RewardRedemptionRule
-		s.creditRepo.GetDB().Where("id IN ?", ruleIDs).Find(&rules)
+		rules, err := s.creditRepo.FindRulesByIDs(familyID, ruleIDs)
+		if err != nil {
+			return nil, err
+		}
 
 		ruleMap := make(map[uint]model.RewardRedemptionRule, len(rules))
 		for _, r := range rules {
