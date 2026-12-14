@@ -222,6 +222,14 @@ func autoMigrate(db *gorm.DB) error {
 		&model.PlanAccountBalance{},
 		&model.PlanTransaction{},
 		&model.TransactionSource{},
+		//宠物
+		&model.PetSpecies{},
+		&model.Pet{},
+		&model.PetDecoration{},
+		&model.PetInventory{},
+		&model.PetEquipment{},
+		&model.PetLevelReward{},
+		&model.PetActionLog{},
 	)
 }
 

@@ -35,6 +35,10 @@ import (
 	workoutrepository "family-planner/backend/internal/modules/workout/repository"
 	workoutservice "family-planner/backend/internal/modules/workout/service"
 
+	pethandler "family-planner/backend/internal/modules/pet/handler"
+	petrepository "family-planner/backend/internal/modules/pet/repository"
+	petservice "family-planner/backend/internal/modules/pet/service"
+
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 )
@@ -76,6 +80,7 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 	wordRepo := contentrepository.NewVocabWordRepo(db)
 	articleRepo := contentrepository.NewArticleRepo(db)
 	financeRepo := financerepository.NewFinanceRepo(db)
+	petRepo := petrepository.NewPetRepo(db)
 
 	deepseekClient := deepseek.NewClient(cfg.DeepSeekAPIKey, cfg.DeepSeekBaseURL)
 	maimemoClient := maimemo.NewClient(cfg.MaimemoBaseURL)
@@ -96,6 +101,7 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 	vocabSvc := contentservice.NewVocabService(wordRepo, vocabSettingRepo, maimemoClient, cfg.TokenEncryptionKey)
 	articleSvc := contentservice.NewArticleService(wordRepo, articleRepo, deepseekClient, cfg.DeepSeekModel)
 	financeSvc := financeservice.NewFinanceService(financeRepo)
+	petSvc := petservice.NewPetService(petRepo, pointService)
 
 	// ==== Handlers ====
 	authHandler := authhandler.NewAuthHandler(authService)
@@ -113,6 +119,7 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 	vocabHandler := contenthandler.NewVocabHandler(vocabSvc)
 	articleHandler := contenthandler.NewArticleHandler(articleSvc)
 	financeHandler := financehandler.NewFinanceHandler(financeSvc)
+	petHandler := pethandler.NewPetHandler(petSvc)
 
 	r.GET("/api/v1/public/uploads/*path", rewardImageHandler.Serve)
 
@@ -368,6 +375,24 @@ func SetupRouter(db *gorm.DB, cfg *config.Config, uploadDir string) *gin.Engine 
 				financeGroup.POST("/categories", financeHandler.CreateCategory)
 				financeGroup.PUT("/categories/:id", financeHandler.UpdateCategory)
 				financeGroup.DELETE("/categories/:id", financeHandler.DeleteCategory)
+			}
+
+			// ==================== 宠物管理 ====================
+			pet := authed.Group("/pet")
+			{
+				pet.GET("/species", petHandler.ListSpecies)
+				pet.GET("", petHandler.GetMyPet)
+				pet.POST("/adopt", petHandler.Adopt)
+				pet.PATCH("/:id", petHandler.Rename)
+				pet.POST("/:id/feed", petHandler.Feed)
+				pet.POST("/:id/play", petHandler.Play)
+				pet.GET("/:id/logs", petHandler.GetLogs)
+
+				pet.GET("/decorations", petHandler.ListDecorations)
+				pet.POST("/decorations/:id/buy", petHandler.BuyDecoration)
+				pet.GET("/inventory", petHandler.GetInventory)
+				pet.POST("/:id/equip", petHandler.Equip)
+				pet.POST("/:id/unequip", petHandler.Unequip)
 			}
 		}
 	}

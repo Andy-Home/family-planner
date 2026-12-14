@@ -1,10 +1,11 @@
 package contract
 
 import (
-	"family-planner/backend/internal/model"
 	"time"
 
 	"gorm.io/gorm"
+
+	"family-planner/backend/internal/model"
 )
 
 // TodoFilter 从 repository 迁移过来
@@ -19,6 +20,7 @@ type TodoFilter struct {
 }
 
 type TodoRepository interface {
+	//TODO: 需要处理
 	GetDB() *gorm.DB
 
 	CreateCategory(cat *model.TodoCategory) error

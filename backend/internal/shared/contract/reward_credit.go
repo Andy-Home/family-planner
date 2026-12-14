@@ -7,6 +7,7 @@ import (
 )
 
 type RewardCreditRepository interface {
+	//TODO: 需要处理
 	GetDB() *gorm.DB
 
 	CreateRule(rule *model.RewardRedemptionRule) error
