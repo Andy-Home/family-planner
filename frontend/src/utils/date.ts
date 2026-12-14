@@ -262,3 +262,20 @@ export function toLocalDateString(input: Date | string | number): string {
   const day = String(d.getDate()).padStart(2, '0')
   return `${y}-${m}-${day}`
 }
+
+/**
+ * 本地时间 → RFC3339 带时区
+ * 示例：2026-12-10T12:00:00+08:00
+ */
+export function toIsoWithTimezone(input: DateInput): string {
+  const d = toDate(input)
+
+  const offset = -d.getTimezoneOffset()
+  const sign = offset >= 0 ? '+' : '-'
+  const absOffset = Math.abs(offset)
+
+  const offsetHours = pad(Math.floor(absOffset / 60))
+  const offsetMinutes = pad(absOffset % 60)
+
+  return `${formatDateOnly(d)}T${formatTimeFull(d)}${sign}${offsetHours}:${offsetMinutes}`
+}

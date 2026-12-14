@@ -90,6 +90,7 @@ type TodoTemplate struct {
 // TodoItem 通用子任务
 type TodoItem struct {
 	gorm.Model
+	ClientUUID  string `gorm:"type:varchar(36);index"`
 	TodoID      uint   `gorm:"index;not null"`
 	Title       string `gorm:"type:varchar(200);not null"`
 	Completed   bool   `gorm:"default:false;index"`

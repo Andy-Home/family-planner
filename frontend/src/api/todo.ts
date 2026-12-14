@@ -185,6 +185,16 @@ export interface ToggleItemResp {
   Diff: PlanItemDiff[]
 }
 
+export interface BatchPostponeTodosReq {
+  BeforeDate: string // RFC3339
+  TargetDate: string // RFC3339
+  ChildUserID?: number // 可选：只顺延某个孩子的
+}
+
+export interface BatchPostponeTodosResp {
+  Updated: number
+}
+
 // ============ 分类 ============
 
 export const listCategories = () => api.get<TodoCategory[]>('/todo-categories')
@@ -237,6 +247,8 @@ export const toggleTodoItem = (todoId: number, itemId: number) =>
 export const getCompletePreview = (todoId: number) =>
   api.get<CompletePreviewResp>(`/todos/${todoId}/complete-preview`)
 
+export const batchPostponeTodos = (req: BatchPostponeTodosReq) =>
+  api.post<BatchPostponeTodosResp>('/todos/batch-postpone', req)
 // ============ 模板 ============
 
 export const listTemplates = () => api.get<TodoTemplate[]>('/todo-templates')
