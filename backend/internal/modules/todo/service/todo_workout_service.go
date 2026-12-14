@@ -4,9 +4,9 @@ import (
 	"encoding/json"
 	"strings"
 
-	"family-planner/backend/internal/domain/workout"
 	"family-planner/backend/internal/model"
 	"family-planner/backend/internal/modules/todo/dto"
+	workout "family-planner/backend/internal/modules/workout/domain"
 	"family-planner/backend/internal/util"
 
 	"gorm.io/gorm"

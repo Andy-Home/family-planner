@@ -168,12 +168,46 @@ func (r *FakeTodoRepo) UpdateAttachmentSortOrders(todoID uint, attachmentIDs []u
 	return nil
 }
 
+// DeleteUncompletedBySource 删除某计划下所有未完成的待办
 func (r *FakeTodoRepo) DeleteUncompletedBySource(familyID, planID uint) error {
+	for id, t := range r.Todos {
+		if t.FamilyID == familyID && t.SourcePlanID == planID && !t.Completed && !t.Abandoned {
+			delete(r.Todos, id)
+		}
+	}
 	return nil
 }
 
+// ExistsBySource 检查某计划在某日期是否已有待办
 func (r *FakeTodoRepo) ExistsBySource(familyID, planID uint, date string) (bool, error) {
-	return true, nil
+	for _, t := range r.Todos {
+		if t.FamilyID == familyID && t.SourcePlanID == planID && t.SourcePlanDate == date {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+// CountBySource 统计某计划在某日期的待办数（测试用）
+func (f *FakeTodoRepo) CountBySource(familyID, planID uint, date string) int {
+	count := 0
+	for _, t := range f.Todos {
+		if t.FamilyID == familyID && t.SourcePlanID == planID && t.SourcePlanDate == date {
+			count++
+		}
+	}
+	return count
+}
+
+// FindBySource 查找某计划在某日期的待办（测试用）
+func (f *FakeTodoRepo) FindBySource(familyID, planID uint, date string) []*model.Todo {
+	var result []*model.Todo
+	for _, t := range f.Todos {
+		if t.FamilyID == familyID && t.SourcePlanID == planID && t.SourcePlanDate == date {
+			result = append(result, t)
+		}
+	}
+	return result
 }
 
 // ============ FakeTodoItemRepo ============

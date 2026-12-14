@@ -2,22 +2,30 @@ package service
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
-	"family-planner/backend/internal/domain/workout"
 	"family-planner/backend/internal/model"
+	workout "family-planner/backend/internal/modules/workout/domain"
 	"family-planner/backend/internal/shared/contract"
 	"family-planner/backend/internal/util"
 )
+
+// ErrTodoAlreadyExists 表示该计划在该日期已生成过待办
+var ErrTodoAlreadyExists = errors.New("该日期的待办已存在")
 
 type WorkoutPlanSyncService struct {
 	planRepo    contract.WorkoutPlanRepository
 	todoRepo    contract.TodoRepository
 	itemRepo    contract.TodoItemRepository
 	workoutRepo contract.WorkoutRepository
+
+	familyLocksMu sync.RWMutex
+	familyLocks   map[uint]*sync.Mutex
 }
 
 func NewWorkoutPlanSyncService(
@@ -31,11 +39,42 @@ func NewWorkoutPlanSyncService(
 		todoRepo:    todoRepo,
 		itemRepo:    itemRepo,
 		workoutRepo: workoutRepo,
+		familyLocks: make(map[uint]*sync.Mutex),
 	}
 }
 
+func (s *WorkoutPlanSyncService) getFamilyLock(familyID uint) *sync.Mutex {
+	// 快路径：读锁
+	s.familyLocksMu.RLock()
+	lock, ok := s.familyLocks[familyID]
+	s.familyLocksMu.RUnlock()
+	if ok {
+		return lock
+	}
+
+	// 慢路径：写锁 + 双重检查
+	s.familyLocksMu.Lock()
+	defer s.familyLocksMu.Unlock()
+
+	// 双重检查（可能其他 goroutine 已经创建）
+	if lock, ok := s.familyLocks[familyID]; ok {
+		return lock
+	}
+	lock = &sync.Mutex{}
+	s.familyLocks[familyID] = lock
+	return lock
+}
+
+// ============================================================
+// 对外方法
+// ============================================================
+
 // SyncTodos 供定时任务调用，处理所有有效计划
 func (s *WorkoutPlanSyncService) SyncTodos(familyID uint) ([]string, []string) {
+	lock := s.getFamilyLock(familyID)
+	lock.Lock()
+	defer lock.Unlock()
+
 	plans, _ := s.planRepo.FindByUser(familyID, 0, false)
 
 	today := time.Now().Format("2006-01-02")
@@ -43,12 +82,16 @@ func (s *WorkoutPlanSyncService) SyncTodos(familyID uint) ([]string, []string) {
 	var failed []string
 
 	for i := range plans {
-		plan := &plans[i] // ⬅️ 修复：取地址，因为 shouldGenerateToday 接收指针
+		plan := &plans[i]
 		if !s.shouldGenerateToday(plan, time.Now()) {
 			continue
 		}
+
 		err := s.generateForPlan(plan, today)
 		if err != nil {
+			if errors.Is(err, ErrTodoAlreadyExists) {
+				continue // 已生成过，跳过
+			}
 			failed = append(failed, fmt.Sprintf("%s: %v", plan.Name, err))
 		} else {
 			success = append(success, plan.Name)
@@ -70,12 +113,14 @@ func (s *WorkoutPlanSyncService) Enqueue(familyID, planID uint, dateStr string) 
 	}
 	date := targetDate.Format("2006-01-02")
 
-	exists, _ := s.todoRepo.ExistsBySource(familyID, planID, date)
-	if exists {
-		return fmt.Errorf("该日期的待办已存在，无需重复生成")
+	err = s.generateForPlan(plan, date)
+	if err != nil {
+		if errors.Is(err, ErrTodoAlreadyExists) {
+			return fmt.Errorf("该日期的待办已存在，无需重复生成")
+		}
+		return err
 	}
-
-	return s.generateForPlan(plan, date)
+	return nil
 }
 
 // RegenerateToday 重新生成今天
@@ -87,14 +132,16 @@ func (s *WorkoutPlanSyncService) RegenerateToday(familyID, planID uint) error {
 
 	today := time.Now().Format("2006-01-02")
 
-	exists, _ := s.todoRepo.ExistsBySource(familyID, planID, today)
-	if exists {
-		// 这里简化：只要存在，就当作误操作，先删除未完成的，再重建
-		_ = s.todoRepo.DeleteUncompletedBySource(familyID, planID)
-	}
+	// 删掉今天未完成的待办（保留已完成的作为历史）
+	_ = s.todoRepo.DeleteUncompletedBySource(familyID, planID)
 
-	return s.generateForPlan(plan, today)
+	// 用 WithoutCheck 直接生成（因为已经删了未完成的）
+	return s.generateForPlanWithoutCheck(plan, today)
 }
+
+// ============================================================
+// 生成逻辑
+// ============================================================
 
 // shouldGenerateToday 判断指定的计划在给定的日期是否应该生成待办
 func (s *WorkoutPlanSyncService) shouldGenerateToday(plan *model.WorkoutPlan, today time.Time) bool {
@@ -173,8 +220,26 @@ func getISOWeekday(t time.Time) int {
 	return wd
 }
 
-// generateForPlan 核心生成逻辑
+// generateForPlan 带重复检查的生成（供 SyncTodos / Enqueue 用）
 func (s *WorkoutPlanSyncService) generateForPlan(plan *model.WorkoutPlan, date string) error {
+	exists, err := s.todoRepo.ExistsBySource(plan.FamilyID, plan.ID, date)
+	if err != nil {
+		return fmt.Errorf("检查重复失败: %w", err)
+	}
+	if exists {
+		return ErrTodoAlreadyExists
+	}
+
+	return s.buildTodoAndItems(plan, date)
+}
+
+// generateForPlanWithoutCheck 不带重复检查的生成（供 RegenerateToday 用）
+func (s *WorkoutPlanSyncService) generateForPlanWithoutCheck(plan *model.WorkoutPlan, date string) error {
+	return s.buildTodoAndItems(plan, date)
+}
+
+// buildTodoAndItems 核心生成逻辑：创建 Todo + 批量创建 TodoItem
+func (s *WorkoutPlanSyncService) buildTodoAndItems(plan *model.WorkoutPlan, date string) error {
 	todo := &model.Todo{
 		FamilyID:            plan.FamilyID,
 		CreatorID:           plan.UserID,
@@ -188,22 +253,21 @@ func (s *WorkoutPlanSyncService) generateForPlan(plan *model.WorkoutPlan, date s
 		SourcePlanDate:      date,
 	}
 
-	// ⬅️ 修复：ParseDateTimeOrNow 返回两个值
 	t, err := util.ParseDateTimeOrNow(date + " 12:00:00")
 	if err != nil {
-		return err
+		return fmt.Errorf("解析日期失败: %w", err)
 	}
 	todo.DueDate = &t
 
 	if err := s.todoRepo.CreateTodo(todo, nil); err != nil {
-		return err
+		return fmt.Errorf("创建待办失败: %w", err)
 	}
 
+	// 生成子任务
 	var items []model.TodoItem
 	order := 0
 
 	for _, planItem := range plan.Items {
-		// ⬇️ 调用抽离出的公共逻辑
 		generatedSets := workout.BuildSetsForExercise(
 			planItem.ExerciseName,
 			planItem.Level,
@@ -218,7 +282,15 @@ func (s *WorkoutPlanSyncService) generateForPlan(plan *model.WorkoutPlan, date s
 		}
 	}
 
-	return s.itemRepo.CreateBatch(items)
+	if len(items) > 0 {
+		if err := s.itemRepo.CreateBatch(items); err != nil {
+			// TodoItem 创建失败 → 回滚 Todo
+			_ = s.todoRepo.DeleteTodo(plan.FamilyID, todo.ID)
+			return fmt.Errorf("创建子任务失败: %w", err)
+		}
+	}
+
+	return nil
 }
 
 // buildItemFromSet 把 GeneratedSet 转换为 TodoItem

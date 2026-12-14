@@ -22,6 +22,7 @@ help:
 	@echo "  make clean     			- 清理构建缓存"
 	@echo "  make test-unit  			- 单元测试"
 	@echo "  make test-integration     	- 集成测试"
+	@echo "  make test-playwright     	- Playwright 测试"
 	@echo "  make test-all     			- 全量测试"
 
 # 同时启动前后端

@@ -7,9 +7,9 @@ import (
 	"log/slog"
 	"time"
 
-	"family-planner/backend/internal/domain/workout"
 	"family-planner/backend/internal/model"
 	"family-planner/backend/internal/modules/todo/dto"
+	workout "family-planner/backend/internal/modules/workout/domain"
 	"family-planner/backend/internal/shared/contract"
 	"family-planner/backend/internal/util"
 

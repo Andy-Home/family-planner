@@ -3,8 +3,8 @@ package service
 import (
 	"errors"
 
-	"family-planner/backend/internal/domain/workout"
 	"family-planner/backend/internal/model"
+	workout "family-planner/backend/internal/modules/workout/domain"
 	"family-planner/backend/internal/modules/workout/dto"
 	"family-planner/backend/internal/shared/contract"
 	"family-planner/backend/internal/util"
