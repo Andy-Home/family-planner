@@ -121,6 +121,25 @@ const routes = [
     component: () => import('@/views/finance/FinanceDashboard.vue'),
     meta: { requiresAuth: true },
   },
+  // 用户端
+  {
+    path: '/pet',
+    component: () => import('@/features/pet/PetHome.vue'),
+  },
+  {
+    path: '/pet/shop',
+    component: () => import('@/features/pet/PetShop.vue'),
+  },
+  {
+    path: '/pet/dress-up',
+    component: () => import('@/features/pet/PetDressUp.vue'),
+  },
+  // 管理端
+  {
+    path: '/settings/pets',
+    component: () => import('@/features/pet/PetSettings.vue'),
+    meta: { requiresPermission: 'pet:manage' },
+  },
   { path: '/:pathMatch(.*)*', redirect: '/' },
 ]
 

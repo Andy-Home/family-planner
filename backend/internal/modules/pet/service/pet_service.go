@@ -10,35 +10,136 @@ import (
 	"family-planner/backend/internal/modules/pet/repository"
 )
 
+// ============ PointManager 接口（只扣不加） ============
+
 type PointManager interface {
 	GetBalance(familyID, userID uint) (int, error)
 	DeductPoints(familyID, userID uint, amount int, reason string) error
-	AddPoints(familyID, userID uint, amount int, reason string) error
 }
+
+// ============ Service ============
+
+const (
+	FeedCost       = 5
+	FeedHungerGain = 20
+	PlayMoodGain   = 15
+	PlayExpGain    = 5
+	PlayCooldown   = 1 * time.Hour
+)
 
 type PetService struct {
 	repo     *repository.PetRepo
-	pointMgr PointManager // ⭐ 复用积分系统
+	pointMgr PointManager
 }
 
 func NewPetService(repo *repository.PetRepo, pointMgr PointManager) *PetService {
 	return &PetService{repo: repo, pointMgr: pointMgr}
 }
 
-// ============ 常量 ============
+// ============ 品种（管理端 + 用户端） ============
 
-const (
-	FeedCost       = 5  // 喂食扣 5 积分
-	FeedHungerGain = 20 // 喂食 +20 饥饿
-	PlayMoodGain   = 15 // 玩耍 +15 心情
-	PlayExpGain    = 5  // 玩耍 +5 经验
-	PlayCooldown   = 1 * time.Hour
-)
-
-// ============ 品种 ============
-
-func (s *PetService) ListSpecies() ([]model.PetSpecies, error) {
+func (s *PetService) ListActiveSpecies() ([]model.PetSpecies, error) {
 	return s.repo.ListActiveSpecies()
+}
+
+func (s *PetService) ListAllSpecies() ([]model.PetSpecies, error) {
+	return s.repo.ListAllSpecies()
+}
+
+func (s *PetService) CreateSpecies(req dto.CreateSpeciesReq) (*model.PetSpecies, error) {
+	existing, _ := s.repo.FindSpeciesByCode(req.Code)
+	if existing != nil {
+		return nil, errors.New("该 code 已存在")
+	}
+	species := &model.PetSpecies{
+		Code:            req.Code,
+		Name:            req.Name,
+		Description:     req.Description,
+		AnimationConfig: req.AnimationConfig,
+		SlotPositions:   req.SlotPositions,
+		ThumbnailURL:    req.ThumbnailURL,
+		FallbackEmoji:   req.FallbackEmoji,
+		UnlockCost:      req.UnlockCost,
+		Active:          true,
+	}
+	if err := s.repo.CreateSpecies(species); err != nil {
+		return nil, err
+	}
+	return species, nil
+}
+
+func (s *PetService) UpdateSpecies(id uint, req dto.UpdateSpeciesReq) error {
+	species, _ := s.repo.FindSpeciesByID(id)
+	if species == nil {
+		return errors.New("品种不存在")
+	}
+	species.Name = req.Name
+	species.Description = req.Description
+	species.AnimationConfig = req.AnimationConfig
+	species.SlotPositions = req.SlotPositions
+	species.ThumbnailURL = req.ThumbnailURL
+	species.FallbackEmoji = req.FallbackEmoji
+	species.UnlockCost = req.UnlockCost
+	species.Active = req.Active
+	return s.repo.UpdateSpecies(species)
+}
+
+func (s *PetService) DeleteSpecies(id uint) error {
+	var count int64
+	if err := s.repo.CountPetsBySpecies(id, &count); err != nil {
+		return fmt.Errorf("检查品种使用情况失败: %w", err)
+	}
+	if count > 0 {
+		return errors.New("有宠物正在使用这个品种，无法删除")
+	}
+	return s.repo.DeleteSpecies(id)
+}
+
+// ============ 装饰（管理端 + 用户端） ============
+
+func (s *PetService) ListAllDecorations() ([]model.PetDecoration, error) {
+	return s.repo.ListAllDecorations()
+}
+
+func (s *PetService) CreateDecoration(req dto.CreateDecorationReq) (*model.PetDecoration, error) {
+	dec := &model.PetDecoration{
+		Code:        req.Code,
+		Name:        req.Name,
+		Category:    req.Category,
+		ImageURL:    req.ImageURL,
+		UnlockCost:  req.UnlockCost,
+		UnlockLevel: req.UnlockLevel,
+		Active:      true,
+	}
+	if err := s.repo.CreateDecoration(dec); err != nil {
+		return nil, err
+	}
+	return dec, nil
+}
+
+func (s *PetService) UpdateDecoration(id uint, req dto.UpdateDecorationReq) error {
+	dec, _ := s.repo.FindDecorationByID(id)
+	if dec == nil {
+		return errors.New("装饰不存在")
+	}
+	dec.Name = req.Name
+	dec.Category = req.Category
+	dec.ImageURL = req.ImageURL
+	dec.UnlockCost = req.UnlockCost
+	dec.UnlockLevel = req.UnlockLevel
+	dec.Active = req.Active
+	return s.repo.UpdateDecoration(dec)
+}
+
+func (s *PetService) DeleteDecoration(id uint) error {
+	var count int64
+	if err := s.repo.CountInventoryByDecoration(id, &count); err != nil {
+		return fmt.Errorf("检查装饰使用情况失败: %w", err)
+	}
+	if count > 0 {
+		return errors.New("有用户已拥有这个装饰，无法删除")
+	}
+	return s.repo.DeleteDecoration(id)
 }
 
 // ============ 宠物 ============
@@ -55,13 +156,11 @@ func (s *PetService) GetMyPet(familyID, userID uint) (*dto.PetResp, error) {
 }
 
 func (s *PetService) Adopt(familyID, userID uint, req dto.AdoptPetReq) (*dto.PetResp, error) {
-	// 1. 检查是否已有宠物
 	existing, _ := s.repo.FindPetByOwner(familyID, userID)
 	if existing != nil {
 		return nil, errors.New("你已经有宠物了")
 	}
 
-	// 2. 检查品种
 	species, err := s.repo.FindSpeciesByID(req.SpeciesID)
 	if err != nil || species == nil {
 		return nil, errors.New("品种不存在")
@@ -70,7 +169,6 @@ func (s *PetService) Adopt(familyID, userID uint, req dto.AdoptPetReq) (*dto.Pet
 		return nil, errors.New("该品种已下架")
 	}
 
-	// 3. 检查积分
 	if species.UnlockCost > 0 {
 		balance, err := s.pointMgr.GetBalance(familyID, userID)
 		if err != nil {
@@ -81,17 +179,14 @@ func (s *PetService) Adopt(familyID, userID uint, req dto.AdoptPetReq) (*dto.Pet
 		}
 	}
 
-	// 4. 事务：扣积分 + 创建宠物 + 写日志
 	var pet *model.Pet
 	err = s.repo.Transaction(func(txRepo *repository.PetRepo) error {
-		// 扣积分
 		if species.UnlockCost > 0 {
 			if err := s.pointMgr.DeductPoints(familyID, userID, species.UnlockCost, "领养宠物"); err != nil {
 				return err
 			}
 		}
 
-		// 创建宠物
 		now := time.Now()
 		pet = &model.Pet{
 			FamilyID:     familyID,
@@ -109,7 +204,6 @@ func (s *PetService) Adopt(familyID, userID uint, req dto.AdoptPetReq) (*dto.Pet
 			return err
 		}
 
-		// 写日志
 		return txRepo.CreateActionLog(&model.PetActionLog{
 			FamilyID:   familyID,
 			PetID:      pet.ID,
@@ -123,7 +217,6 @@ func (s *PetService) Adopt(familyID, userID uint, req dto.AdoptPetReq) (*dto.Pet
 		return nil, err
 	}
 
-	// 重新查询完整数据
 	pet, _ = s.repo.FindPetByOwner(familyID, userID)
 	return s.toPetResp(pet), nil
 }
@@ -142,12 +235,10 @@ func (s *PetService) Feed(familyID, userID, petID uint) error {
 	if err != nil {
 		return err
 	}
-
 	if pet.Hunger >= 100 {
 		return errors.New("宠物不饿")
 	}
 
-	// 检查积分
 	balance, err := s.pointMgr.GetBalance(familyID, userID)
 	if err != nil {
 		return err
@@ -157,19 +248,15 @@ func (s *PetService) Feed(familyID, userID, petID uint) error {
 	}
 
 	return s.repo.Transaction(func(txRepo *repository.PetRepo) error {
-		// 扣积分
 		if err := s.pointMgr.DeductPoints(familyID, userID, FeedCost, "喂食宠物"); err != nil {
 			return err
 		}
-
-		// 更新宠物
-		pet.Hunger = min(100, pet.Hunger+FeedHungerGain)
+		pet.Hunger = minInt(100, pet.Hunger+FeedHungerGain)
 		now := time.Now()
 		pet.LastFedAt = &now
 		if err := txRepo.UpdatePet(pet); err != nil {
 			return err
 		}
-
 		return txRepo.CreateActionLog(&model.PetActionLog{
 			FamilyID:   familyID,
 			PetID:      petID,
@@ -186,7 +273,6 @@ func (s *PetService) Play(familyID, userID, petID uint) error {
 		return err
 	}
 
-	// CD 检查
 	if pet.LastPlayedAt != nil {
 		elapsed := time.Since(*pet.LastPlayedAt)
 		if elapsed < PlayCooldown {
@@ -196,24 +282,13 @@ func (s *PetService) Play(familyID, userID, petID uint) error {
 	}
 
 	now := time.Now()
-	pet.Mood = min(100, pet.Mood+PlayMoodGain)
+	pet.Mood = minInt(100, pet.Mood+PlayMoodGain)
 	pet.LastPlayedAt = &now
 
-	// 加经验（可能触发升级）
-	oldLevel := pet.Level
 	pet.Exp += PlayExpGain
 	newLevel := CalcLevel(pet.Exp)
-
-	if newLevel > oldLevel {
+	if newLevel > pet.Level {
 		pet.Level = newLevel
-		// 发升级奖励
-		for lv := oldLevel + 1; lv <= newLevel; lv++ {
-			reward, _ := s.repo.FindLevelReward(lv)
-			if reward != nil && reward.RewardPoints > 0 {
-				_ = s.pointMgr.AddPoints(familyID, userID, reward.RewardPoints,
-					fmt.Sprintf("宠物升到 Lv.%d", lv))
-			}
-		}
 	}
 
 	if err := s.repo.UpdatePet(pet); err != nil {
@@ -228,28 +303,34 @@ func (s *PetService) Play(familyID, userID, petID uint) error {
 	})
 }
 
-// 任务完成时给宠物加经验（供 TodoService 调用）
 func (s *PetService) AwardExpForCompletion(familyID, userID uint, exp int) error {
 	pet, _ := s.repo.FindPetByOwner(familyID, userID)
 	if pet == nil {
-		return nil // 没宠物，跳过
+		return nil
 	}
 
-	oldLevel := pet.Level
 	pet.Exp += exp
 	newLevel := CalcLevel(pet.Exp)
-
-	if newLevel > oldLevel {
+	if newLevel > pet.Level {
 		pet.Level = newLevel
-		for lv := oldLevel + 1; lv <= newLevel; lv++ {
-			reward, _ := s.repo.FindLevelReward(lv)
-			if reward != nil && reward.RewardPoints > 0 {
-				_ = s.pointMgr.AddPoints(familyID, userID, reward.RewardPoints,
-					fmt.Sprintf("宠物升到 Lv.%d", lv))
-			}
-		}
 	}
+	return s.repo.UpdatePet(pet)
+}
 
+// PetService
+func (s *PetService) RevokeExpForUncompletion(familyID, userID uint, exp int) error {
+	pet, _ := s.repo.FindPetByOwner(familyID, userID)
+	if pet == nil {
+		return nil
+	}
+	pet.Exp -= exp
+	if pet.Exp < 0 {
+		pet.Exp = 0
+	}
+	newLevel := CalcLevel(pet.Exp)
+	if newLevel < pet.Level {
+		pet.Level = newLevel
+	}
 	return s.repo.UpdatePet(pet)
 }
 
@@ -260,7 +341,7 @@ func (s *PetService) GetLogs(familyID, userID, petID uint) ([]model.PetActionLog
 	return s.repo.ListActionLogs(petID, 30)
 }
 
-// ============ 装饰 ============
+// ============ 装饰（用户端） ============
 
 func (s *PetService) ListDecorations(familyID, userID uint) ([]dto.PetDecorationResp, error) {
 	decorations, err := s.repo.ListActiveDecorations()
@@ -268,14 +349,12 @@ func (s *PetService) ListDecorations(familyID, userID uint) ([]dto.PetDecoration
 		return nil, err
 	}
 
-	// 用户的库存
 	inventory, _ := s.repo.ListInventory(familyID, userID)
 	ownedMap := make(map[uint]bool)
 	for _, inv := range inventory {
 		ownedMap[inv.DecorationID] = true
 	}
 
-	// 用户宠物的装备
 	pet, _ := s.repo.FindPetByOwner(familyID, userID)
 	equippedMap := make(map[uint]bool)
 	if pet != nil {
@@ -310,13 +389,11 @@ func (s *PetService) BuyDecoration(familyID, userID, decorationID uint) error {
 		return errors.New("装饰已下架")
 	}
 
-	// 检查是否已拥有
 	existing, _ := s.repo.FindInventoryByDecoration(familyID, userID, decorationID)
 	if existing != nil {
 		return errors.New("你已经拥有这个装饰了")
 	}
 
-	// 检查积分
 	balance, err := s.pointMgr.GetBalance(familyID, userID)
 	if err != nil {
 		return err
@@ -326,14 +403,11 @@ func (s *PetService) BuyDecoration(familyID, userID, decorationID uint) error {
 	}
 
 	return s.repo.Transaction(func(txRepo *repository.PetRepo) error {
-		// 扣积分
 		if decoration.UnlockCost > 0 {
 			if err := s.pointMgr.DeductPoints(familyID, userID, decoration.UnlockCost, "购买宠物装饰"); err != nil {
 				return err
 			}
 		}
-
-		// 加库存
 		inv := &model.PetInventory{
 			FamilyID:     familyID,
 			OwnerUserID:  userID,
@@ -342,8 +416,6 @@ func (s *PetService) BuyDecoration(familyID, userID, decorationID uint) error {
 		if err := txRepo.CreateInventory(inv); err != nil {
 			return err
 		}
-
-		// 写日志
 		return txRepo.CreateActionLog(&model.PetActionLog{
 			FamilyID:   familyID,
 			UserID:     userID,
@@ -359,7 +431,6 @@ func (s *PetService) GetInventory(familyID, userID uint) ([]dto.PetInventoryResp
 	if err != nil {
 		return nil, err
 	}
-
 	result := make([]dto.PetInventoryResp, 0, len(inventory))
 	for _, inv := range inventory {
 		item := dto.PetInventoryResp{
@@ -392,7 +463,6 @@ func (s *PetService) Equip(familyID, userID, petID uint, req dto.EquipReq) error
 		return err
 	}
 
-	// 检查库存
 	inv, _ := s.repo.FindInventoryByDecoration(familyID, userID, req.DecorationID)
 	if inv == nil {
 		return errors.New("你没有这个装饰")
@@ -403,19 +473,16 @@ func (s *PetService) Equip(familyID, userID, petID uint, req dto.EquipReq) error
 		return errors.New("装饰不存在")
 	}
 
-	// 检查等级
 	if pet.Level < decoration.UnlockLevel {
 		return fmt.Errorf("需要 Lv.%d 才能装备", decoration.UnlockLevel)
 	}
 
-	// 同槽位先卸下
 	existing, _ := s.repo.FindEquipmentBySlot(petID, decoration.Category)
 	if existing != nil {
 		existing.DecorationID = req.DecorationID
 		return s.repo.UpdateEquipment(existing)
 	}
 
-	// 新装备
 	return s.repo.CreateEquipment(&model.PetEquipment{
 		PetID:        petID,
 		DecorationID: req.DecorationID,
@@ -447,7 +514,6 @@ func (s *PetService) toPetResp(pet *model.Pet) *dto.PetResp {
 	if pet == nil {
 		return nil
 	}
-
 	resp := &dto.PetResp{
 		ID:           pet.ID,
 		SpeciesID:    pet.SpeciesID,
@@ -460,7 +526,6 @@ func (s *PetService) toPetResp(pet *model.Pet) *dto.PetResp {
 		LastFedAt:    pet.LastFedAt,
 		LastPlayedAt: pet.LastPlayedAt,
 	}
-
 	if pet.Species != nil {
 		resp.Species = &dto.PetSpeciesResp{
 			ID:              pet.Species.ID,
@@ -472,9 +537,9 @@ func (s *PetService) toPetResp(pet *model.Pet) *dto.PetResp {
 			ThumbnailURL:    pet.Species.ThumbnailURL,
 			FallbackEmoji:   pet.Species.FallbackEmoji,
 			UnlockCost:      pet.Species.UnlockCost,
+			Active:          pet.Species.Active,
 		}
 	}
-
 	for _, eq := range pet.Equipment {
 		item := dto.PetEquipmentResp{
 			Slot:         eq.Slot,
@@ -490,11 +555,10 @@ func (s *PetService) toPetResp(pet *model.Pet) *dto.PetResp {
 		}
 		resp.Equipment = append(resp.Equipment, item)
 	}
-
 	return resp
 }
 
-func min(a, b int) int {
+func minInt(a, b int) int {
 	if a < b {
 		return a
 	}

@@ -62,6 +62,14 @@
                     {{ approvalCount > 99 ? '99+' : approvalCount }}
                   </span>
                 </router-link>
+                <router-link
+                  v-if="auth.hasPermission('pet:manage')"
+                  to="/settings/pets"
+                  class="flex items-center justify-between px-3 py-2 hover:bg-purple-50 transition"
+                  @click="showMenu = false"
+                >
+                  <span>🐱 宠物设置</span>
+                </router-link>
                 <button
                   class="w-full text-left px-3 py-2 hover:bg-red-50 text-red-600 transition"
                   @click="handleLogout"

@@ -13,16 +13,13 @@ import (
 	"syscall"
 	"time"
 
+	"family-planner/backend/internal/app"
+	"family-planner/backend/internal/app/router"
 	"family-planner/backend/internal/config"
 	"family-planner/backend/internal/model"
-	todorepository "family-planner/backend/internal/modules/todo/repository"
-	workoutrepository "family-planner/backend/internal/modules/workout/repository"
-	workoutservice "family-planner/backend/internal/modules/workout/service"
-	"family-planner/backend/internal/router"
 	"family-planner/backend/internal/util"
 
 	"github.com/gin-gonic/gin"
-	"github.com/robfig/cron/v3"
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
@@ -89,17 +86,10 @@ func run() error {
 	}
 
 	// 7. 定时任务
-	cronInstance := startTaskScheduler(db)
-	if cronInstance != nil {
-		defer func() {
-			slog.Info("🛑 正在停止定时任务调度器...")
-			cronInstance.Stop()
-			slog.Info("✅ 定时任务调度器已安全停止")
-		}()
-	}
+	application := app.New(db, cfg, uploadDir)
 
 	// 8. HTTP server
-	r := router.SetupRouter(db, cfg, uploadDir)
+	r := router.SetupRouter(application.Container, cfg)
 	addr := ":" + getenv("PORT", "8080")
 	srv := &http.Server{
 		Addr:              addr,
@@ -135,6 +125,7 @@ func run() error {
 		slog.Error("server shutdown failed", "err", err)
 		return err
 	}
+	application.Shutdown(ctx)
 	slog.Info("server stopped")
 	return nil
 }
@@ -228,7 +219,6 @@ func autoMigrate(db *gorm.DB) error {
 		&model.PetDecoration{},
 		&model.PetInventory{},
 		&model.PetEquipment{},
-		&model.PetLevelReward{},
 		&model.PetActionLog{},
 	)
 }
@@ -250,44 +240,4 @@ func getenvInt(key string, def int) int {
 		return def
 	}
 	return n
-}
-
-func startTaskScheduler(db *gorm.DB) *cron.Cron {
-	todoRepo := todorepository.NewTodoRepo(db)
-	itemRepo := todorepository.NewTodoItemRepo(db)
-	workoutRepo := workoutrepository.NewWorkoutRepo(db)
-	workoutPlanRepo := workoutrepository.NewWorkoutPlanRepo(db)
-
-	planSyncSvc := workoutservice.NewWorkoutPlanSyncService(workoutPlanRepo, todoRepo, itemRepo, workoutRepo)
-
-	c := cron.New()
-	// 每天 00:05 执行
-	_, err := c.AddFunc("5 0 * * *", func() {
-		slog.Info("⏰ 开始执行每日训练计划生成任务")
-
-		var familyIDs []uint
-		if err := db.Model(&model.Family{}).Pluck("id", &familyIDs).Error; err != nil {
-			slog.Error("获取家庭列表失败", "err", err)
-			return
-		}
-
-		for _, fid := range familyIDs {
-			success, failed := planSyncSvc.SyncTodos(fid)
-			if len(failed) > 0 {
-				slog.Error("计划生成失败", "family_id", fid, "failed", failed)
-			}
-			if len(success) > 0 {
-				slog.Info("计划生成成功", "family_id", fid, "success", success)
-			}
-		}
-	})
-
-	if err != nil {
-		slog.Error("❌ 注册定时任务失败", "err", err)
-		return nil
-	}
-
-	c.Start()
-	slog.Info("⏰ 定时任务调度器已启动 (每天 00:05 和 12:00 执行)")
-	return c
 }

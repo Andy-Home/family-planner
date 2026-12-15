@@ -19,9 +19,10 @@ func NewPetHandler(svc *service.PetService) *PetHandler {
 	return &PetHandler{svc: svc}
 }
 
-// GET /api/v1/pet/species
+// ============ 用户端 ============
+
 func (h *PetHandler) ListSpecies(c *gin.Context) {
-	list, err := h.svc.ListSpecies()
+	list, err := h.svc.ListActiveSpecies()
 	if err != nil {
 		util.Error(c, http.StatusInternalServerError, err.Error())
 		return
@@ -29,7 +30,6 @@ func (h *PetHandler) ListSpecies(c *gin.Context) {
 	util.Success(c, list)
 }
 
-// GET /api/v1/pet
 func (h *PetHandler) GetMyPet(c *gin.Context) {
 	familyID := c.GetUint("family_id")
 	userID := c.GetUint("user_id")
@@ -46,7 +46,6 @@ func (h *PetHandler) GetMyPet(c *gin.Context) {
 	util.Success(c, pet)
 }
 
-// POST /api/v1/pet/adopt
 func (h *PetHandler) Adopt(c *gin.Context) {
 	familyID := c.GetUint("family_id")
 	userID := c.GetUint("user_id")
@@ -65,7 +64,6 @@ func (h *PetHandler) Adopt(c *gin.Context) {
 	util.Success(c, pet)
 }
 
-// PATCH /api/v1/pet/:id
 func (h *PetHandler) Rename(c *gin.Context) {
 	familyID := c.GetUint("family_id")
 	userID := c.GetUint("user_id")
@@ -84,7 +82,6 @@ func (h *PetHandler) Rename(c *gin.Context) {
 	util.SuccessMsg(c, "已改名")
 }
 
-// POST /api/v1/pet/:id/feed
 func (h *PetHandler) Feed(c *gin.Context) {
 	familyID := c.GetUint("family_id")
 	userID := c.GetUint("user_id")
@@ -97,7 +94,6 @@ func (h *PetHandler) Feed(c *gin.Context) {
 	util.SuccessMsg(c, "喂食成功")
 }
 
-// POST /api/v1/pet/:id/play
 func (h *PetHandler) Play(c *gin.Context) {
 	familyID := c.GetUint("family_id")
 	userID := c.GetUint("user_id")
@@ -110,7 +106,6 @@ func (h *PetHandler) Play(c *gin.Context) {
 	util.SuccessMsg(c, "玩耍成功")
 }
 
-// GET /api/v1/pet/:id/logs
 func (h *PetHandler) GetLogs(c *gin.Context) {
 	familyID := c.GetUint("family_id")
 	userID := c.GetUint("user_id")
@@ -124,7 +119,6 @@ func (h *PetHandler) GetLogs(c *gin.Context) {
 	util.Success(c, logs)
 }
 
-// GET /api/v1/pet/decorations
 func (h *PetHandler) ListDecorations(c *gin.Context) {
 	familyID := c.GetUint("family_id")
 	userID := c.GetUint("user_id")
@@ -137,7 +131,6 @@ func (h *PetHandler) ListDecorations(c *gin.Context) {
 	util.Success(c, list)
 }
 
-// POST /api/v1/pet/decorations/:id/buy
 func (h *PetHandler) BuyDecoration(c *gin.Context) {
 	familyID := c.GetUint("family_id")
 	userID := c.GetUint("user_id")
@@ -150,7 +143,6 @@ func (h *PetHandler) BuyDecoration(c *gin.Context) {
 	util.SuccessMsg(c, "购买成功")
 }
 
-// GET /api/v1/pet/inventory
 func (h *PetHandler) GetInventory(c *gin.Context) {
 	familyID := c.GetUint("family_id")
 	userID := c.GetUint("user_id")
@@ -163,7 +155,6 @@ func (h *PetHandler) GetInventory(c *gin.Context) {
 	util.Success(c, list)
 }
 
-// POST /api/v1/pet/:id/equip
 func (h *PetHandler) Equip(c *gin.Context) {
 	familyID := c.GetUint("family_id")
 	userID := c.GetUint("user_id")
@@ -182,7 +173,6 @@ func (h *PetHandler) Equip(c *gin.Context) {
 	util.SuccessMsg(c, "已装备")
 }
 
-// POST /api/v1/pet/:id/unequip
 func (h *PetHandler) Unequip(c *gin.Context) {
 	familyID := c.GetUint("family_id")
 	userID := c.GetUint("user_id")
@@ -199,4 +189,98 @@ func (h *PetHandler) Unequip(c *gin.Context) {
 		return
 	}
 	util.SuccessMsg(c, "已卸下")
+}
+
+// ============ 管理端 ============
+
+func (h *PetHandler) ListAllSpecies(c *gin.Context) {
+	list, err := h.svc.ListAllSpecies()
+	if err != nil {
+		util.Error(c, http.StatusInternalServerError, err.Error())
+		return
+	}
+	util.Success(c, list)
+}
+
+func (h *PetHandler) CreateSpecies(c *gin.Context) {
+	var req dto.CreateSpeciesReq
+	if err := c.ShouldBindJSON(&req); err != nil {
+		util.Error(c, http.StatusBadRequest, err.Error())
+		return
+	}
+	species, err := h.svc.CreateSpecies(req)
+	if err != nil {
+		util.Error(c, http.StatusBadRequest, err.Error())
+		return
+	}
+	util.Success(c, species)
+}
+
+func (h *PetHandler) UpdateSpecies(c *gin.Context) {
+	id, _ := strconv.Atoi(c.Param("id"))
+	var req dto.UpdateSpeciesReq
+	if err := c.ShouldBindJSON(&req); err != nil {
+		util.Error(c, http.StatusBadRequest, err.Error())
+		return
+	}
+	if err := h.svc.UpdateSpecies(uint(id), req); err != nil {
+		util.Error(c, http.StatusBadRequest, err.Error())
+		return
+	}
+	util.SuccessMsg(c, "更新成功")
+}
+
+func (h *PetHandler) DeleteSpecies(c *gin.Context) {
+	id, _ := strconv.Atoi(c.Param("id"))
+	if err := h.svc.DeleteSpecies(uint(id)); err != nil {
+		util.Error(c, http.StatusBadRequest, err.Error())
+		return
+	}
+	util.SuccessMsg(c, "删除成功")
+}
+
+func (h *PetHandler) ListAllDecorations(c *gin.Context) {
+	list, err := h.svc.ListAllDecorations()
+	if err != nil {
+		util.Error(c, http.StatusInternalServerError, err.Error())
+		return
+	}
+	util.Success(c, list)
+}
+
+func (h *PetHandler) CreateDecoration(c *gin.Context) {
+	var req dto.CreateDecorationReq
+	if err := c.ShouldBindJSON(&req); err != nil {
+		util.Error(c, http.StatusBadRequest, err.Error())
+		return
+	}
+	dec, err := h.svc.CreateDecoration(req)
+	if err != nil {
+		util.Error(c, http.StatusBadRequest, err.Error())
+		return
+	}
+	util.Success(c, dec)
+}
+
+func (h *PetHandler) UpdateDecoration(c *gin.Context) {
+	id, _ := strconv.Atoi(c.Param("id"))
+	var req dto.UpdateDecorationReq
+	if err := c.ShouldBindJSON(&req); err != nil {
+		util.Error(c, http.StatusBadRequest, err.Error())
+		return
+	}
+	if err := h.svc.UpdateDecoration(uint(id), req); err != nil {
+		util.Error(c, http.StatusBadRequest, err.Error())
+		return
+	}
+	util.SuccessMsg(c, "更新成功")
+}
+
+func (h *PetHandler) DeleteDecoration(c *gin.Context) {
+	id, _ := strconv.Atoi(c.Param("id"))
+	if err := h.svc.DeleteDecoration(uint(id)); err != nil {
+		util.Error(c, http.StatusBadRequest, err.Error())
+		return
+	}
+	util.SuccessMsg(c, "删除成功")
 }

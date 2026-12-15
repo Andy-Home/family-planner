@@ -34,6 +34,11 @@ type PendingConsumptionManager interface {
 	DeleteByTodo(todoID uint) error
 }
 
+type PetExpAwarder interface {
+	AwardExpForCompletion(familyID, userID uint, exp int) error
+	RevokeExpForUncompletion(familyID, userID uint, exp int) error
+}
+
 type TodoService struct {
 	repo            contract.TodoRepository
 	userRepo        contract.UserRepository
@@ -43,6 +48,7 @@ type TodoService struct {
 	itemRepo        contract.TodoItemRepository
 	workoutRepo     contract.WorkoutRepository
 	planRepo        contract.WorkoutPlanRepository
+	petExpAwarder   PetExpAwarder
 }
 
 func NewTodoService(
@@ -54,6 +60,7 @@ func NewTodoService(
 	itemRepo contract.TodoItemRepository,
 	workoutRepo contract.WorkoutRepository,
 	planRepo contract.WorkoutPlanRepository,
+	petExpAwarder PetExpAwarder,
 ) *TodoService {
 	return &TodoService{
 		repo:            repo,
@@ -64,6 +71,7 @@ func NewTodoService(
 		itemRepo:        itemRepo,
 		workoutRepo:     workoutRepo,
 		planRepo:        planRepo,
+		petExpAwarder:   petExpAwarder,
 	}
 }
 
@@ -424,6 +432,9 @@ func (s *TodoService) CompleteTodo(familyID, userID, todoID uint, req dto.Comple
 			_ = s.fragmentService.AwardFragmentsForCompletion(familyID, todo)
 			_ = s.repo.MarkPointsAwarded(todoID)
 		}
+		if s.petExpAwarder != nil {
+			_ = s.petExpAwarder.AwardExpForCompletion(familyID, todo.AssigneeID, 10)
+		}
 		if todo.IsCourseTask && todo.LinkedCourseID > 0 {
 			_ = s.pendingService.Create(familyID, userID, todo)
 		}
@@ -550,6 +561,10 @@ func (s *TodoService) UncompleteTodo(familyID, userID, todoID uint) error {
 
 	// 3. 撤销碎片
 	_ = s.fragmentService.RevokeFragments(familyID, todo)
+
+	if s.petExpAwarder != nil {
+		_ = s.petExpAwarder.RevokeExpForUncompletion(familyID, todo.AssigneeID, 10)
+	}
 
 	// 4. 如果是课程待办，删掉待确认记录
 	if todo.IsCourseTask {

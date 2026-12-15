@@ -19,15 +19,15 @@
       :facing="facing"
       :size="'sm'"
       :equipment="petStore.equipment"
-      :slot-positions="petStore.species?.slotPositions || {}"
-      :fallback-emoji="petStore.species?.fallbackEmoji || '🐶'"
+      :slot-positions="parsedSlotPositions"
+      :fallback-emoji="petStore.species?.FallbackEmoji || '🐶'"
       @click="handleAvatarClick"
     />
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, nextTick, watch } from 'vue'
+import { ref, onMounted, onUnmounted, nextTick, watch, computed } from 'vue'
 import { usePetStore } from './stores/petStore'
 import { usePetInteraction } from './composables/usePetInteraction'
 import { usePetAnimation } from './composables/usePetAnimation'
@@ -65,6 +65,16 @@ const { isRoaming, facing, stopWalking, scheduleNextRoam } = usePetRoaming(
   }, // 走完后，安排下一次
 )
 
+const parsedSlotPositions = computed<Record<string, Record<string, string | number>>>(() => {
+  const raw = petStore.species?.SlotPositions
+  if (!raw) return {}
+  if (typeof raw === 'object') return raw // 已经是对象，直接用
+  try {
+    return JSON.parse(raw)
+  } catch {
+    return {}
+  }
+})
 // ============ 1. 初始化与尺寸适配 ============
 
 const initPosition = () => {
@@ -203,7 +213,8 @@ watch(currentAction, (newVal) => {
   }
 })
 
-onMounted(() => {
+onMounted(async () => {
+  await petStore.loadPet()
   // 必须用 nextTick 等待组件渲染完成，否则 offsetWidth 是 0
   nextTick(() => {
     initPosition()

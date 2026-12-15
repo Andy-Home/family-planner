@@ -100,16 +100,3 @@ func (s *PointService) DeductPoints(familyID, userID uint, amount int, reason st
 		Title:       reason,
 	})
 }
-
-// AddPoints 加积分（宠物升级奖励用）TODO: 该功能是否必要，因为积分是基于TODO完成的，宠物部分应该是不参与积分增加的。
-func (s *PointService) AddPoints(familyID, userID uint, amount int, reason string) error {
-	if amount <= 0 {
-		return nil
-	}
-	return s.pointRepo.CreateLog(&model.RewardPointLog{
-		FamilyID:    familyID,
-		ChildUserID: userID,
-		Points:      amount,
-		Title:       reason,
-	})
-}

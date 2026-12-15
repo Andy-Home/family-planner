@@ -2,7 +2,51 @@ package dto
 
 import "time"
 
-// ============ 请求 ============
+// ============ 品种 ============
+
+type CreateSpeciesReq struct {
+	Code            string `json:"Code" binding:"required"`
+	Name            string `json:"Name" binding:"required"`
+	Description     string `json:"Description"`
+	AnimationConfig string `json:"AnimationConfig" binding:"required"`
+	SlotPositions   string `json:"SlotPositions" binding:"required"`
+	ThumbnailURL    string `json:"ThumbnailURL"`
+	FallbackEmoji   string `json:"FallbackEmoji"`
+	UnlockCost      int    `json:"UnlockCost"`
+}
+
+type UpdateSpeciesReq struct {
+	Name            string `json:"Name"`
+	Description     string `json:"Description"`
+	AnimationConfig string `json:"AnimationConfig"`
+	SlotPositions   string `json:"SlotPositions"`
+	ThumbnailURL    string `json:"ThumbnailURL"`
+	FallbackEmoji   string `json:"FallbackEmoji"`
+	UnlockCost      int    `json:"UnlockCost"`
+	Active          bool   `json:"Active"`
+}
+
+// ============ 装饰 ============
+
+type CreateDecorationReq struct {
+	Code        string `json:"Code" binding:"required"`
+	Name        string `json:"Name" binding:"required"`
+	Category    string `json:"Category" binding:"required"`
+	ImageURL    string `json:"ImageURL" binding:"required"`
+	UnlockCost  int    `json:"UnlockCost"`
+	UnlockLevel int    `json:"UnlockLevel"`
+}
+
+type UpdateDecorationReq struct {
+	Name        string `json:"Name"`
+	Category    string `json:"Category"`
+	ImageURL    string `json:"ImageURL"`
+	UnlockCost  int    `json:"UnlockCost"`
+	UnlockLevel int    `json:"UnlockLevel"`
+	Active      bool   `json:"Active"`
+}
+
+// ============ 宠物操作 ============
 
 type AdoptPetReq struct {
 	SpeciesID uint   `json:"SpeciesID" binding:"required"`
@@ -48,6 +92,7 @@ type PetSpeciesResp struct {
 	ThumbnailURL    string `json:"ThumbnailURL"`
 	FallbackEmoji   string `json:"FallbackEmoji"`
 	UnlockCost      int    `json:"UnlockCost"`
+	Active          bool   `json:"Active"`
 }
 
 type PetDecorationResp struct {
@@ -58,8 +103,8 @@ type PetDecorationResp struct {
 	ImageURL    string `json:"ImageURL"`
 	UnlockCost  int    `json:"UnlockCost"`
 	UnlockLevel int    `json:"UnlockLevel"`
-	Owned       bool   `json:"Owned"`    // ⭐ 用户是否已拥有
-	Equipped    bool   `json:"Equipped"` // ⭐ 是否已装备到当前宠物
+	Owned       bool   `json:"Owned"`
+	Equipped    bool   `json:"Equipped"`
 }
 
 type PetInventoryResp struct {

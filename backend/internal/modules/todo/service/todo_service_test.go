@@ -49,7 +49,7 @@ func setupTodoService() (
 	planRepo := testutil.NewFakeWorkoutPlanRepo()
 
 	svc := NewTodoService(
-		todoRepo, userRepo, pointSvc, fragSvc, pendingSvc, itemRepo, workoutRepo, planRepo,
+		todoRepo, userRepo, pointSvc, fragSvc, pendingSvc, itemRepo, workoutRepo, planRepo, nil,
 	)
 	return svc, todoRepo, itemRepo, pointRepo, fragRepo
 }

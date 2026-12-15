@@ -24,6 +24,7 @@ const (
 	PermRewardConfirm  = "reward:confirm"
 	PermVocabRead      = "vocab:read"
 	PermVocabWrite     = "vocab:write"
+	PermPetManage      = "pet:manage"
 )
 
 const (
@@ -42,6 +43,7 @@ var RoleDefaultPermissions = map[string][]string{
 		PermAdminUsers, PermAdminImport, PermAdminExport,
 		PermRewardRead, PermRewardRedeem, PermRewardManage, PermRewardConfirm,
 		PermVocabRead, PermVocabWrite,
+		PermPetManage,
 	},
 	RoleMember: {
 		PermCourseRead, PermCourseWrite,

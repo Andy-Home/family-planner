@@ -24,6 +24,12 @@ func (r *PetRepo) ListActiveSpecies() ([]model.PetSpecies, error) {
 	return list, err
 }
 
+func (r *PetRepo) ListAllSpecies() ([]model.PetSpecies, error) {
+	var list []model.PetSpecies
+	err := r.db.Order("id ASC").Find(&list).Error
+	return list, err
+}
+
 func (r *PetRepo) FindSpeciesByID(id uint) (*model.PetSpecies, error) {
 	var s model.PetSpecies
 	err := r.db.First(&s, id).Error
@@ -31,6 +37,31 @@ func (r *PetRepo) FindSpeciesByID(id uint) (*model.PetSpecies, error) {
 		return nil, nil
 	}
 	return &s, err
+}
+
+func (r *PetRepo) FindSpeciesByCode(code string) (*model.PetSpecies, error) {
+	var s model.PetSpecies
+	err := r.db.Where("code = ?", code).First(&s).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, nil
+	}
+	return &s, err
+}
+
+func (r *PetRepo) CreateSpecies(s *model.PetSpecies) error {
+	return r.db.Create(s).Error
+}
+
+func (r *PetRepo) UpdateSpecies(s *model.PetSpecies) error {
+	return r.db.Save(s).Error
+}
+
+func (r *PetRepo) DeleteSpecies(id uint) error {
+	return r.db.Delete(&model.PetSpecies{}, id).Error
+}
+
+func (r *PetRepo) CountPetsBySpecies(speciesID uint, count *int64) error {
+	return r.db.Model(&model.Pet{}).Where("species_id = ?", speciesID).Count(count).Error
 }
 
 // ============ 宠物 ============
@@ -78,6 +109,12 @@ func (r *PetRepo) ListActiveDecorations() ([]model.PetDecoration, error) {
 	return list, err
 }
 
+func (r *PetRepo) ListAllDecorations() ([]model.PetDecoration, error) {
+	var list []model.PetDecoration
+	err := r.db.Order("category ASC, id ASC").Find(&list).Error
+	return list, err
+}
+
 func (r *PetRepo) FindDecorationByID(id uint) (*model.PetDecoration, error) {
 	var d model.PetDecoration
 	err := r.db.First(&d, id).Error
@@ -85,6 +122,22 @@ func (r *PetRepo) FindDecorationByID(id uint) (*model.PetDecoration, error) {
 		return nil, nil
 	}
 	return &d, err
+}
+
+func (r *PetRepo) CreateDecoration(d *model.PetDecoration) error {
+	return r.db.Create(d).Error
+}
+
+func (r *PetRepo) UpdateDecoration(d *model.PetDecoration) error {
+	return r.db.Save(d).Error
+}
+
+func (r *PetRepo) DeleteDecoration(id uint) error {
+	return r.db.Delete(&model.PetDecoration{}, id).Error
+}
+
+func (r *PetRepo) CountInventoryByDecoration(decorationID uint, count *int64) error {
+	return r.db.Model(&model.PetInventory{}).Where("decoration_id = ?", decorationID).Count(count).Error
 }
 
 // ============ 库存 ============
@@ -136,23 +189,6 @@ func (r *PetRepo) DeleteEquipmentBySlot(petID uint, slot string) error {
 	return r.db.Where("pet_id = ? AND slot = ?", petID, slot).Delete(&model.PetEquipment{}).Error
 }
 
-// ============ 升级奖励 ============
-
-func (r *PetRepo) ListLevelRewards() ([]model.PetLevelReward, error) {
-	var list []model.PetLevelReward
-	err := r.db.Order("level ASC").Find(&list).Error
-	return list, err
-}
-
-func (r *PetRepo) FindLevelReward(level int) (*model.PetLevelReward, error) {
-	var reward model.PetLevelReward
-	err := r.db.Where("level = ?", level).First(&reward).Error
-	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return nil, nil
-	}
-	return &reward, err
-}
-
 // ============ 日志 ============
 
 func (r *PetRepo) CreateActionLog(log *model.PetActionLog) error {
@@ -171,4 +207,27 @@ func (r *PetRepo) Transaction(fn func(txRepo *PetRepo) error) error {
 	return r.db.Transaction(func(tx *gorm.DB) error {
 		return fn(&PetRepo{db: tx})
 	})
+}
+
+func (r *PetRepo) UpdateAllHungerAndMood() error {
+	// 饥饿度：每小时 -5
+	if err := r.db.Exec(`
+		UPDATE pets
+		SET hunger = GREATEST(0, 100 - TIMESTAMPDIFF(HOUR, last_fed_at, NOW()) * 5)
+		WHERE deleted_at IS NULL AND last_fed_at IS NOT NULL
+	`).Error; err != nil {
+		return err
+	}
+
+	// 心情：每小时 -2；饥饿 < 30 时 -5
+	if err := r.db.Exec(`
+		UPDATE pets
+		SET mood = GREATEST(0, 100 - TIMESTAMPDIFF(HOUR, last_played_at, NOW()) *
+			CASE WHEN hunger < 30 THEN 5 ELSE 2 END)
+		WHERE deleted_at IS NULL AND last_played_at IS NOT NULL
+	`).Error; err != nil {
+		return err
+	}
+
+	return nil
 }

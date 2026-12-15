@@ -20,6 +20,12 @@ func (r *FamilyRepo) FindByID(id uint) (*model.Family, error) {
 	return &f, err
 }
 
+func (r *FamilyRepo) ListAllIDs() ([]uint, error) {
+	var ids []uint
+	err := r.db.Model(&model.Family{}).Pluck("id", &ids).Error
+	return ids, err
+}
+
 /////// FamilySetting ///////
 
 type FamilySettingsRepo struct{ db *gorm.DB }

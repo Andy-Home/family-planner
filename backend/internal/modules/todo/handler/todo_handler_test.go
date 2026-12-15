@@ -9,6 +9,7 @@ import (
 
 	"family-planner/backend/internal/model"
 	courseservice "family-planner/backend/internal/modules/course/service"
+	petservice "family-planner/backend/internal/modules/pet/service"
 	rewardservice "family-planner/backend/internal/modules/reward/service"
 	"family-planner/backend/internal/modules/todo/dto"
 	"family-planner/backend/internal/modules/todo/service"
@@ -45,8 +46,9 @@ func setupTodoRouter(t *testing.T) *gin.Engine {
 	pointSvc := rewardservice.NewPointService(fakePointRepo, fakeSettingsRepo)
 	fragSvc := rewardservice.NewFragmentService(fakeFragRepo)
 	pendingSvc := courseservice.NewPendingConsumptionService(fakePendingRepo, nil, nil, nil)
+	petSvc := petservice.NewPetService(nil, pointSvc)
 	todoSvc := service.NewTodoService(
-		fakeTodoRepo, fakeUserRepo, pointSvc, fragSvc, pendingSvc, fakeItemRepo, fakeWorkoutRepo, testutil.NewFakeWorkoutPlanRepo(),
+		fakeTodoRepo, fakeUserRepo, pointSvc, fragSvc, pendingSvc, fakeItemRepo, fakeWorkoutRepo, testutil.NewFakeWorkoutPlanRepo(), petSvc,
 	)
 
 	todoHandler := NewTodoHandler(todoSvc, "./uploads")
