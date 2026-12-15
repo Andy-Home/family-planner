@@ -11,6 +11,7 @@ import {
   type PetSpecies,
 } from '@/api/pet'
 import type { PetState, Equipment } from '../types'
+import { getDecorationUrl } from '../assets/decorations'
 
 export const usePetStore = defineStore('pet', () => {
   // 本地宠物状态（兼容原有 PetModule 的展示逻辑）
@@ -76,7 +77,7 @@ export const usePetStore = defineStore('pet', () => {
       // 装备映射
       equipment.value = (p.Equipment || []).map((eq) => ({
         slot: eq.Slot,
-        imageUrl: eq.Decoration?.ImageURL || '',
+        imageUrl: getDecorationUrl(eq.Decoration?.ImageURL || ''),
       }))
     } catch {
       // 404 = 没宠物

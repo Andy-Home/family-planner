@@ -34,7 +34,12 @@
       <!-- 降级：emoji -->
       <div
         v-else
-        class="w-full h-full flex items-center justify-center text-5xl bg-gradient-to-br from-indigo-100 to-purple-200 rounded-full border-4 border-white shadow-xl"
+        class="w-full h-full flex items-center justify-center bg-gradient-to-br from-indigo-100 to-purple-200 rounded-full border-4 border-white shadow-xl"
+        :class="{
+          'text-4xl': size === 'sm',
+          'text-7xl': size === 'md',
+          'text-9xl': size === 'lg',
+        }"
         style="z-index: 1"
       >
         {{ currentAction === 'sleep' ? '💤' : fallbackEmoji }}
@@ -45,11 +50,7 @@
         <img
           :src="eq.imageUrl"
           class="absolute pointer-events-none object-contain select-none"
-          :style="{
-            ...getSlotStyle(eq.slot),
-            zIndex: 2,
-            transform: facing === 'left' ? 'scaleX(-1)' : 'scaleX(1)',
-          }"
+          :style="{ ...getSlotStyle(eq.slot), zIndex: 2 }"
         />
       </template>
     </div>
@@ -134,9 +135,11 @@ function isImageUrl(s: string): boolean {
   100% {
     transform: rotate(0deg);
   }
+
   25% {
     transform: rotate(5deg) scale(1.1);
   }
+
   75% {
     transform: rotate(-5deg) scale(1.1);
   }

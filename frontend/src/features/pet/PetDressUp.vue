@@ -1,9 +1,24 @@
 <template>
   <div class="max-w-4xl mx-auto p-4 space-y-4">
-    <div class="flex items-center gap-2 text-sm text-gray-500">
-      <router-link to="/pet" class="hover:text-purple-600">🐱 我的宠物</router-link>
-      <span>/</span>
-      <span class="text-gray-700 font-medium">👗 装扮</span>
+    <div class="flex items-center justify-between">
+      <div class="flex items-center gap-2 text-sm text-gray-500">
+        <router-link to="/pet" class="hover:text-purple-600">🐱 我的宠物</router-link>
+        <span>/</span>
+        <span class="text-gray-700 font-medium">👗 装扮</span>
+      </div>
+      <PetPointsBadge />
+      <div class="flex items-center gap-2 text-sm text-gray-500">
+        <!-- 原有：router-link 等 -->
+        <button
+          :class="[
+            'px-2 py-1 rounded-lg text-xs transition',
+            debugGrid ? 'bg-purple-600 text-white' : 'bg-gray-100 text-gray-600',
+          ]"
+          @click="debugGrid = !debugGrid"
+        >
+          {{ debugGrid ? '关闭网格' : '📐 调位置' }}
+        </button>
+      </div>
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -15,6 +30,7 @@
           :slot-positions="slotPositions"
           :fallback-emoji="store.species?.FallbackEmoji || '🐱'"
           :size="280"
+          :debug="debugGrid"
         />
 
         <!-- 当前装备 -->
@@ -27,7 +43,8 @@
             <span class="text-gray-600">{{ slotLabel(slot) }}</span>
             <div v-if="equippedBySlot(slot)" class="flex items-center gap-2">
               <img
-                :src="equippedBySlot(slot)!.Decoration?.ImageURL"
+                v-if="getDecorationUrl(equippedBySlot(slot)!.Decoration?.ImageURL)"
+                :src="getDecorationUrl(equippedBySlot(slot)!.Decoration?.ImageURL)"
                 class="w-8 h-8 object-contain"
               />
               <span class="text-xs">{{ equippedBySlot(slot)!.Decoration?.Name }}</span>
@@ -65,7 +82,17 @@
             :class="{ 'ring-2 ring-purple-400': isEquipped(inv.DecorationID) }"
             @click="handleToggleEquip(inv)"
           >
-            <img :src="inv.Decoration.ImageURL" class="w-full aspect-square object-contain" />
+            <img
+              v-if="getDecorationUrl(inv.Decoration.ImageURL)"
+              :src="getDecorationUrl(inv.Decoration.ImageURL)"
+              class="w-full aspect-square object-contain"
+            />
+            <div
+              v-else
+              class="w-full aspect-square flex items-center justify-center bg-gray-50 text-3xl"
+            >
+              🎨
+            </div>
             <div class="text-xs text-center mt-1 truncate">{{ inv.Decoration.Name }}</div>
             <span v-if="isEquipped(inv.DecorationID)" class="absolute top-1 right-1 text-xs"
               >✅</span
@@ -84,10 +111,12 @@ import { getInventory, type PetInventory } from '@/api/pet'
 import { usePetAnimation } from './composables/usePetAnimation'
 import PetAnimationView from './components/PetAnimationView.vue'
 import { toast } from '@/composables/useToast'
+import { getDecorationUrl } from './assets/decorations'
 
 const store = usePetStore()
 const inventory = ref<PetInventory[]>([])
 const { currentImage } = usePetAnimation()
+const debugGrid = ref(false)
 
 const allSlots = ['hat', 'glasses', 'scarf', 'handheld', 'background']
 

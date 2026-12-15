@@ -210,20 +210,20 @@ func (r *PetRepo) Transaction(fn func(txRepo *PetRepo) error) error {
 }
 
 func (r *PetRepo) UpdateAllHungerAndMood() error {
-	// 饥饿度：每小时 -5
+	// 饥饿度：每小时 -5，范围 0~100
 	if err := r.db.Exec(`
 		UPDATE pets
-		SET hunger = GREATEST(0, 100 - TIMESTAMPDIFF(HOUR, last_fed_at, NOW()) * 5)
+		SET hunger = LEAST(100, GREATEST(0, 100 - TIMESTAMPDIFF(HOUR, last_fed_at, NOW()) * 5))
 		WHERE deleted_at IS NULL AND last_fed_at IS NOT NULL
 	`).Error; err != nil {
 		return err
 	}
 
-	// 心情：每小时 -2；饥饿 < 30 时 -5
+	// 心情：每小时 -2，饥饿 < 30 时 -5，范围 0~100
 	if err := r.db.Exec(`
 		UPDATE pets
-		SET mood = GREATEST(0, 100 - TIMESTAMPDIFF(HOUR, last_played_at, NOW()) *
-			CASE WHEN hunger < 30 THEN 5 ELSE 2 END)
+		SET mood = LEAST(100, GREATEST(0, 100 - TIMESTAMPDIFF(HOUR, last_played_at, NOW()) *
+			CASE WHEN hunger < 30 THEN 5 ELSE 2 END))
 		WHERE deleted_at IS NULL AND last_played_at IS NOT NULL
 	`).Error; err != nil {
 		return err

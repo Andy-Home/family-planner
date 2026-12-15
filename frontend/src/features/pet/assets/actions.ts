@@ -7,11 +7,7 @@ function getFrames(action: PetAction): string[] {
   const prefix = `./sprites/${action}/`
   return Object.keys(modules)
     .filter((key) => key.startsWith(prefix))
-    .sort((a, b) => {
-      const numA = parseInt(a.match(/\d+/)?.[0] || '0')
-      const numB = parseInt(b.match(/\d+/)?.[0] || '0')
-      return numA - numB
-    })
+    .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
     .map((key) => (modules[key] as any).default)
 }
 

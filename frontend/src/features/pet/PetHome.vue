@@ -1,5 +1,11 @@
 <template>
   <div class="max-w-2xl mx-auto p-4 space-y-4">
+    <!-- ⭐ 顶部：标题 + 积分徽章 -->
+    <div class="flex items-center justify-between">
+      <h1 class="text-xl font-bold">🐱 我的宠物</h1>
+      <PetPointsBadge />
+    </div>
+
     <!-- 加载中 -->
     <div v-if="store.loading" class="text-center py-12 text-gray-400">加载中...</div>
 
@@ -17,7 +23,14 @@
           class="bg-white rounded-2xl p-6 border-2 border-purple-100 hover:border-purple-400 cursor-pointer transition"
           @click="handleAdopt(s)"
         >
-          <img :src="s.ThumbnailURL" class="w-32 h-32 mx-auto mb-3 object-contain" />
+          <img
+            v-if="getThumbUrl(s.ThumbnailURL)"
+            :src="getThumbUrl(s.ThumbnailURL)"
+            class="w-32 h-32 mx-auto mb-3 object-contain"
+          />
+          <div v-else class="w-32 h-32 mx-auto mb-3 flex items-center justify-center text-7xl">
+            {{ s.FallbackEmoji }}
+          </div>
           <div class="text-lg font-bold text-center">{{ s.Name }}</div>
           <div class="text-sm text-gray-500 text-center">{{ s.Description }}</div>
           <div class="text-center text-purple-600 font-bold mt-3">
@@ -68,7 +81,7 @@
         <!-- 操作按钮 -->
         <div class="flex gap-3 mt-4">
           <button
-            :disabled="feeding || (store.serverPet?.Hunger || 0) >= 100"
+            :disabled="feeding || (store.serverPet?.Hunger || 0) >= 100 || rewardStore.balance < 5"
             class="flex-1 py-3 rounded-xl bg-orange-500 text-white font-medium disabled:opacity-50"
             @click="handleFeed"
           >
@@ -109,6 +122,7 @@
 </template>
 
 <script setup lang="ts">
+import PetPointsBadge from './components/PetPointsBadge.vue'
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { usePetStore } from './stores/petStore'
 import { listSpecies, getPetLogs, type PetSpecies, type PetActionLog } from '@/api/pet'
@@ -116,7 +130,12 @@ import { usePetAnimation } from './composables/usePetAnimation'
 import PetAnimationView from './components/PetAnimationView.vue'
 import PetStatusBars from './components/PetStatusBars.vue'
 import { toast } from '@/composables/useToast'
+import { useAuthStore } from '@/stores/auth'
+import { useRewardStore } from '@/stores/reward'
+import { getThumbUrl } from './assets/thumbs'
 
+const auth = useAuthStore()
+const rewardStore = useRewardStore()
 const store = usePetStore()
 
 const speciesList = ref<PetSpecies[]>([])
@@ -176,6 +195,10 @@ async function handleFeed() {
   try {
     playAction('eat')
     await store.feed()
+    // ⭐ 刷新积分
+    if (auth.user?.ID) {
+      await rewardStore.loadBalance(auth.user.ID)
+    }
     toast.success('喂食成功 +20 饥饿')
     setTimeout(() => playAction('idle'), 1500)
     await loadAll()

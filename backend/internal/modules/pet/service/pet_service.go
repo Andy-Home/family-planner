@@ -521,8 +521,8 @@ func (s *PetService) toPetResp(pet *model.Pet) *dto.PetResp {
 		Level:        pet.Level,
 		Exp:          pet.Exp,
 		ExpToNext:    ExpToNextLevel(pet.Level),
-		Hunger:       pet.Hunger,
-		Mood:         pet.Mood,
+		Hunger:       clamp(pet.Hunger, 0, 100),
+		Mood:         clamp(pet.Mood, 0, 100),
 		LastFedAt:    pet.LastFedAt,
 		LastPlayedAt: pet.LastPlayedAt,
 	}
@@ -563,4 +563,14 @@ func minInt(a, b int) int {
 		return a
 	}
 	return b
+}
+
+func clamp(v, min, max int) int {
+	if v < min {
+		return min
+	}
+	if v > max {
+		return max
+	}
+	return v
 }

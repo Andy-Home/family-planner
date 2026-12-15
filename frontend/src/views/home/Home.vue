@@ -47,6 +47,7 @@
         description="结合你的墨墨背单词记录，使用 AI 生成专属的英语语境短文。"
         color="orange"
       />
+      <ModuleCard to="/pet" emoji="📖" title="🐱 我的宠物" description="" color="orange" />
     </div>
   </div>
 </template>
