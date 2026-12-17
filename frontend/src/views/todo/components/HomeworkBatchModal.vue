@@ -266,7 +266,7 @@ const handleSave = async () => {
         : null,
       AssigneeID: form.value.AssigneeID,
       TagIDs: form.value.TagIDs,
-      PointsPerCompletion: 1,
+      PointsPerCompletion: Math.max(1, parsedItems.value.length),
       TodoType: 'normal',
       Items: parsedItems.value.map((t) => ({ Title: t })),
     })
