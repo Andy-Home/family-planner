@@ -29,9 +29,11 @@ test('待办完整生命周期：新建 -> 查看 -> 完成 -> 放弃 -> 恢复 
   // 4. 直接定位到第 2 个下拉框，然后选中对应的 label
   await page.getByRole('combobox').nth(1).selectOption({ label: childName })
 
-  // 5. 选择截止日期
-  await page.getByRole('button', { name: '📅 请选择日期 ▼' }).click()
-  await page.getByRole('button', { name: '今天' }).click()
+  // 5. 选择截止日期开始日期
+  await page.getByTestId('start-date').click()
+  await page.getByRole('button', { name: '今天' }).filter({ visible: true }).last().click()
+  await page.getByTestId('due-date').click()
+  await page.getByRole('button', { name: '今天' }).filter({ visible: true }).last().click()
 
   // 6. 选择标签（#语文）
   await page.getByRole('button', { name: '#语文' }).click()

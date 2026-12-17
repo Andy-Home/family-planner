@@ -60,15 +60,6 @@
             {{ u.DisplayName }}
           </option>
         </select>
-
-        <div class="flex-1" />
-
-        <button
-          class="px-4 py-2 rounded-xl bg-purple-600 text-white text-sm font-medium hover:bg-purple-700 shadow-md flex items-center gap-1"
-          @click="openCreate"
-        >
-          ➕ 新建待办
-        </button>
       </div>
     </div>
 
@@ -132,8 +123,6 @@ const store = useTodoStore()
 const rewardStore = useRewardStore()
 
 const familyUsers = ref<User[]>([])
-const showModal = ref(false)
-const editingTodo = ref<Todo | null>(null)
 const router = useRouter()
 
 const currentUserId = computed(() => auth.user?.ID || 0)
@@ -165,11 +154,6 @@ async function loadList() {
 watch(filter, loadList, { deep: true })
 
 const sortedTodos = computed(() => sortTodos(store.todos))
-
-function openCreate() {
-  editingTodo.value = null
-  showModal.value = true
-}
 
 function goDetail(todo: Todo) {
   router.push(`/todos/${todo.ID}`)

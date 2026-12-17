@@ -28,8 +28,10 @@ test('待办附件：上传、排序与删除', async ({ page }) => {
   await page.getByPlaceholder('准备做点什么？').fill(taskTitle)
   await page.getByPlaceholder('补充说明（可选）').fill('测试附件上传功能')
 
-  await page.getByRole('button', { name: '📅 请选择日期 ▼' }).click()
-  await page.getByRole('button', { name: '今天' }).click()
+  await page.getByTestId('start-date').click()
+  await page.getByRole('button', { name: '今天' }).filter({ visible: true }).last().click()
+  await page.getByTestId('due-date').click()
+  await page.getByRole('button', { name: '今天' }).filter({ visible: true }).last().click()
 
   // 优先级选第 2 个（紧急不重要）
   await page.getByRole('combobox').first().selectOption({ index: 2 })

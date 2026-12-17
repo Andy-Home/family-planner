@@ -46,6 +46,7 @@ export interface Todo {
   CategoryID: number
   Priority: number
   DueDate: string | null
+  StartDate?: string | null
   Completed: boolean
   CompletedAt: string | null
   Abandoned: boolean
@@ -117,6 +118,7 @@ export interface CreateTodoPayload {
   CategoryID?: number
   Priority: number
   DueDate?: string | null
+  StartDate?: string | null
   AssigneeID: number
   TagIDs?: number[]
   PointsPerCompletion?: number

@@ -120,7 +120,6 @@
         </div>
 
         <!-- ============ 锻炼待办：只读展示（编辑模式） ============ -->
-        <!-- ============ 锻炼待办：只读展示（编辑模式） ============ -->
         <div v-if="form.TodoType === 'workout'" class="flex items-start gap-4">
           <label class="w-20 text-right text-sm font-medium text-gray-700 flex-shrink-0 pt-2"
             >动作清单</label
@@ -280,10 +279,15 @@
             </select>
           </div>
 
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1.5">开始日期</label>
+            <DatePicker v-model="form.StartDate" data-testid="start-date" />
+          </div>
+
           <!-- 截止日期 -->
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1.5">截止日期</label>
-            <DatePicker v-model="form.DueDate" />
+            <DatePicker v-model="form.DueDate" data-testid="due-date" />
           </div>
 
           <!-- 分配给 -->
@@ -543,6 +547,7 @@ import {
 import DatePicker from '@/components/ui/DatePicker.vue'
 import RepeatPicker from '@/views/todo/components/RepeatPicker.vue'
 import AttachmentPanel from '@/views/todo/components/AttachmentPanel.vue'
+import { formatDateOnly } from '@/utils/date'
 
 const route = useRoute()
 const router = useRouter()
@@ -637,6 +642,7 @@ const form = ref({
   Priority: 0,
   CategoryID: 0,
   TagIDs: [] as number[],
+  StartDate: '',
   DueDate: '',
   AssigneeID: 0,
   PointsPerCompletion: 1,
@@ -706,6 +712,7 @@ function initFormFromTodo(t: Todo | null) {
       Priority: t.Priority ?? 0,
       CategoryID: t.CategoryID || 0, // 编辑模式保留原值
       TagIDs: (t.Tags || []).map((tag) => tag.ID),
+      StartDate: t.StartDate ? t.StartDate.slice(0, 10) : '',
       DueDate: t.DueDate ? t.DueDate.slice(0, 10) : '',
       AssigneeID: t.AssigneeID,
       PointsPerCompletion: t.PointsPerCompletion ?? 1,
@@ -748,6 +755,7 @@ function initFormFromTodo(t: Todo | null) {
       // 默认选中第一个分类（如无分类则回落到 0 表示"无分类"）
       CategoryID: sortedCategories.value[0]?.ID ?? 0,
       TagIDs: [],
+      StartDate: formatDateOnly(new Date()),
       DueDate: '',
       AssigneeID: currentUserId.value,
       PointsPerCompletion: rewardStore.defaultPoints,
@@ -807,6 +815,11 @@ async function handleSave() {
     return
   }
 
+  if (form.value.StartDate && form.value.DueDate && form.value.StartDate > form.value.DueDate) {
+    toast.warning('开始日期不能晚于截止日期')
+    return
+  }
+
   // 1. 构造基础数据
   const baseData: any = {
     Title: form.value.Title.trim(),
@@ -814,6 +827,9 @@ async function handleSave() {
     Priority: form.value.Priority,
     CategoryID: form.value.CategoryID,
     TagIDs: form.value.TagIDs,
+    StartDate: form.value.StartDate
+      ? new Date(form.value.StartDate + 'T12:00:00').toISOString()
+      : null,
     DueDate: form.value.DueDate ? new Date(form.value.DueDate + 'T12:00:00').toISOString() : null,
     AssigneeID: form.value.AssigneeID,
     PointsPerCompletion: form.value.PointsPerCompletion,
@@ -875,7 +891,7 @@ async function handleSave() {
           RepeatInterval: repeatForm.value.RepeatInterval,
           RepeatDaysOfWeek: repeatForm.value.RepeatDaysOfWeek,
           RepeatDaysOfMonth: repeatForm.value.RepeatDaysOfMonth,
-          StartDate: baseData.DueDate,
+          StartDate: baseData.StartDate ?? baseData.DueDate,
           Items: form.value.TodoType === 'normal' ? normalItems.value : [],
         })
         toast.success('重复任务已创建')

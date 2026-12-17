@@ -8,7 +8,8 @@
       @click.self="close"
     >
       <div
-        class="bg-white rounded-2xl shadow-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-6 animate-fade-in"
+        class="bg-white rounded-2xl shadow-2xl w-full max-h-[90vh] overflow-y-auto p-6 animate-fade-in"
+        :class="width"
       >
         <div class="flex justify-between items-center mb-4">
           <h2 class="text-xl font-bold">
@@ -39,7 +40,16 @@
 </template>
 
 <script setup lang="ts">
-defineProps<{ modelValue: boolean; title: string }>()
+withDefaults(
+  defineProps<{
+    modelValue: boolean
+    title: string
+    width?: string
+  }>(),
+  {
+    width: 'max-w-md',
+  },
+)
 const emit = defineEmits<{ (e: 'update:modelValue', value: boolean): void; (e: 'confirm'): void }>()
 
 const close = () => emit('update:modelValue', false)

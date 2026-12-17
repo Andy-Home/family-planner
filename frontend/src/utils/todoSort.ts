@@ -33,6 +33,30 @@ export function sortByDue(a: Todo, b: Todo): number {
   return b.Priority - a.Priority
 }
 
+/**
+ * 今日待办排序
+ * 规则：优先级降序 → DueDate 升序 → 无日期最后 → ID 升序兜底
+ */
+export function sortByTodayPriority(a: Todo, b: Todo): number {
+  if (a.Completed !== b.Completed) return a.Completed ? 1 : -1
+
+  const pa = a.Priority ?? 0
+  const pb = b.Priority ?? 0
+  if (pa !== pb) return pb - pa
+
+  const aHas = !!a.DueDate
+  const bHas = !!b.DueDate
+  if (aHas !== bHas) return aHas ? -1 : 1
+
+  if (aHas && bHas) {
+    const aDay = startOfDay(a.DueDate!).getTime()
+    const bDay = startOfDay(b.DueDate!).getTime()
+    if (aDay !== bDay) return aDay - bDay
+  }
+
+  return a.ID - b.ID
+}
+
 /** 已完成任务排序：完成时间降序（最近完成靠前） */
 export function sortByCompletedAt(a: Todo, b: Todo): number {
   const aTime = a.CompletedAt ? new Date(a.CompletedAt).getTime() : 0

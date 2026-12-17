@@ -255,7 +255,7 @@ export function fromDateInput(dateStr: string): string {
  * 转本地日期字符串 YYYY-MM-DD（用于提交给后端）
  * 不要用 toISOString()，会因时区跨日
  */
-export function toLocalDateString(input: Date | string | number): string {
+export function toLocalDateString(input: DateInput): string {
   const d = new Date(input)
   const y = d.getFullYear()
   const m = String(d.getMonth() + 1).padStart(2, '0')

@@ -9,7 +9,11 @@
     >
       <span class="flex items-center gap-2">
         <span class="text-purple-500">📅</span>
-        <span :class="modelValue ? 'text-gray-800' : 'text-gray-400'">
+        <span
+          :class="
+            modelValue ? 'text-gray-800 whitespace-nowrap' : 'text-gray-400 whitespace-nowrap'
+          "
+        >
           {{ displayText }}
         </span>
       </span>

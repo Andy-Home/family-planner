@@ -427,8 +427,14 @@ import SectionCard from '@/views/todo/components/SectionCard.vue'
 import CardSkeleton from '@/views/todo/components/CardSkeleton.vue'
 import HomeworkBatchModal from '@/views/todo/components/HomeworkBatchModal.vue'
 import type { Todo } from '@/api/todo'
-import { formatTime, toIsoWithTimezone } from '@/utils/date'
-import { sortByDue, sortByProcessedTime, sortByInbox, getProcessedTime } from '@/utils/todoSort'
+import { startOfDay, addDays, isOverdue, formatTime, toIsoWithTimezone } from '@/utils/date'
+import {
+  sortByDue,
+  sortByProcessedTime,
+  sortByInbox,
+  getProcessedTime,
+  sortByTodayPriority,
+} from '@/utils/todoSort'
 
 const auth = useAuthStore()
 const store = useTodoStore()
@@ -446,13 +452,9 @@ const currentUserId = computed(() => auth.user?.ID || 0)
 
 // ============ 一键顺延 ============
 
-const hasOverdue = computed(() => {
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  return store.todos.some(
-    (t) => !t.Completed && !t.Abandoned && t.DueDate && new Date(t.DueDate) < today,
-  )
-})
+const hasOverdue = computed(() =>
+  store.todos.some((t) => !t.Completed && !t.Abandoned && isOverdue(t.DueDate)),
+)
 
 async function handlePostponeAllOverdue() {
   if (batching.value) return
@@ -560,20 +562,23 @@ async function handleRestore(todo: Todo) {
 
 // 今日待办
 const todayBucket = computed(() => {
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  const tomorrow = new Date(today)
-  tomorrow.setDate(tomorrow.getDate() + 1)
+  const today = startOfDay(new Date())
+  const tomorrow = addDays(today, 1)
 
-  // ===== 未完成（原有）=====
-  const overdueTodos = allPending.value.filter((t) => {
-    if (!t.DueDate) return false
-    return new Date(t.DueDate) < today
-  })
+  // 今日待办：未完成且（开始日 <= 今天 <= 截止日），或没有截止日的收集箱不进今日
   const todayOnlyTodos = allPending.value.filter((t) => {
     if (!t.DueDate) return false
-    const due = new Date(t.DueDate)
-    return due >= today && due < tomorrow
+
+    const start = t.StartDate ? startOfDay(t.StartDate) : startOfDay(t.DueDate)
+    const due = startOfDay(t.DueDate)
+
+    return start <= today && due >= today
+  })
+
+  // 逾期：截止日 < 今天 且未完成
+  const overdueTodos = allPending.value.filter((t) => {
+    if (!t.DueDate) return false
+    return isOverdue(t.DueDate)
   })
 
   // ===== 今日已处理（已完成 + 已放弃/未上课）=====
@@ -598,10 +603,16 @@ const todayBucket = computed(() => {
   const todaySplit = splitByAssignee(todayOnlyTodos)
 
   return {
-    myOverdue: overdueSplit.mine.sort(sortByDue),
-    myToday: todaySplit.mine.sort(sortByDue),
-    assignedOutOverdue: groupByAssignee(overdueSplit.assignedOut),
-    assignedOutToday: groupByAssignee(todaySplit.assignedOut),
+    myOverdue: overdueSplit.mine.sort(sortByTodayPriority),
+    myToday: todaySplit.mine.sort(sortByTodayPriority),
+    assignedOutOverdue: groupByAssignee(overdueSplit.assignedOut).map((g) => ({
+      ...g,
+      todos: [...g.todos].sort(sortByTodayPriority),
+    })),
+    assignedOutToday: groupByAssignee(todaySplit.assignedOut).map((g) => ({
+      ...g,
+      todos: [...g.todos].sort(sortByTodayPriority),
+    })),
     assignedOutOverdueCount: overdueSplit.assignedOut.length,
     assignedOutTodayCount: todaySplit.assignedOut.length,
     processedToday,
@@ -616,15 +627,25 @@ const todayBucket = computed(() => {
 
 // 最近七天（不含今天）
 const weekBucket = computed(() => {
-  const tomorrow = new Date()
-  tomorrow.setHours(0, 0, 0, 0)
-  tomorrow.setDate(tomorrow.getDate() + 1)
-  const dayAfter7 = new Date(tomorrow)
-  dayAfter7.setDate(dayAfter7.getDate() + 7)
+  const today = startOfDay(new Date())
+  const tomorrow = addDays(today, 1)
+  const dayAfter7 = addDays(tomorrow, 7)
+
+  const todayIds = new Set(
+    allPending.value
+      .filter((t) => {
+        if (!t.DueDate) return false
+        const start = t.StartDate ? startOfDay(t.StartDate) : startOfDay(t.DueDate)
+        const due = startOfDay(t.DueDate)
+        return start <= today && due >= today
+      })
+      .map((t) => t.ID),
+  )
 
   const todos = allPending.value.filter((t) => {
     if (!t.DueDate) return false
-    const due = new Date(t.DueDate)
+    if (todayIds.has(t.ID)) return false
+    const due = startOfDay(t.DueDate)
     return due >= tomorrow && due < dayAfter7
   })
 

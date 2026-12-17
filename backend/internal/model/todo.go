@@ -18,6 +18,7 @@ type Todo struct {
 	CategoryID          uint       `gorm:"index"`
 	Priority            int        `gorm:"default:1"`
 	DueDate             *time.Time `gorm:"index"`
+	StartDate           *time.Time `gorm:"index" json:"StartDate"`
 	Completed           bool       `gorm:"default:false;index"`
 	PointsPerCompletion int        `gorm:"default:1"`
 	PointsAwarded       bool       `gorm:"default:false"` // 是否已发放积分，防止刷分

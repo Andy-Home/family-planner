@@ -30,6 +30,7 @@ type CreateTodoReq struct {
 	CategoryID          uint       `json:"CategoryID"`
 	Priority            int        `json:"Priority"`
 	DueDate             *time.Time `json:"DueDate"`
+	StartDate           *time.Time `json:"StartDate"`
 	AssigneeID          uint       `json:"AssigneeID" binding:"required"`
 	TagIDs              []uint     `json:"TagIDs"`
 	PointsPerCompletion int        `json:"PointsPerCompletion"`
@@ -46,6 +47,7 @@ type UpdateTodoReq struct {
 	CategoryID          *uint      `json:"CategoryID"`
 	Priority            *int       `json:"Priority"`
 	DueDate             *time.Time `json:"DueDate"`
+	StartDate           *time.Time `json:"StartDate"`
 	AssigneeID          *uint      `json:"AssigneeID"`
 	TagIDs              []uint     `json:"TagIDs"`
 	RepeatType          *string    `json:"RepeatType"`

@@ -102,6 +102,15 @@ func (s *TodoService) CreateTodo(familyID, creatorID uint, req dto.CreateTodoReq
 		points = 1
 	}
 
+	startDate := req.StartDate
+	if startDate == nil {
+		startDate = req.DueDate
+	}
+
+	if startDate != nil && req.DueDate != nil && startDate.After(*req.DueDate) {
+		return nil, errors.New("开始日期不能晚于截止日期")
+	}
+
 	todo := &model.Todo{
 		FamilyID:            familyID,
 		CreatorID:           creatorID,
@@ -111,6 +120,7 @@ func (s *TodoService) CreateTodo(familyID, creatorID uint, req dto.CreateTodoReq
 		CategoryID:          categoryID,
 		Priority:            req.Priority,
 		DueDate:             req.DueDate,
+		StartDate:           startDate,
 		Completed:           false,
 		PointsPerCompletion: points,
 		IsCourseTask:        req.IsCourseTask,

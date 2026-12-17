@@ -1,5 +1,5 @@
 <template>
-  <Modal v-model="visible" title="📋 批量导入作业" width="max-w-2xl" @confirm="handleSave">
+  <Modal v-model="visible" title="📋 批量导入作业" width="max-w-3xl" @confirm="handleSave">
     <div class="space-y-5">
       <!-- 1. 公共配置区 -->
       <div class="bg-gray-50 rounded-xl p-4 space-y-4 border border-gray-100">
@@ -15,9 +15,9 @@
           />
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="grid grid-cols-2 sm:grid-cols-12 gap-3 items-start">
           <!-- 分配 -->
-          <div>
+          <div class="col-span-1 sm:col-span-2 min-w-0">
             <label class="block text-xs font-medium text-gray-500 mb-1">分配给</label>
             <select
               v-model.number="form.AssigneeID"
@@ -27,17 +27,17 @@
             </select>
           </div>
           <!-- 优先级 -->
-          <div>
+          <div class="col-span-1 sm:col-span-3 min-w-0">
             <label class="block text-xs font-medium text-gray-500 mb-1">优先级</label>
             <select
               v-model.number="form.Priority"
-              class="w-full rounded-lg border-gray-200 p-2 text-xs"
+              class="w-full min-w-0 whitespace-nowrap rounded-lg border-gray-200 p-2 text-xs"
             >
               <option v-for="p in PRIORITIES" :key="p.value" :value="p.value">{{ p.name }}</option>
             </select>
           </div>
           <!-- 分类 -->
-          <div>
+          <div class="col-span-1 sm:col-span-2 min-w-0">
             <label class="block text-xs font-medium text-gray-500 mb-1">分类</label>
             <select
               v-model.number="form.CategoryID"
@@ -50,9 +50,9 @@
             </select>
           </div>
           <!-- 截止日期 -->
-          <div>
+          <div class="col-span-1 sm:col-span-5 min-w-0">
             <label class="block text-xs font-medium text-gray-500 mb-1">截止日期</label>
-            <DatePicker v-model="form.DueDate" size="sm" />
+            <DatePicker v-model="form.DueDate" size="sm" class="w-full" />
           </div>
         </div>
 
@@ -136,6 +136,7 @@ import { listUsers, type User } from '@/api/auth'
 import { createTodo } from '@/api/todo'
 import { toast } from '@/composables/useToast'
 import { PRIORITIES } from '@/utils/priority'
+import { formatMonthDay } from '@/utils/date'
 
 const props = defineProps<{
   modelValue: boolean
@@ -163,9 +164,10 @@ const parsedItems = ref<string[]>([])
 const form = ref({
   Title: '',
   AssigneeID: props.defaultAssigneeID || 0,
-  Priority: 2, // 默认重要不紧急
+  Priority: 3, // 默认重要不紧急
   CategoryID: 0,
   DueDate: new Date().toISOString().split('T')[0],
+  StartDate: new Date().toISOString().split('T')[0],
   TagIDs: [] as number[],
 })
 
@@ -173,8 +175,15 @@ const form = ref({
 const loadUsers = async () => {
   try {
     users.value = await listUsers()
-    if (!form.value.AssigneeID && users.value.length > 0) {
-      form.value.AssigneeID = users.value[0].ID
+    // 如果没有传入默认分配人，优先选择 Child 角色的用户
+    if (!props.defaultAssigneeID) {
+      const childUser = users.value.find((u) => u.Role === 'child')
+      if (childUser) {
+        form.value.AssigneeID = childUser.ID
+      } else if (users.value.length > 0) {
+        // 兜底：没有 Child 角色时选择第一个用户
+        form.value.AssigneeID = users.value[0].ID
+      }
     }
   } catch (e) {
     console.error(e)
@@ -187,7 +196,14 @@ watch(visible, async (v) => {
     if (users.value.length === 0) await loadUsers()
     // 自动填入默认科目
     if (!form.value.Title) {
-      form.value.Title = '今日作业'
+      form.value.Title = formatMonthDay(new Date()) + '作业'
+    }
+
+    if (form.value.CategoryID === 0 && todoStore.categories.length > 0) {
+      const studyCategory = todoStore.categories.find((c) => c.Name === '学习')
+      if (studyCategory) {
+        form.value.CategoryID = studyCategory.ID
+      }
     }
   }
 })
@@ -245,6 +261,9 @@ const handleSave = async () => {
       Priority: form.value.Priority,
       CategoryID: form.value.CategoryID,
       DueDate: form.value.DueDate ? new Date(form.value.DueDate + 'T12:00:00').toISOString() : null,
+      StartDate: form.value.StartDate
+        ? new Date(form.value.StartDate + 'T00:00:00').toISOString()
+        : null,
       AssigneeID: form.value.AssigneeID,
       TagIDs: form.value.TagIDs,
       PointsPerCompletion: 1,
