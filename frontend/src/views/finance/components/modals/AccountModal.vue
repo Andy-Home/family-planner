@@ -10,7 +10,7 @@
           placeholder="如：招行工资卡"
         />
       </div>
-      <div class="grid grid-cols-2 gap-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label class="block text-sm font-medium text-gray-700 mb-1">用途分组</label>
           <select v-model="form.Group" class="w-full rounded-xl border-gray-200 p-2.5 text-sm">

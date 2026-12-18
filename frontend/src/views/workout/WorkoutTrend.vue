@@ -238,14 +238,10 @@ function renderChart() {
     const firstDate = new Date(sortedDates[0])
     const lastDate = new Date(sortedDates[sortedDates.length - 1])
 
-    // 往前推 14 天
-    for (let i = 1; i <= 14; i++) {
-      dateSet.add(formatDateOnly(addDays(firstDate, -i)))
-    }
-    // 往后延 14 天
-    for (let i = 1; i <= 14; i++) {
-      dateSet.add(formatDateOnly(addDays(lastDate, i)))
-    }
+    // 往前推 1 天
+    dateSet.add(formatDateOnly(addDays(firstDate, -1)))
+    // 往后延 1 天
+    dateSet.add(formatDateOnly(addDays(lastDate, 1)))
   }
 
   const dates = Array.from(dateSet).sort()

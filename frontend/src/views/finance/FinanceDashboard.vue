@@ -1,43 +1,70 @@
 <template>
-  <div class="h-full min-h-0 flex flex-col overflow-hidden">
+  <div class="h-[100dvh] max-h-[100dvh] flex flex-col overflow-hidden bg-gray-50/50">
     <!-- ================= 顶部看板 ================= -->
     <header
       class="bg-gradient-to-r from-slate-900 to-slate-800 text-white shrink-0 shadow-md relative z-20"
     >
-      <div class="max-w-7xl mx-auto px-6 py-6 flex items-center justify-between">
+      <div
+        class="max-w-7xl mx-auto px-4 lg:px-6 py-4 lg:py-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3"
+      >
         <div>
-          <div class="text-slate-400 text-sm mb-1">家庭总资产 (不含负债)</div>
-          <div class="text-4xl font-bold tracking-tight">
+          <div class="text-slate-400 text-xs lg:text-sm mb-1">家庭总资产 (不含负债)</div>
+          <div class="text-2xl lg:text-4xl font-bold tracking-tight">
             ¥ {{ (totalAssets / 100).toFixed(2) }}
           </div>
         </div>
-        <div class="flex gap-3">
+
+        <!-- 按钮：移动端 3 列网格，桌面横排 -->
+        <div class="grid grid-cols-3 gap-2 lg:flex lg:gap-3">
           <button
-            class="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 text-sm font-medium transition flex items-center gap-2"
+            class="px-3 lg:px-5 py-2 lg:py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 text-xs lg:text-sm font-medium transition flex items-center justify-center gap-1 lg:gap-2"
             @click="openTxModal('income')"
           >
-            📥 记收入
+            📥 <span class="hidden sm:inline">记收入</span>
           </button>
           <button
-            class="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 text-sm font-medium transition flex items-center gap-2"
+            class="px-3 lg:px-5 py-2 lg:py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 text-xs lg:text-sm font-medium transition flex items-center justify-center gap-1 lg:gap-2"
             @click="openTxModal('expense')"
           >
-            📤 记支出
+            📤 <span class="hidden sm:inline">记支出</span>
           </button>
           <button
-            class="px-5 py-2.5 rounded-xl bg-blue-500 hover:bg-blue-600 shadow-lg shadow-blue-500/30 text-sm font-medium transition flex items-center gap-2"
+            class="px-3 lg:px-5 py-2 lg:py-2.5 rounded-xl bg-blue-500 hover:bg-blue-600 shadow-lg shadow-blue-500/30 text-xs lg:text-sm font-medium transition flex items-center justify-center gap-1 lg:gap-2"
             @click="showTransferModal = true"
           >
-            🔄 账户互转
+            🔄 <span class="hidden sm:inline">账户互转</span>
           </button>
         </div>
       </div>
     </header>
 
+    <!-- ================= 移动端顶部：账户选择 + 设置按钮 ================= -->
+    <div
+      class="lg:hidden flex items-center gap-2 px-3 py-2 border-b border-gray-100 bg-white shrink-0"
+    >
+      <select
+        v-model="selectedAccountId"
+        class="flex-1 min-w-0 rounded-lg border-gray-200 p-2 text-sm"
+        @change="selectAccount(selectedAccountId)"
+      >
+        <option v-for="acc in financeStore.accounts" :key="acc.ID" :value="acc.ID">
+          {{ acc.Name }}（¥{{ (acc.Balance / 100).toFixed(2) }}）
+        </option>
+      </select>
+      <button
+        class="px-3 py-2 rounded-lg bg-gray-100 text-gray-600 text-sm flex-shrink-0"
+        @click="showMobileSettings = true"
+      >
+        ⚙️
+      </button>
+    </div>
+
     <!-- ================= 主体内容区 ================= -->
-    <div class="flex-1 min-h-0 flex max-w-7xl w-full mx-auto px-6 py-6 gap-6 overflow-hidden">
-      <!-- 左侧导航 -->
-      <aside class="w-64 shrink-0 h-full flex flex-col justify-between bg-transparent">
+    <div
+      class="flex-1 min-h-0 flex max-w-7xl w-full mx-auto px-3 lg:px-6 py-3 lg:py-6 gap-4 lg:gap-6 overflow-hidden"
+    >
+      <!-- 左侧导航（仅桌面） -->
+      <aside class="hidden lg:flex w-64 shrink-0 h-full flex-col justify-between bg-transparent">
         <div class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden pr-2 pb-4 space-y-6">
           <!-- 账户列表 -->
           <div class="space-y-4">
@@ -133,7 +160,7 @@
 
       <!-- 右侧主画布 -->
       <main
-        class="flex-1 bg-white rounded-2xl shadow-sm border border-gray-100 flex flex-col overflow-hidden"
+        class="flex-1 min-w-0 min-h-0 bg-white rounded-2xl shadow-sm border border-gray-100 flex flex-col overflow-hidden"
       >
         <AccountView
           v-if="selectedView === 'account'"
@@ -159,6 +186,85 @@
         />
       </main>
     </div>
+
+    <!-- ================= 底部 Tab（始终显示） ================= -->
+    <nav
+      class="shrink-0 bg-white border-t border-gray-100 flex items-center justify-around px-2 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] z-20"
+    >
+      <button
+        :class="[
+          'flex-1 flex flex-col items-center py-1 rounded-lg text-xs transition',
+          selectedView === 'account' ? 'text-purple-600 font-bold' : 'text-gray-500',
+        ]"
+        @click="selectedView = 'account'"
+      >
+        <span class="text-lg leading-tight">💳</span>
+        <span>账户</span>
+      </button>
+      <button
+        :class="[
+          'flex-1 flex flex-col items-center py-1 rounded-lg text-xs transition',
+          selectedView === 'plans' ? 'text-purple-600 font-bold' : 'text-gray-500',
+        ]"
+        @click="selectedView = 'plans'"
+      >
+        <span class="text-lg leading-tight">🎯</span>
+        <span>计划</span>
+      </button>
+      <button
+        :class="[
+          'flex-1 flex flex-col items-center py-1 rounded-lg text-xs transition',
+          selectedView === 'all-transactions' ? 'text-purple-600 font-bold' : 'text-gray-500',
+        ]"
+        @click="selectedView = 'all-transactions'"
+      >
+        <span class="text-lg leading-tight">📊</span>
+        <span>流水</span>
+      </button>
+    </nav>
+
+    <!-- ================= 移动端设置抽屉 ================= -->
+    <Teleport to="body">
+      <Transition name="slide-up">
+        <div
+          v-if="showMobileSettings"
+          class="fixed inset-0 z-50 lg:hidden bg-black/30 flex items-end"
+          @click.self="showMobileSettings = false"
+        >
+          <div
+            class="w-full bg-white rounded-t-2xl p-4 space-y-2 max-h-[80vh] overflow-y-auto pb-[calc(1rem+env(safe-area-inset-bottom))]"
+          >
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="font-bold text-gray-800">设置</h3>
+              <button
+                class="text-gray-400 text-xl leading-none p-1"
+                @click="showMobileSettings = false"
+              >
+                ✕
+              </button>
+            </div>
+            <button
+              class="w-full text-left px-3 py-3 text-sm text-gray-700 hover:bg-gray-50 rounded-lg"
+              @click="
+                showMobileSettings = false
+                openAccountModal()
+              "
+            >
+              ➕ 新建账户
+            </button>
+            <button
+              class="w-full text-left px-3 py-3 text-sm text-gray-700 hover:bg-gray-50 rounded-lg"
+              @click="
+                showMobileSettings = false
+                showCategoryModal = true
+              "
+            >
+              📂 分类管理
+            </button>
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
 
     <!-- ================= 挂载所有弹窗 ================= -->
     <AccountModal
@@ -187,7 +293,6 @@
       @success="onDataChanged"
     />
 
-    <!-- 抽屉与分类弹窗 -->
     <CategoryManager v-model="showCategoryModal" @success="loadCategories" />
     <TransactionDetailDrawer
       v-model="showTxDetail"
@@ -219,15 +324,15 @@ const financeStore = useFinanceStore()
 const selectedView = ref<'account' | 'plans' | 'all-transactions'>('account')
 const selectedAccountId = ref<number>(0)
 const showSettings = ref(false)
+const showMobileSettings = ref(false)
 const categories = ref<Category[]>([])
 
-// 弹窗状态
 const showAccountModal = ref(false)
 const editingAccount = ref<any>(null)
 
 const showTransactionModal = ref(false)
 const transactionType = ref<'income' | 'expense'>('income')
-const editingTransaction = ref<any>(null) // ⭐ 新增：编辑中的交易
+const editingTransaction = ref<any>(null)
 
 const showTransferModal = ref(false)
 
@@ -282,7 +387,6 @@ const openAccountModal = (acc?: any) => {
   showAccountModal.value = true
 }
 
-// ⭐ 修改：新建交易时清空 editingTransaction
 const openTxModal = (type: 'income' | 'expense') => {
   editingTransaction.value = null
   transactionType.value = type
@@ -305,7 +409,6 @@ const openTxDetail = (tx: any) => {
   showTxDetail.value = true
 }
 
-// ⭐ 新增：删除交易
 const handleDeleteTx = async (tx: any) => {
   if (!tx?.ID) return
   if (!confirm(`确定删除「${tx.Note || '这笔交易'}」吗？删除后资金会回退。`)) return
@@ -320,7 +423,6 @@ const handleDeleteTx = async (tx: any) => {
   }
 }
 
-// ⭐ 新增：编辑交易
 const handleEditTx = (tx: any) => {
   if (!tx?.ID) return
   editingTransaction.value = tx
@@ -329,13 +431,11 @@ const handleEditTx = (tx: any) => {
   showTransactionModal.value = true
 }
 
-// ⭐ 新增：交易弹窗成功后的回调（区分新建/编辑）
 const handleTxSuccess = async () => {
   editingTransaction.value = null
   await onDataChanged()
 }
 
-// 核心：所有弹窗成功后，统一刷新数据
 const onDataChanged = async () => {
   await financeStore.loadAccounts()
   financeStore.bumpTransactions()
@@ -347,3 +447,14 @@ onMounted(async () => {
   if (financeStore.accounts.length > 0) selectAccount(financeStore.accounts[0].ID)
 })
 </script>
+
+<style scoped>
+.slide-up-enter-active,
+.slide-up-leave-active {
+  transition: opacity 0.2s ease;
+}
+.slide-up-enter-from,
+.slide-up-leave-to {
+  opacity: 0;
+}
+</style>

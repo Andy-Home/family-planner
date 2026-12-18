@@ -1,11 +1,11 @@
 <template>
   <Modal v-model="visible" title="⚙️ 分类管理" @confirm="$emit('update:modelValue', false)">
-    <div class="space-y-4 min-h-[400px]">
+    <div class="space-y-4 min-h-[300px] lg:min-h-[400px]">
       <!-- Tab 切换 -->
-      <div class="flex gap-2 border-b border-gray-100 pb-2">
+      <div class="flex gap-2 border-b border-gray-100 pb-2 flex-wrap">
         <button
           :class="[
-            'px-4 py-1.5 text-sm font-medium rounded-lg transition',
+            'px-3 lg:px-4 py-1.5 text-sm font-medium rounded-lg transition',
             tab === 'expense' ? 'bg-red-50 text-red-600' : 'text-gray-500 hover:bg-gray-50',
           ]"
           @click="tab = 'expense'"
@@ -14,7 +14,7 @@
         </button>
         <button
           :class="[
-            'px-4 py-1.5 text-sm font-medium rounded-lg transition',
+            'px-3 lg:px-4 py-1.5 text-sm font-medium rounded-lg transition',
             tab === 'income' ? 'bg-green-50 text-green-600' : 'text-gray-500 hover:bg-gray-50',
           ]"
           @click="tab = 'income'"
@@ -30,22 +30,26 @@
       </div>
 
       <!-- 列表 -->
-      <div class="space-y-1 max-h-80 overflow-y-auto pr-2">
+      <div class="space-y-1 max-h-64 lg:max-h-80 overflow-y-auto pr-2">
         <div
           v-for="cat in currentCategories"
           :key="cat.ID"
           class="flex items-center justify-between p-2.5 rounded-lg hover:bg-gray-50 border border-transparent group"
         >
-          <div class="flex items-center gap-2">
-            <span class="text-sm text-gray-800"> {{ cat.Icon || '📁' }} {{ cat.Name }} </span>
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="text-sm text-gray-800 truncate">
+              {{ cat.Icon || '📁' }} {{ cat.Name }}
+            </span>
             <span
               v-if="cat.ExpenseGroup"
-              class="text-[10px] px-1.5 py-0.5 rounded bg-gray-100 text-gray-500"
+              class="text-[10px] px-1.5 py-0.5 rounded bg-gray-100 text-gray-500 flex-shrink-0"
             >
               {{ cat.ExpenseGroup === 'fixed' ? '固定' : '动态' }}
             </span>
           </div>
-          <div class="flex gap-2 opacity-0 group-hover:opacity-100 transition">
+          <div
+            class="flex gap-2 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition flex-shrink-0"
+          >
             <button class="text-xs text-purple-600 hover:text-purple-800" @click="openEdit(cat)">
               编辑
             </button>
@@ -132,7 +136,6 @@ const tab = ref<'expense' | 'income'>('expense')
 const categories = ref<Category[]>([])
 const currentCategories = computed(() => categories.value.filter((c) => c.Type === tab.value))
 
-// 编辑相关
 const showEditModal = ref(false)
 const editForm = ref<any>({ ID: 0, Name: '', ExpenseGroup: 'dynamic' })
 
@@ -149,7 +152,6 @@ const handleSave = async () => {
   if (!editForm.value.Name.trim()) return toast.warning('请输入名称')
   try {
     if (editForm.value.ID) {
-      // ⬇️ 真实调用更新接口
       await updateCategory(editForm.value.ID, {
         Name: editForm.value.Name,
         ExpenseGroup: editForm.value.ExpenseGroup,
@@ -166,7 +168,6 @@ const handleSave = async () => {
       toast.success('创建成功')
     }
     showEditModal.value = false
-    // ⬇️ 关键：重新拉取数据
     await loadCategories()
   } catch (e: any) {
     toast.error(e.message)

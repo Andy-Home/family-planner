@@ -1,7 +1,7 @@
 <template>
   <Modal v-model="visible" title="账户互转" @confirm="handleSubmit">
     <div class="space-y-4">
-      <div class="grid grid-cols-2 gap-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label class="block text-sm font-medium text-gray-700 mb-1">转出账户</label>
           <select
