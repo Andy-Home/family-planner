@@ -6,8 +6,6 @@ import (
 
 	"family-planner/backend/internal/model"
 	"family-planner/backend/internal/shared/contract"
-
-	"gorm.io/gorm"
 )
 
 // ============ FakeTodoRepo ============
@@ -25,8 +23,6 @@ func NewFakeTodoRepo() *FakeTodoRepo {
 		NextID:    100,
 	}
 }
-
-func (f *FakeTodoRepo) GetDB() *gorm.DB { return nil }
 
 func (f *FakeTodoRepo) CreateTodo(t *model.Todo, tagIDs []uint) error {
 	t.ID = f.NextID

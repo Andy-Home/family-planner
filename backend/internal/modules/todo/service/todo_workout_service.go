@@ -8,21 +8,10 @@ import (
 	"family-planner/backend/internal/modules/todo/dto"
 	workout "family-planner/backend/internal/modules/workout/domain"
 	"family-planner/backend/internal/util"
-
-	"gorm.io/gorm"
 )
 
 // 提取子任务中的锻炼数据生成运动记录
-func (s *TodoService) generateWorkoutRecordTx(tx *gorm.DB, familyID uint, todo *model.Todo, sourceType string, sourceID uint) error {
-	// tx 为 nil 时，退化为非事务模式（用于单元测试）
-	if tx == nil {
-		tx = s.repo.GetDB()
-		if tx == nil {
-			// 测试环境，跳过记录生成
-			return nil
-		}
-	}
-
+func (s *TodoService) generateWorkoutRecord(familyID uint, todo *model.Todo, sourceType string, sourceID uint) error {
 	items, err := s.itemRepo.ListByTodoID(todo.ID)
 	if err != nil || len(items) == 0 {
 		return nil
@@ -85,11 +74,11 @@ func (s *TodoService) generateWorkoutRecordTx(tx *gorm.DB, familyID uint, todo *
 		SourceID:   sourceID,
 		Sets:       sets,
 	}
-	if err := tx.Create(session).Error; err != nil {
+
+	if err := s.workoutRepo.CreateSession(session); err != nil {
 		return err
 	}
-
-	return tx.Model(todo).Update("workout_session_id", session.ID).Error
+	return s.repo.UpdateFields(todo.ID, map[string]interface{}{"workout_session_id": session.ID})
 }
 
 // GetWorkoutCompletePreview 获取完成差异预览（供用户直接点“完成”按钮时调用）

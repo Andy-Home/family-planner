@@ -3,8 +3,6 @@ package contract
 import (
 	"time"
 
-	"gorm.io/gorm"
-
 	"family-planner/backend/internal/model"
 )
 
@@ -20,9 +18,6 @@ type TodoFilter struct {
 }
 
 type TodoRepository interface {
-	//TODO: 需要处理
-	GetDB() *gorm.DB
-
 	CreateCategory(cat *model.TodoCategory) error
 	ListCategories(familyID uint) ([]model.TodoCategory, error)
 	FindCategoryByID(familyID, id uint) (*model.TodoCategory, error)

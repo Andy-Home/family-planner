@@ -422,9 +422,9 @@ func (s *TodoService) CompleteTodo(familyID, userID, todoID uint, req dto.Comple
 		}
 	}
 
-	// 3. 生成运动记录（这里传 nil，跳过事务）
+	// 3. 生成运动记录
 	if todo.TodoType == "workout" {
-		if err := s.generateWorkoutRecordTx(s.repo.GetDB(), familyID, todo, "todo", todoID); err != nil {
+		if err := s.generateWorkoutRecord(familyID, todo, "todo", todoID); err != nil {
 			return err
 		}
 	}
@@ -557,11 +557,7 @@ func (s *TodoService) UncompleteTodo(familyID, userID, todoID uint) error {
 
 	// 1. workout：删除关联运动记录
 	if todo.TodoType == "workout" && todo.WorkoutSessionID > 0 {
-		if db := s.repo.GetDB(); db != nil {
-			// 先删 sets，再删 session
-			_ = db.Where("session_id = ?", todo.WorkoutSessionID).Delete(&model.WorkoutSet{}).Error
-			_ = db.Delete(&model.WorkoutSession{}, todo.WorkoutSessionID).Error
-		}
+		_ = s.workoutRepo.DeleteSession(familyID, todo.WorkoutSessionID)
 		_ = s.repo.UpdateFields(todoID, map[string]interface{}{"workout_session_id": 0})
 	}
 

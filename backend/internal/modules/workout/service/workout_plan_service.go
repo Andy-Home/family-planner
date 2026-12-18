@@ -151,14 +151,7 @@ func (s *WorkoutPlanService) findItem(_, planID, itemID uint) (*model.WorkoutPla
 
 // deleteUncompletedTodos 删除该计划下所有未完成待办（硬删）
 func (s *WorkoutPlanService) deleteUncompletedTodos(familyID, planID uint) error {
-	// 用 TodoRepository 的方法去删。
-	// 这里可能需要新增一个方法，或者直接用 todoRepo.GetDB() 做
-	// 为了简化，暂时用原生 SQL（如果 contract 里没有提供）
-	if db := s.todoRepo.GetDB(); db != nil {
-		return db.Where("family_id = ? AND source_plan_id = ? AND completed = ? AND abandoned = ?",
-			familyID, planID, false, false).Delete(&model.Todo{}).Error
-	}
-	return nil
+	return s.todoRepo.DeleteUncompletedBySource(familyID, planID)
 }
 
 func (s *WorkoutPlanService) Delete(familyID, id uint) error {

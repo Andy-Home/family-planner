@@ -14,10 +14,6 @@ type TodoRepo struct{ db *gorm.DB }
 
 func NewTodoRepo(db *gorm.DB) *TodoRepo { return &TodoRepo{db: db} }
 
-func (r *TodoRepo) GetDB() *gorm.DB {
-	return r.db
-}
-
 // ============ 分类 ============
 
 func (r *TodoRepo) CreateCategory(cat *model.TodoCategory) error {
