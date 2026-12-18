@@ -245,19 +245,13 @@
             </div>
             <button
               class="w-full text-left px-3 py-3 text-sm text-gray-700 hover:bg-gray-50 rounded-lg"
-              @click="
-                showMobileSettings = false
-                openAccountModal()
-              "
+              @click="handleMobileNewAccount"
             >
               ➕ 新建账户
             </button>
             <button
               class="w-full text-left px-3 py-3 text-sm text-gray-700 hover:bg-gray-50 rounded-lg"
-              @click="
-                showMobileSettings = false
-                showCategoryModal = true
-              "
+              @click="handleMobileCategory"
             >
               📂 分类管理
             </button>
@@ -377,6 +371,11 @@ const loadCategories = async () => {
   categories.value = await listCategories()
 }
 
+const handleMobileCategory = () => {
+  showMobileSettings.value = false
+  showCategoryModal.value = true
+}
+
 const selectAccount = (id: number) => {
   selectedAccountId.value = id
   selectedView.value = 'account'
@@ -385,6 +384,11 @@ const selectAccount = (id: number) => {
 const openAccountModal = (acc?: any) => {
   editingAccount.value = acc || null
   showAccountModal.value = true
+}
+
+const handleMobileNewAccount = () => {
+  showMobileSettings.value = false
+  openAccountModal()
 }
 
 const openTxModal = (type: 'income' | 'expense') => {
